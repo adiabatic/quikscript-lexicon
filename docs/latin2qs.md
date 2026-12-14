@@ -9,7 +9,7 @@ The architecture is upstream’s:
 - Each word is looked up in the [converter table](pipeline.md#the-converter-table), and the part-of-speech tag chooses between the spellings of a heteronym.
 - Affix fallbacks construct words that the lexicon lacks.
 
-Only the lookup values and the letter-class logic are new. Anything not described below works as it does in `latin2shaw.py`.
+The lookup values, the letter-class logic and the handling of the input are new. Anything not described below works as it does in `latin2shaw.py`.
 
 Upstream reads the converter table from a file. This module reads [`lexicon/quikscript-lexicon.json`](../lexicon/quikscript-lexicon.json) and rebuilds the table from it at startup. The lexicon JSON contains everything the table is built from, so a separate file would only repeat its data. The rebuild adds a fraction of a second to startup.
 
@@ -23,11 +23,78 @@ uv run python -m qslex.latin2qs < input.txt   # senior: X-letters and the §III 
 uv run python -m qslex.latin2qs --junior input.txt
 uv run python -m qslex.latin2qs --no-contractions input.txt
 uv run python -m qslex.latin2qs --junior --x-letters input.txt
+uv run python -m qslex.latin2qs --strict input.txt   # exits 1 if any word is ambiguous, constructed or unmatched
+uv run python -m qslex.latin2qs --markup part.html   # reads input with no XML declaration or doctype as markup
+uv run python -m qslex.latin2qs --strict --fixups books/fixups --fixups books/omnilingual/fixups book.xhtml
 ```
 
 `--lexicon DIR` names a directory that contains `quikscript-lexicon.json`, for use outside the repository layout.
 
-Input that begins with `<!doctype html` is treated as HTML: markup, style blocks and script blocks are copied unchanged and the text between them is converted. Any other input is treated as plain text and converted line by line.
+`--strict` writes the output as usual, then lists every word a proofreader has to check on stderr ([Strict mode](#strict-mode)).
+
+`--fixups DIR` reads a directory of fix-up files, which correct the output with data: pronunciations of words the lexicon lacks, respellings of heteronyms in context, names, titles and more. Repeat it for each tier, from the most general to the most specific. [`docs/fixups.md`](fixups.md) describes the files.
+
+Input that begins with `<?xml`, `<!doctype` or `<html`, in any case and after any byte order mark and whitespace, is read as markup ([Markup](#markup)). Any other input is read as plain text and converted line by line. `--markup` reads the input as markup whatever it begins with, which is how to convert a fragment, and `--no-markup` reads it as plain text.
+
+The CLI reads files and standard input as UTF-8 bytes and writes standard output as UTF-8 bytes, with no newline translation in either direction, so `\r\n`, `\r` and `\n` line endings are written as the input has them.
+
+## The output is the input with its words replaced
+
+The converter replaces each word with its spelling and copies everything else from the input as written: markup, whitespace of every kind, quotes, dashes, ellipses, digits and symbols. The exceptions are listed in [What is not copied](#what-is-not-copied). Joining the input text of every segment of the [structured result](#the-structured-result) gives back the input exactly.
+
+The converter does not educate punctuation. It expects typographic input, with curly quotes, real dashes and ellipsis characters, as edited text such as Standard Ebooks’ has. Straight quotes, `--` and `...` are copied as they are, like any other character that is not part of a word.
+
+### What is not copied
+
+These are all the places where a character of the input that is not a letter of a word is not written out as it is:
+
+1. **Characters inside a word written in Quikscript** are replaced by the word’s spelling: the apostrophe of don’t, the hyphen of a hyphenated lexicon entry, the period of an abbreviation such as Mr. or a fix-up’s f.s., and any format character inside the word, such as a soft hyphen. The spelling writes its own ’ where the Manual keeps one ([Apostrophes](#apostrophes)). An abbreviation that ends a sentence takes the sentence’s period with it ([Known limitations](#known-limitations)).
+2. **The apostrophe of a plural possessive** (the dogs’ dinner) is dropped, because the Manual writes the possessive with no apostrophe. A ’ that closes a ‘ earlier in the same run is a quotation mark and is copied ([Punctuation](#punctuation)).
+3. **Parentheses** `(` and `)` become the Manual’s angled parentheses ([Punctuation](#punctuation)).
+4. **Markup inside a word** written in Quikscript is moved to directly after the word ([A tag inside a word](#markup)). `Transliteration.moved_markup()` lists these places.
+5. **The input between the words of a lexicon phrase** is replaced by the spelling when the spelling does not have a part for each word, such as uh huh, which the lexicon spells as one word ([A phrase of several words](#markup)). `Transliteration.rewritten()` lists these places and those of item 4.
+
+The converter also adds characters that are not in the input: the namer dot, and in the marked output the marks ⚠️, ✢ and ⬌.
+
+### The analysis copy
+
+spaCy does not tokenize the input itself. It tokenizes an analysis copy of each line or block, in which only the characters that change how spaCy tokenizes or tags are replaced:
+
+- ’ and ʼ become `'`, and “ ” become `"`. spaCy’s tokenizer exceptions (n't, 'll, o'clock) and the text its tagger was trained on use straight quotes. So don’t, written with a curly apostrophe, matches don't in the phrase list.
+- ‘ becomes a backtick. In this project’s input ‘ is an opening quote and never an apostrophe. spaCy splits a backtick from the word after it and tags it as an opening quote, while as `'` it would be tokenized as the start of a clitic or an aphetic word: ‘s’ as 's, ‘em as 'em, ‘Twas as 'twas.
+- Whitespace outside ASCII (the no-break space, the thin and hair spaces, and the rest) and the zero width space become a space. spaCy makes any whitespace other than one U+0020 a token of its own, which would separate Dr. from the name after a no-break space.
+- The other format characters, Unicode category Cf, are dropped: the word joiner, the soft hyphen, the zero width no-break space and the direction marks. Standard Ebooks puts word joiners beside dashes and ellipses, and spaCy would keep them in the word’s token.
+- In markup, character references are decoded, markup is dropped, a `<br>` start tag counts as a space, and whitespace is collapsed to single spaces with any leading whitespace dropped, as a browser displays it. A reference that stands for several code points, such as `&fjlig;` for f and j, gives all of them.
+
+Each character of the analysis copy comes from one character or one character reference of the input, so every token maps back to a span of the input. spaCy splits a few references that stand for a symbol and a combining mark, such as `&nvlt;`, into two tokens, and the converter merges those tokens into one. A format character inside a word that is written in Quikscript is replaced along with the word. Anywhere else it is copied.
+
+In plain text, spaCy makes a whitespace token of a second space or a tab. The rules that use the words before and after a word skip these tokens: the [namer dot](#the-namer-dot), the initials fix-ups, the forms before “to” and the halves of a contraction written apart. So `Mr.  Smith` with two spaces, or with a tab, is written as `Mr. Smith` is.
+
+Upstream put spaces around square brackets before tokenizing, so that a bracket split from the punctuation beside it. The converter cannot change the text it writes, so it gets the same tokens from a tokenizer rule that splits a square bracket from any punctuation next to it. A second rule splits a single quote from a dash beside it, because spaCy strips quotes only from the ends of a whitespace-separated chunk, and in said—‘no’ the quote after the dash would otherwise stay on the word.
+
+### Accent folding
+
+The lexicon is looked up by a key: the token in lowercase, with ’ changed to `'`. When the key has no lexicon row, the converter folds its accents and looks the folded key up, so café is looked up as cafe and naïve as naive. Folding decomposes the key with Unicode NFKD and drops the combining marks, which also splits compatibility ligatures: ﬁnal is looked up as final. A short table covers the letters that have no decomposition, with the spelling English uses for each in borrowed words and names: æ ae, œ oe, ø o, ß ss, ł l, đ d, ð d, þ th. A word with a character outside ASCII that is not a letter or a combining mark is not folded, so ™ and ² never turn into letters.
+
+A word that the lexicon has with its accent, such as façade or encyclopædia, is looked up as written. When the key is folded, the affix fallback uses the folded key too, and the piece records it as its key.
+
+## Markup
+
+Markup is read by a scanner written for this module instead of a parser, so that everything except words is copied byte for byte and malformed input is converted instead of refused. Tags, attributes, comments, processing instructions, CDATA sections and the doctype are copied unchanged. A `<` that does not begin a tag or other markup is read as text. As in HTML, an attribute can follow a quoted value with no whitespace between them (`<p class="a"title="b">`). `MarkupRules` holds the three settings below, and `Transliterator.transliteration(text, rules=…)` takes it.
+
+The scanner follows the tags as they are written. An element ends at its own end tag, or at the end tag of an element that contains it. HTML that relies on end tags being left out, such as a `<p>` that the next `<p>` closes or an `<li>` that the next `<li>` closes, is not supported: HTML’s rules for omitted end tags are not applied, so the language of such an element, and whether its text is kept in Latin letters, lasts until an explicit end tag closes it.
+
+**Blocks.** The text of a block, including the text inside its inline elements, is tokenized as one spaCy Doc, so tagging, phrase matching, named entities and the lookahead of have to all work across inline tags. In `said <abbr>Mr.</abbr> Bennet`, Mr. gets its namer dot, and in `He has to <em>read</em> it`, has is spelled as in have to. The inline elements (`INLINE`) are the phrasing elements of HTML that hold running text, with the obsolete ones that old files still use: a abbr acronym b bdi bdo big br cite code data del dfn em font i img ins kbd mark q s samp small span strike strong sub sup time tt u var wbr. The start or end tag of any other element ends the block. A `<br>` does not end the block, and counts as a space between words. A comment inside a block does not end it either.
+
+**Content that is not converted.** The content of `<script>` and `<style>` is copied unchanged and is not scanned for tags. `skip` names more elements whose content is copied unchanged. It is empty by default, so `<title>` is converted. A caller converting a whole XHTML file can add head.
+
+**Text kept in Latin letters.** `keep_latin` is called with each element’s name and attributes, and decides whether the element’s text is kept in Latin letters. The default, `lang_is_not_english`, keeps an element whose `xml:lang`, or `lang` when it has no `xml:lang`, has a primary subtag other than en. The primary subtag ends at a hyphen or an underscore, so `en_US` is English. In input that does not begin with an XML declaration, attribute names are matched in any case, as HTML matches them, so `LANG="fr"` is a `lang` attribute. XML matches them by case. Standard Ebooks marks foreign and invented words this way, as in `<i xml:lang="x-chthonic">Cthulhu fhtagn</i>`. An element with neither attribute takes the decision of the element that contains it, so an English span inside a French passage is converted. Kept text is still part of its block’s Doc, so the words around it are tagged in context. Each of its tokens is copied as written, with status `KEPT`, no namer dot and no mark, and strict mode does not report it. A token with any character inside a kept element is kept whole.
+
+**A tag inside a word.** The Quikscript replaces all of a word’s letters, so a tag between them, as in `<b>T</b>he`, cannot stay where it was. The converter writes such markup directly after the word and its mark, in its original order: `<b>T</b>he` becomes `<b>·They</b>`. The word takes the formatting of its first letter. No tag changes its order, so the output is well-formed whenever the input is. The piece records the moved markup in `markup`, and `Transliteration.moved_markup()` lists every such piece, so a caller can fail on them. A word written in Latin letters (unmatched, kept or copied) is copied with its markup in place.
+
+**A phrase of several words.** The lexicon’s phrases, such as a little, are merged into one token. When the phrase’s spelling has one space-separated part for each word, the parts are written one by one in place of the words, and the input between the words is copied, whatever it is: `a&#160;little`, a line break and indentation, or `a <b>little</b>`. So no whitespace is replaced and no markup is moved. Otherwise, as for uh huh, which the lexicon spells as one word, the spelling replaces the whole phrase: the markup between the words is moved after it, and the whitespace, character references and format characters between them are replaced. The piece records those in `replaced`. The same happens when a word of the phrase other than the last has markup inside it, or when an ambiguous phrase has markup between its words. `Transliteration.rewritten()` lists every piece whose `markup` or `replaced` is not empty.
+
+The output of well-formed XHTML is well-formed XHTML with the same elements and attributes.
 
 ## The grade, and the two facilities it defaults
 
@@ -94,6 +161,8 @@ The transliterator follows the rule that [`docs/word-signs.md`](word-signs.md#co
 | `'d` `'ll` `'m` `'re` `'ve` | apostrophe kept                              | they'll = ·They·Eight’·Low                                   |
 | aphetic `'t...`             | leading apostrophe kept                      | 'twas = ’·Tea·Way·Utter·Zoo, ’·Tea·Way·Ox·Zoo in junior      |
 
+A ’ that closes a ‘ earlier in its run is a quotation mark, not the apostrophe of a possessive, and is copied ([Punctuation](#punctuation)).
+
 The corpus’s spellings have no apostrophes. For the classes that keep one, the transliterator reinserts it: when a dictionary spelling ends in the clitic’s own letters, ’ is placed before those letters. This turns the lexicon’s ·They·Eight·Low into the Manual’s ·They·Eight’·Low. It does this at both grades. The Bo-peep specimen, which keeps the apostrophe, is Junior text.
 
 ## The namer dot
@@ -102,21 +171,39 @@ The namer dot is U+00B7, per [quikscript.net/namer-dot-usage](https://www.quiksc
 
 The entity logic is ported from upstream:
 
-- spaCy’s named entities of the kinds that name things get a dot on their first token.
+- spaCy’s named entities of the kinds that name things get a dot.
 - A PERSON entity is extended to include a title before it.
 - A leading “the” is left outside the entity.
 
 This reproduces the Manual’s specimen: At ·Rome, ·Jack met ·Mr Harold Jones.
 
+spaCy misses names, and it marks some lowercase words as names (magenta, plaza and bison in Piper’s *Omnilingual*, [issue #51](https://github.com/adiabatic/quikscript-lexicon/issues/51)). The rules below were first written for the Quikscript edition of *Omnilingual*, and are now part of the converter. A *title* is a word in `TITLES` or in a [titles.tsv](fixups.md#titlestsv) fix-up, written with a capital. A *name* is a word spaCy tags as a proper noun (NNP or NNPS), or a capitalized word in a [names.tsv](fixups.md#namestsv) fix-up or with an `NP0` [pronunciation](fixups.md#pronunciationstsv). A word is *part of a name* when it is in a named entity of a kind that takes the dot, is a title, or is a fix-up name. A proper-noun tag alone does not make a word part of a name, because spaCy tags many capitalized words NNP at the start of a sentence, such as the Old of “Old Selim”.
+
+A word written in Quikscript takes the dot when it begins a name and does not continue the name before it. A word *begins a name* when either of these holds:
+
+- It is capitalized, and it is the first capitalized word of a named entity of a kind that takes the dot, or it is an initialism. A lowercase word never begins a name this way, even at the start of an entity. When spaCy marks “no Rosetta Stone” as an entity, the dot goes on Rosetta. Such a word is *marked*.
+- It is not marked, and it is a title before a name, von before a name, or a fix-up name.
+
+A word that begins a name continues the name before it, and takes no dot, in these cases, which are checked in this order:
+
+1. It is the name after an [initial](fixups.md#initialstsv) that a fix-up writes. The initial has the dot.
+2. It is a name after a title. The title has the dot: Dr. Dane is ·Dr. Dane, where spaCy marks no entity.
+3. It follows von, or a hyphen that follows part of a name: Selim von Ohlmhorst, Crò-Magnon.
+4. It is not marked, and the word before it is part of a name.
+
+A word that does not begin a name takes no dot. The words before and after a word are found without counting whitespace tokens ([The analysis copy](#the-analysis-copy)). [Fix-ups: What counts as used](fixups.md#what-counts-as-used) says which fix-up rules each of these decisions credits.
+
 Two rules are new, because Shavian marks these cases differently or not at all:
 
-- **A standalone letter is dotted.** “To refer to a letter in Quickscript, it is written with a name-dot” ([§ Punctuation etc.](https://adiabatic.github.io/abbots-morton-spaceport/the-manual.html#punctuation-etc)). A single-letter token gets the dot and is spelled as the letter’s name, from the SYM row where the converter has one. The pronoun I, the article a and the vocative O are words and are not dotted.
+- **A standalone letter is dotted.** “To refer to a letter in Quickscript, it is written with a name-dot” ([§ Punctuation etc.](https://adiabatic.github.io/abbots-morton-spaceport/the-manual.html#punctuation-etc)). A single-letter token gets the dot and is spelled as the letter’s name, from the SYM row where the converter has one. The pronoun I, the article a and the vocative O are words and are not dotted. A letter that continues a name takes no dot, because the name already has one: the X of Mr. X and of Malcolm X is written as the letter’s name with no dot of its own. A letter continues a name when the word before it is part of a name, or is a title and the letter is tagged as a proper noun, which is the condition under which the title takes the dot.
 - **An initialism gets one dot.** The Manual and quikscript.net say nothing about initialisms like BBC, and Shavian’s ⸰ marker has no Quikscript equivalent. This project’s decision is to treat an initialism as a name: a token in capitals whose spelling is a run of letter names gets one namer dot. The test splits the token into single letters and compares the letters’ spellings with the token’s spelling. So a word in capitals that is not an initialism is not dotted, and an acronym pronounced as a word, like NASA, is dotted only when spaCy marks it as an entity.
 
 ## Punctuation
 
 - **Brackets are angled.** `(` becomes U+E66E and `)` becomes U+E66F, the two non-letter codepoints the Manual itself uses ([§ Punctuation etc.](https://adiabatic.github.io/abbots-morton-spaceport/the-manual.html#punctuation-etc)). Square brackets are copied unchanged.
-- **Quotes are single.** smartypants educates the dumb quotes, and the transliterator then changes the resulting double quotes to single ones, because the Manual’s Quikscript text uses only ‘…’. Upstream converts quotes to guillemets. This port does not, because nothing in the Manual uses them for Quikscript.
+- **Quotation marks are copied as written.** Double quotes stay double and single quotes stay single, straight or curly, although the Manual’s Quikscript text uses only ‘…’. Changing them would rewrite text that the converter does not convert. Upstream educates quotes and then converts them to guillemets.
+  - ‘ is always an opening quote, never an apostrophe. The letters after it are a word of their own: in He typed ‘s’ twice, the s is the dotted letter name, and ‘em is copied as ‘ followed by em, which is unmatched. An aphetic word written with ‘ in place of ’, such as ‘Twas, is therefore unmatched, and strict mode reports it.
+  - A ’ that closes a ‘ earlier in the same run is a closing quote and is copied, even after a word that ends in s, where spaCy tags it as a possessive: He said ‘the boys’ and left keeps its ’. Any other ’ that spaCy tags as a possessive is the apostrophe of a plural possessive and is dropped ([Apostrophes](#apostrophes)). Each ’ closes the latest ‘ that is still open, so in ‘the boys’ toys are here’ the ’ after boys closes the quotation and is copied, and the possessive keeps its apostrophe ([Known limitations](#known-limitations)). Straight quotes are not paired this way.
 - **etc.** becomes ·No·No·No through the dictionary, because ReadLex already writes it `NNN`.
 - **Underlining numerals and foreign words** is not implemented. The Manual prescribes it but never shows it, and plain text has no underline.
 - **Ordinals** are handled as upstream handles them: the digits are kept and the suffix is spelled. 21st = 21·See·Tea, 2nd = 2·No·Day, 3rd = 3·Roe·Day, 4th = 4·Thaw, 1960s = 1960·Zoo. The Manual never puts a digit inside Quikscript text, so there was no convention to follow.
@@ -137,6 +224,70 @@ Where a converter row is a `⬌`-joined pair, the transliterator writes it out a
 
 Because of the [row policy](pipeline.md#row-policy-the-rrp-family-only), again and against are always joined here. Upstream drops their second RRP pronunciations.
 
+## The structured result
+
+`transliterate()` returns one string, with the proofreading marks inside it. `Transliterator.transliteration(text, options)` returns a `Transliteration`, which divides the input into segments and says how each segment is written:
+
+- A `Verbatim` segment is input that belongs to no run and is written unchanged: markup between blocks, the content of script, style and skipped elements, blocks with no text but whitespace, and the line separators of plain text.
+- A `Run` is a part of the input that was tokenized as one spaCy Doc: one line of plain text, empty or not, or one block of markup. It records the offset and line where it begins, the input before its first token (`before`), its pieces, and the analysis copy that spaCy tokenized.
+- A `Piece` is one token. It records:
+  - the token as written (`text`), the offset and line where it begins, the span of the input it covers, including any markup inside it (`source`), and the input between it and the next piece (`after`)
+  - the lowercase key the lexicon was looked up by, and the spaCy tag that chose the row
+  - a status
+  - the namer dot, separate from the spelling
+  - the spelling the marked output writes in place of the token, and the alternatives a proofreader can choose from
+  - the markup moved out of the token, if any ([A tag inside a word](#markup))
+  - for a phrase that is not written word by word, the input between its words that its spelling replaces (`replaced`, [A phrase of several words](#markup))
+  - the [fix-up rules](fixups.md) that decided it, if any (`fixups`)
+
+Every character of the input is in exactly one segment, so joining the segments’ `source` gives back the input. A run’s `source` is its `before` followed by each piece’s `source` and `after`. Offsets and line numbers count in the input itself, for plain text and markup alike, with lines divided as `str.splitlines()` divides them.
+
+Each piece has one of six statuses:
+
+| Status        | Token                                                           | Mark in the output      |
+| ------------- | --------------------------------------------------------------- | ----------------------- |
+| `MATCHED`     | spelled from the lexicon or from one of the module’s tables     | none                    |
+| `AMBIGUOUS`   | a dictionary word with more than one spelling for its tag       | ⬌ between the spellings |
+| `CONSTRUCTED` | built by the [affix fallback](#the-affix-fallback)              | ⚠️ after the word       |
+| `UNMATCHED`   | a token with a letter in it, copied in Latin letters            | ✢ after the word        |
+| `KEPT`        | text inside an element [kept in Latin letters](#markup)        | none                    |
+| `COPIED`      | any other token, with no letter: punctuation, numbers, symbols  | none                    |
+
+Some tokens could go in more than one class. They are classified this way:
+
+- **Ordinals are matched.** 21st keeps its digits and has its suffix spelled from a fixed table. A number with no suffix is copied.
+- **Standalone letters are matched**, with a namer dot. Their spelling is the letter’s name from the lexicon.
+- **The -s form of a fix-up word is matched.** With [fix-ups](fixups.md), a word the affix fallback builds from a fix-up root and -s is matched, not constructed. Every other word the fallback builds is constructed.
+- **The possessive is matched.** A split-off 's is spelled ·Zoo or ·See. The apostrophe after a plural (the dogs' dinner) is matched with an empty spelling, because the Manual writes the possessive with no apostrophe. A ’ that closes a ‘ earlier in its run is a quotation mark and is copied, whatever spaCy tagged it ([Punctuation](#punctuation)).
+- **Both halves of a contraction written apart are matched.** In do n't, do is spelled as the stem of don't and n't as the clitic, and the space between them is copied. The phrase list merges a contraction into one token only when it is written solid, as the list writes it.
+- **A token that mixes letters with other characters is unmatched** when the lexicon and the fix-ups have no row for it. AT&T, Ph.D., R’lyeh, D’Iberville and level’ll get a ✢, and strict mode reports them, so no word in Latin letters passes strict mode unnoticed. A fix-up keyed by the token in lowercase, with a straight apostrophe, resolves it.
+
+A piece written in Latin letters (unmatched, kept or copied) has the input as its spelling: its `source`, with any character references and markup inside it as written, except that a copied piece’s parentheses are angled.
+
+`Piece.marked()` writes a piece as the marked output does: the dot, the spelling, the mark, the moved markup and `after`. `render(pieces)` joins the marked pieces, and `convert()` returns `render(self.pieces(doc, options))`. `Piece.unmarked(choice)` writes the piece with one of its alternatives and no mark. `Transliteration.render(marks=False, choice=…)` writes the whole output without marks, and calls `choice` with each piece to choose its alternative. `unresolved(pieces)` and `Transliteration.unresolved()` return the ambiguous, constructed and unmatched pieces, in order. `Transliteration.moved_markup()` returns the pieces with moved markup, and `Transliteration.rewritten()` returns those and the pieces whose spelling replaced the input between the words of a phrase. `Transliteration.used_fixups()` returns the fix-up rules that decided at least one piece.
+
+A caller can write its own output from the segments. To put each Quikscript word in a `<span title="…">`, it writes each `Verbatim` as its source, and each run as its `before` followed by, for each piece, the span around the dot and the chosen alternative, then the piece’s `markup` and `after`.
+
+Two behaviors of the marked output are kept as they were:
+
+- **A split-off 's is voiced by the last character written before it.** After a constructed or unmatched word, that character is the mark, so the 's is ·Zoo even when the word ends in a voiceless letter. Markup is not counted, so the ’s of `<i>Alert</i>’s` is voiced after the ·Tea of Alert. Changing a piece after `pieces()` returns does not change the 's after it.
+- **A word constructed from an ambiguous root attaches its affix to one alternative.** The marked output writes reagainst as ·Roe·Eat followed by both spellings of against joined with ⬌, so the prefix is attached only to the first spelling. The piece’s alternatives are the two complete words.
+
+`Transliterator.tokenize(text)` and `Transliterator.pieces(doc, options)` work on a string as given, with no analysis copy and no markup. Their offsets count in `doc.text`, and each piece’s `after` is its token’s trailing whitespace. Both take `fixups`, and a caller passes the same fix-ups to both, because `tokenize()` merges the fix-up keys that spaCy splits.
+
+### Strict mode
+
+`--strict` writes the output to stdout as usual. Then it writes one line to stderr for each ambiguous, constructed or unmatched word, and exits with status 1 if there was any:
+
+```text
+line 2: ambiguous “against” in “They fought against the xyzzy.”
+line 2: unmatched “xyzzy” in “They fought against the xyzzy.”
+```
+
+The excerpt is up to 30 characters on each side of the word, taken from the word’s run: its line in plain text, or its block in markup, with the markup left out and character references decoded. Whitespace is collapsed to single spaces, and … marks where the excerpt was shortened. When several files are given, the CLI joins them with a newline between each pair, and the line numbers count through the joined text.
+
+With `--fixups`, strict mode also lists each fix-up rule that decided nothing, and fails on those from the last `--fixups` directory only ([Fix-ups: strict mode](fixups.md#strict-mode)).
+
 ## Differences from upstream
 
 Apart from the points above, the code is a direct port. It differs from `latin2shaw.py` in these places:
@@ -146,19 +297,25 @@ Apart from the points above, the code is a direct port. It differs from `latin2s
 3. **At most one affix construction per token.** Upstream’s loop keeps matching after a hit and can write a word twice. Here the first successful construction is returned.
 4. **A verb before “to” that fails both special cases is converted normally.** Upstream writes nothing, so “she has to her credit” loses the has.
 5. **`WDT` falls back to the `IN` row.** Relative that is C5’s `CJT`, the conjunction, spelled ·They·Tea. spaCy tags it `WDT`, and no converter row has that tag.
-6. **Long lines are converted.** Upstream silently skips any line of 10,000 characters or more.
-7. **No guillemets, no epenthetic vowel, no ⸰.** These are replaced by the Manual’s quotes, the Manual’s -es/-ed rule and the namer-dot treatment of initialisms, all described above.
+6. **Long lines are converted.** Upstream silently skips any line of 10,000 characters or more. Here a line or block longer than spaCy’s limit of 1,000,000 characters is converted too, because the converter raises `nlp.max_length` to the length of the text. The limit is there for the memory that spaCy’s parser and entity recognizer use on one long Doc. The parser is excluded from this pipeline, but the entity recognizer is not: with en_core_web_sm 3.8, a block of 1.2 million characters used about 4.5 GB of memory at its peak.
+7. **No guillemets, no epenthetic vowel, no ⸰.** Quotation marks are copied as written. The other two are replaced by the Manual’s -es/-ed rule and the namer-dot treatment of initialisms, all described above.
 8. **`all` is spelled from the dictionary, not the contraction table.** Upstream lists *all* among the contraction halves. Those are checked before the dictionary lookup, so upstream spells every *all* from that table. This has two effects in upstream:
    - *do all*, *does all* and *did all* are written solid, with the verb spelled as the stem of *don't*, *doesn't* or *didn't* (·Day·Owe, ·Day·Utter·Zoo, ·Day·It·Day). The opening half treats the verb as the front of a contraction and leaves out the space.
    - *All Souls Day* loses its namer dot, which only the dictionary path adds.
 
    This port drops that row, and *all* is looked up in the dictionary like any other word. The dot is written wherever spaCy’s entity recognizer marks the name. It does not mark the bare phrase with no sentence around it.
 
-   `y'all` was the only word whose halves that row joined, so the `y'` half is dropped too. Lowercase *y'all* is split by the tokenizer. It comes out as a Latin `y’` with no marker, followed by the dictionary’s ·Awe·Low. The `y’` gets no ✢ because a token with an apostrophe is not alphabetic. Capitalized *Y'all* stays one token and is copied through as Latin, with its apostrophe curled.
-9. **Plain-text output is unescaped, not parsed as HTML.** The last step of the plain-text path has to turn smartypants’ numeric entities back into characters.
-   - Upstream does this by passing the finished text through BeautifulSoup, which escapes it again on output. `1 < 2` comes back as `1 &lt; 2`, and `AT&T` comes back as `AT&amp;T`. Anything the parser can read as a tag is rewritten: a line containing `<xyzzy>` gains a `</xyzzy✢>` that the input never had.
-   - This port uses `html.unescape` instead, so markup characters come through unchanged.
-   - The downside is that some text is decoded that should not be. An `&amp;` written for a visible ampersand is decoded to `&`. Also, `html.unescape` matches the legacy entity names that need no semicolon by longest prefix, so an ampersand followed directly by one of those names is rewritten, even inside a word: `AT&notice` comes back as AT¬ice, and `M&copy` as M©. BeautifulSoup kept these unchanged. The affected text is names joined by an ampersand that the converter passes through, which is rarer than markup characters. When the error happens, it replaces a few characters. BeautifulSoup’s errors added escapes and tags.
+   `y'all` was the only word whose halves that row joined, so the `y'` half is dropped too. Lowercase *y'all* is split by the tokenizer. It comes out as a Latin `y’✢`, followed by the dictionary’s ·Awe·Low. Capitalized *Y'all* stays one token and is copied through as Latin with a ✢, with its apostrophe as written. A [fix-up](fixups.md) for `y'all` resolves either form.
+9. **The input is not rewritten before it is converted, and the output is not rewritten after.** Upstream runs unidecode over the whole plain-text input, which turns curly quotes, dashes, ellipses and accented letters into ASCII, and it puts spaces around square brackets. After converting, it runs smartypants over the output to educate the quotes, dashes and ellipses again, and passes plain text through BeautifulSoup, which escapes markup characters (`1 < 2` comes back as `1 &lt; 2`) and adds a closing tag to anything it can read as a tag. This port copies everything but words from the input and tokenizes an [analysis copy](#the-analysis-copy) instead. It folds accents only in the lookup key of a word the lexicon lacks as written ([Accent folding](#accent-folding)), and it does not educate punctuation. Neither unidecode nor smartypants is a dependency.
+10. **Markup is read in blocks and copied byte for byte.** Upstream reads input as HTML only when it begins with `<!doctype html`, splits it at every tag with a regular expression, and converts each text run between two tags as a Doc of its own, so tagging, phrase matching and names stop at every inline tag. This port also reads XHTML that begins with an XML declaration, tokenizes each block as one Doc across its inline tags, keeps text in other languages in Latin letters, and decodes character references for reading while copying them for writing ([Markup](#markup)).
+
+## Known limitations
+
+- **An abbreviation that ends a sentence takes the sentence’s period.** spaCy makes the abbreviation and its period one token, so in He lived on Baker St. Then he moved., the spelling of St. replaces the only period, and the sentence is written without one.
+- **A plural possessive inside single quotes can keep its apostrophe.** The first ’ after a ‘ closes it ([Punctuation](#punctuation)), so in ‘the boys’ toys are here’ the apostrophe of boys’ is copied as a closing quote. The converter does not parse the sentence, so it cannot tell which ’ closes the quotation, and copying the apostrophe keeps every quotation mark of the input.
+- **Straight single quotes are not paired.** A straight `'` after a word that ends in s, which spaCy tags as a possessive, is dropped even when it closes a quotation. The converter expects typographic quotes.
+- **HTML that leaves out end tags** is read by its explicit tags only ([Markup](#markup)).
+- **Letter-like symbols are copied.** A symbol such as Ⅻ, Ⓐ or ™ is not a letter, so its token is copied without a mark, and strict mode does not report it, although its compatibility decomposition (XII, A, TM) is made of letters.
 
 ## Verification
 
@@ -174,4 +331,8 @@ Apart from the points above, the code is a direct port. It differs from `latin2s
     - whatever: the passage writes the what-sign followed by ever, a contraction that is not on Read’s own list.
     - done: the checker accepts the contraction, but the transliterator does not write it.
     - against: the row policy keeps both RRPVar pronunciations, so the output joins them with ⬌.
+- **The structured result**: the status of each kind of token, the offsets and lookup keys, rendering with and without marks and with a chosen alternative, the alternatives of an ambiguous and of a constructed word, the runs of plain text and markup, and `--strict`’s report and exit status.
+- **The source is copied**: quotes, dashes, ellipses, word joiners and no-break spaces come through unchanged, a ‘ is never read as an apostrophe, a ’ that closes a ‘ is copied after a word ending in s, a format character inside a word goes with the word, a phrase is written word by word with the input between its words, accents are folded only for a word the lexicon lacks as written, whitespace tokens are skipped by the rules that use the next or last word, a block over spaCy’s length limit is converted, the CLI keeps `\r\n` and `\r` line endings from a file and from standard input, and joining the segments’ input text gives back the input, for plain text and for markup.
+- **Fix-ups** (`tests/test_fixups.py`): each kind of rule, tier precedence, the errors for a repeated key, a bad row, a file that is not UTF-8 and rows that cannot be combined, with their file and line, a respelling inside and outside its phrase, across an inline tag and a hyphen and in overlapping occurrences of its phrase, the options a respelling follows, the report of unused rules and `--strict`’s exit status, that the transliterator’s output without fix-ups is the same after a call with them, that kept text is not changed, each namer-dot rule and when it counts as used, that a token with a letter and no row is unmatched, and that the output is the same on repeated calls, for two transliterators, and for two `PYTHONHASHSEED` values.
+- **Markup**: an XHTML file with an XML declaration, a doctype and namespaced attributes comes out well-formed, and parsing it with `xml.etree` gives the same elements and attributes. Other tests cover context across inline tags, character references, including one that stands for several code points, comments and CDATA, script, style and skipped elements, kept text and a caller’s own `keep_latin`, attribute names in any case and attributes with no space after a quoted value, a tag inside a word, `<br/>` inside a paragraph, the whitespace between blocks, and a `<span title>` written around each word from the segments.
 - **Match rate compared with `latin2shaw.py`**: on *Alice’s Adventures in Wonderland* (27,336 word tokens), both converters fail to match the same 49 tokens (Roman numerals and Carroll’s nonce words) and construct the same 2. This comparison is not a committed test, because it needs upstream’s converter artifacts. To repeat it, put ReadLex’s `latin2shaw.py` and its `static/` converter JSON files next to a Gutenberg *Alice* with the boilerplate removed. Run it and `qslex.latin2qs` over the same text, and compare the tokens each one marks ✢ and ⚠️.

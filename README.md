@@ -40,7 +40,7 @@ uv run python -m qslex.latin2qs --no-x-letters in.txt # Senior, but without eith
 
 Senior is the default and writes both of the Manual’s Senior facilities. `--junior` writes neither. Each facility also has its own switch, `--x-letters`/`--no-x-letters` and `--contractions`/`--no-contractions`. The grade sets their defaults, and the switches override those defaults.
 
-spaCy tokenizes and tags the text, and the spellings come from `lexicon/quikscript-lexicon.json`. The part-of-speech tag chooses between heteronyms. Namer dots, apostrophes and punctuation follow the Manual’s conventions. A word the lexicon lacks is either built from affixes and marked ⚠️, or passed through unchanged and marked ✢. The spec, the grades and the differences from upstream’s `latin2shaw.py` are in [`docs/latin2qs.md`](docs/latin2qs.md).
+spaCy tokenizes and tags the text, and the spellings come from `lexicon/quikscript-lexicon.json`. The part-of-speech tag chooses between heteronyms. Namer dots, apostrophes and parentheses follow the Manual’s conventions. Everything that is not a word, other punctuation included, is copied from the input as written, and XHTML and HTML come out with their markup unchanged. A word the lexicon lacks is either built from affixes and marked ⚠️, or passed through unchanged and marked ✢. The spec, the grades and the differences from upstream’s `latin2shaw.py` are in [`docs/latin2qs.md`](docs/latin2qs.md). `--fixups DIR` applies corrections kept as TSV files, such as pronunciations of words the lexicon lacks and respellings of heteronyms in context ([`docs/fixups.md`](docs/fixups.md)).
 
 ## Desk
 
