@@ -14,10 +14,12 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from qslex.books.epub import EpubError, build_epub, file_name
+from qslex.books.epub import EpubError, build_epub, file_name, has_endnotes
 from qslex.books.manifest import (
     BACK_MATTER,
+    ENDNOTES,
     FRONT_MATTER,
+    IMAGES,
     LOCAL_STYLESHEET,
     MATTER,
     TEXT,
@@ -38,7 +40,7 @@ from qslex.books.markup import (
     plain,
     with_attribute,
 )
-from qslex.books.matter import COVER_NAME, IMAGES
+from qslex.books.matter import COVER_NAME
 from qslex.desk import FONT_DIR, FONT_LICENSE, FONTS, PageError, asset, substitute
 from qslex.readlex import repo_root
 
@@ -176,7 +178,7 @@ def html_text(
 ) -> Text:
     """The file of a book's text `source`, which the book build wrote, as the parts of an HTML page.
 
-    `links` maps the name of each other file of the book, such as uncopyright.xhtml, to its place in the web edition relative to the page this file is shown on: a URL, or a fragment such as #uncopyright for a file shown on the same page. A link to such a file is written to that place, with its own fragment, if it has one, in place of a fragment there. The elements that only the EPUB has are removed first (`for_edition()`). Raises SiteError when the file has no `<title>` with an `xml:lang`, no `<body>`, markup that cannot be written as HTML, or a link to anything but a place on the page, an https: URL or a file in `links`."""
+    `links` maps the name of each other file of the book, such as uncopyright.xhtml, to its place in the web edition relative to the page this file is shown on: a URL, or a fragment such as #uncopyright for a file shown on the same page. A link to such a file is written to that place, with its own fragment, if it has one, in place of a fragment there. It also maps the path a story gives a picture of an illustration, such as ../images/omnilingual-1.png, to the picture's URL. The elements that only the EPUB has are removed first (`for_edition()`). Raises SiteError when the file has no `<title>` with an `xml:lang`, no `<body>`, markup that cannot be written as HTML, or a link to anything but a place on the page, an https: URL or a file in `links`."""
     links = links or {}
     source = source.replace("\r\n", "\n").replace("\r", "\n")
     try:
@@ -209,7 +211,7 @@ def html_text(
                 if link is None or link.startswith(("#", "https://")):
                     continue
                 file, _, fragment = link.partition("#")
-                # Each file is on a page of its own or on the contents page, so a link to a file that is not one of the book's, such as an endnote, would point at nothing.
+                # Each file is on a page of its own or on the contents page, so a link to a file that is not one of the book's would point at nothing.
                 if file not in links:
                     raise SiteError(
                         f"{where}, line {line}: <{tag.name}> links to {link}, which "
@@ -217,11 +219,7 @@ def html_text(
                     )
                 place = links[file]
                 if fragment:
-                    place = (
-                        f"#{fragment}"
-                        if place.startswith("#")
-                        else f"{place}#{fragment}"
-                    )
+                    place = f"{place.partition('#')[0]}#{fragment}"
                 written = with_attribute(written, attribute, place)
         elif not written.startswith("<!--"):
             raise SiteError(
@@ -253,9 +251,10 @@ class WebBook:
     - `book`: its manifest.
     - `path`: its directory under books/ on the site, author/title, such as h-g-wells/the-time-machine.
     - `texts`: its stories as HTML, in manifest order. Each is one page.
-    - `matter`: its front and back matter as HTML, by name without .xhtml. The titlepage gives the book's title and author, and the others are shown on the contents page.
+    - `matter`: its front and back matter as HTML, by name without .xhtml, with its endnotes when it has them. The titlepage gives the book's title and author, and the others are shown on the contents page, the endnotes before the back matter.
     - `cover`: the bytes of its cover, an SVG.
     - `stylesheet`: the bytes of its local.css, or None when it has none.
+    - `pictures`: the bytes of the picture of each of its illustrations, by file name.
     """
 
     book: Book
@@ -264,6 +263,7 @@ class WebBook:
     matter: Mapping[str, Text]
     cover: bytes
     stylesheet: bytes | None
+    pictures: Mapping[str, bytes]
 
     @property
     def language(self) -> str:
@@ -287,8 +287,14 @@ def _read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def _read_image(path: Path) -> bytes:
+    if not path.is_file():
+        raise SiteError(f"{path}: no such file; build the book with `make books`")
+    return path.read_bytes()
+
+
 def load_web_book(directory: Path) -> WebBook:
-    """The book in `directory`, read from its book.toml, text/, images/cover.svg and local.css. Raises ManifestError for a manifest that is not valid, and SiteError for a missing text file or cover, or a text file whose name cannot be a URL segment."""
+    """The book in `directory`, read from its book.toml, text/, images/ and local.css. Raises ManifestError for a manifest that is not valid, and SiteError for a missing text file, cover or picture, or a text file whose name cannot be a URL segment."""
     book = load_book(directory)
     stories = [source.stem for source in book.sources]
     for name in stories:
@@ -297,33 +303,39 @@ def load_web_book(directory: Path) -> WebBook:
                 f"{directory / TEXT / (name + '.xhtml')}: the file's name cannot be a "
                 f"URL segment"
             )
-    # Where each file of the text is shown, from a story's page and from the contents page: a story on its own page, the titlepage as the contents page's header, and the rest of the matter in sections whose ids are their names.
+    # Where each file of the text is shown, from a story's page and from the contents page: a story on its own page, the titlepage as the contents page's header, and the rest of the matter and the endnotes in sections whose ids are their names.
+    shown_on_contents = MATTER + ((ENDNOTES,) if has_endnotes(book) else ())
     from_story = {f"{name}.xhtml": f"../{name}/" for name in stories}
     from_contents = {f"{name}.xhtml": f"{name}/" for name in stories}
-    for name in MATTER:
+    for name in shown_on_contents:
         place = "" if name == TITLEPAGE else f"#{name}"
         from_story[f"{name}.xhtml"] = f"../{place}"
         from_contents[f"{name}.xhtml"] = place or "#contents"
+    # A story's page is one directory below the book's, as text/ is beside images/ in the book's directory, so a story's path to a picture is the picture's URL, with its cache-busting query added.
+    pictures = {}
+    for illustration in book.illustrations:
+        data = _read_image(directory / IMAGES / illustration.file)
+        pictures[illustration.file] = data
+        src = f"../{IMAGES}/{illustration.file}"
+        from_story[src] = src + version(data)
 
     texts = []
     for name in stories:
         path = directory / TEXT / f"{name}.xhtml"
         texts.append(html_text(_read_text(path), name, str(path), from_story))
     matter = {}
-    for name in MATTER:
+    for name in shown_on_contents:
         path = directory / TEXT / f"{name}.xhtml"
         matter[name] = html_text(_read_text(path), name, str(path), from_contents)
-    cover = directory / IMAGES / COVER_NAME
-    if not cover.is_file():
-        raise SiteError(f"{cover}: no such file; build the book with `make books`")
     stylesheet = directory / LOCAL_STYLESHEET
     return WebBook(
         book,
         book.path,
         tuple(texts),
         matter,
-        cover.read_bytes(),
+        _read_image(directory / IMAGES / COVER_NAME),
         stylesheet.read_bytes() if stylesheet.is_file() else None,
+        pictures,
     )
 
 
@@ -485,7 +497,9 @@ def _contents_page(
             ),
             "__QS_PAGES__": "\n".join(entries),
             "__QS_BACK__": "\n".join(
-                web_book.matter[name].content for name in BACK_MATTER
+                web_book.matter[name].content
+                for name in (ENDNOTES, *BACK_MATTER)
+                if name in web_book.matter
             ),
             "__QS_INDEX__": up,
         },
@@ -551,6 +565,8 @@ def build_site(books: Path, root: Path) -> dict[str, bytes]:
             local = LOCAL_STYLESHEET + version(web_book.stylesheet)
         files[f"{web_book.path}/{COVER_NAME}"] = web_book.cover
         cover = COVER_NAME + version(web_book.cover)
+        for name, data in web_book.pictures.items():
+            files[f"{web_book.path}/{IMAGES}/{name}"] = data
         epub = file_name(web_book.book)
         files[f"{web_book.path}/{epub}"] = build_epub(web_book.book, books, root)
         contents = _contents_page(

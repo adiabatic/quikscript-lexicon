@@ -21,8 +21,11 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from qslex.books.manifest import (
+    ENDNOTES,
+    IMAGES,
     LOCAL_STYLESHEET,
     MANIFEST,
+    PICTURES,
     TEXT,
     Book,
     ManifestError,
@@ -43,7 +46,7 @@ from qslex.books.markup import (
     markup,
     plain,
 )
-from qslex.books.matter import COMMENT_LINES, COVER_NAME, IMAGES, TEMPLATES
+from qslex.books.matter import COMMENT_LINES, COVER_NAME, TEMPLATES
 from qslex.desk import FONT_DIR, FONT_LICENSE, FONTS, PageError, asset, substitute
 from qslex.readlex import repo_root
 
@@ -84,6 +87,7 @@ MEDIA_TYPES = {
     ".txt": "text/plain",
     ".woff2": "font/woff2",
     ".xhtml": "application/xhtml+xml",
+    **PICTURES,
 }
 
 # The revision a book's record digests its EPUB with, so the digest changes only when something other than the revision does. A zip entry's timestamp cannot be earlier than 1980.
@@ -365,7 +369,7 @@ def epub_document(
 ) -> Document:
     """The file of a book's text `source`, which the book build wrote, as the EPUB has it.
 
-    The elements that only the web edition has are removed (`for_edition()`), each gloss span is replaced by the Quikscript it holds, and the stylesheet links in `<head>` are replaced by links to `stylesheets`. Everything else is copied as written. The labels of a story's sections are read from the gloss spans before they are removed. Raises EpubError when the file has no `<title>` with an `xml:lang` or no `<body>`, when its markup cannot be read, and when it links to anything but a place in the file, an https: URL or another file of the book, which `files` names.
+    The elements that only the web edition has are removed (`for_edition()`), each gloss span is replaced by the Quikscript it holds, and the stylesheet links in `<head>` are replaced by links to `stylesheets`. Everything else is copied as written. The labels of a story's sections are read from the gloss spans before they are removed. Raises EpubError when the file has no `<title>` with an `xml:lang` or no `<body>`, when its markup cannot be read, and when it links to anything but a place in the file, an https: URL or another file of the book, which `files` names as the text links to them: another file of the text by its name, and a picture by ../images/ and its name.
     """
     try:
         glossed = for_edition(source, EPUB)
@@ -430,20 +434,34 @@ def _entry(
 def navigation(
     template: str, book: Book, documents: Sequence[Document], where: Path
 ) -> str:
-    """The navigation document of `book`'s EPUB, from `template`: a table of contents with an entry for each file of the text, in reading order, and an entry under each story for each of its sections; and a landmark for the first story, where the body matter begins. Every label is in Latin letters: a file's `<title>`, a section's heading read from its gloss spans, and the book's title."""
+    """The navigation document of `book`'s EPUB, from `template`: a table of contents with an entry for each file of the text, in reading order, and an entry under each story for each of its sections; and the landmarks, as Standard Ebooks gives them: the first story, where the body matter begins, and the endnotes, when the book has them. Every label is in Latin letters: a file's `<title>`, a section's heading read from its gloss spans, and the book's title."""
     language = documents[0].language
     entries: list[str] = []
     for document in documents:
         href = f"{TEXT}/{document.name}"
         other = document.language if document.language != language else ""
         entries += _entry(href, document.title, document.sections, href, 4, other)
-    first = f"{TEXT}/{book.sources[0].output}"
-    landmarks = [
-        "\t\t\t\t<li>",
-        f'\t\t\t\t\t<a href="{attribute_value(first)}" epub:type="bodymatter">'
-        f"{html.escape(book.title, quote=False)}</a>",
-        "\t\t\t\t</li>",
-    ]
+    marks = [(f"{TEXT}/{book.sources[0].output}", "bodymatter", book.title, "")]
+    for document in documents:
+        if document.name == f"{ENDNOTES}.xhtml":
+            other = document.language if document.language != language else ""
+            marks.append(
+                (
+                    f"{TEXT}/{document.name}",
+                    "backmatter endnotes",
+                    document.title,
+                    other,
+                )
+            )
+    landmarks = []
+    for href, kind, label, other in marks:
+        lang = f' xml:lang="{attribute_value(other)}"' if other else ""
+        landmarks += [
+            "\t\t\t\t<li>",
+            f'\t\t\t\t\t<a href="{attribute_value(href)}" epub:type="{kind}"{lang}>'
+            f"{html.escape(label, quote=False)}</a>",
+            "\t\t\t\t</li>",
+        ]
     return _filled(
         template,
         {
@@ -505,16 +523,16 @@ def package_document(
 def epub_files(
     book: Book,
     texts: Mapping[str, str],
-    cover: bytes,
+    images: Mapping[str, bytes],
     books: Path,
     root: Path,
     revised: datetime,
 ) -> dict[str, bytes]:
     """Every file of `book`'s EPUB but mimetype, by its path in the zip file.
 
-    `texts` holds the files of the book's text by name, such as imprint.xhtml, as the book build writes them, and `cover` the bytes of its cover. `books` is the directory that holds the books and templates/, and `root` the repository, which holds the vendored fonts. `revised` is the revision the package document gives.
+    `texts` holds the files of the book's text by name, such as imprint.xhtml, as the book build writes them, and `images` the files of its images/ directory by name: its cover, cover.svg, and the picture of each of its illustrations. The book has endnotes when `texts` holds endnotes.xhtml. `books` is the directory that holds the books and templates/, and `root` the repository, which holds the vendored fonts. `revised` is the revision the package document gives.
 
-    Raises EpubError for a template, text file or stylesheet that is missing or cannot be used, and qslex.desk.PageError for a font that does not match its SHA-256.
+    Raises EpubError for a template, text file, picture or stylesheet that is missing or cannot be used, and qslex.desk.PageError for a font that does not match its SHA-256.
     """
     templates = books / TEMPLATES
     files: dict[str, bytes] = {CONTAINER: CONTAINER_XML.encode("utf-8")}
@@ -541,17 +559,25 @@ def epub_files(
         files[f"{PACKAGE}/css/{name}"] = epub_stylesheet(text).encode("utf-8")
     hrefs = [f"../css/{name}" for name in sheets]
 
-    files[f"{PACKAGE}/images/{COVER_NAME}"] = cover
+    pictures = [COVER_NAME] + [i.file for i in book.illustrations]
+    for name in pictures:
+        if name not in images:
+            where = book.directory / IMAGES / name
+            raise EpubError(f"{where}: no such file; build the book with `make books`")
+        files[f"{PACKAGE}/{IMAGES}/{name}"] = images[name]
 
-    names = [f"{name}.xhtml" for name in book.texts]
+    endnotes = f"{ENDNOTES}.xhtml" in texts
+    names = [f"{name}.xhtml" for name in book.reading_order(endnotes)]
     stories = {source.output for source in book.sources}
+    # A file of the text links to another by its name, and to a picture in images/, which is beside text/ in the EPUB as in the book's directory.
+    targets = frozenset(names) | {f"../{IMAGES}/{name}" for name in pictures}
     documents = []
     for name in names:
         where = book.directory / TEXT / name
         if name not in texts:
             raise EpubError(f"{where}: no such file; build the book with `make books`")
         document = epub_document(
-            texts[name], name, str(where), hrefs, frozenset(names), name in stories
+            texts[name], name, str(where), hrefs, targets, name in stories
         )
         files[f"{PACKAGE}/{TEXT}/{name}"] = document.text.encode("utf-8")
         documents.append(document)
@@ -609,25 +635,37 @@ def zipped(files: Mapping[str, bytes], revised: datetime) -> bytes:
     return buffer.getvalue()
 
 
-def committed(book: Book) -> tuple[dict[str, str], bytes]:
-    """The files of `book`'s text, by name, and its cover, as `make books` wrote them to its directory. Raises EpubError for a file that is missing or is not UTF-8."""
+def has_endnotes(book: Book) -> bool:
+    """True when `make books` wrote an endnotes file for `book`, which it does only when a story refers to a note."""
+    return (book.directory / TEXT / f"{ENDNOTES}.xhtml").is_file()
+
+
+def committed(book: Book) -> tuple[dict[str, str], dict[str, bytes]]:
+    """The files of `book`'s text, by name, and the files of its images/ directory that the EPUB has, its cover and the pictures of its illustrations, by name, as `make books` wrote them to its directory. Raises EpubError for a file that is missing or is not UTF-8."""
     texts = {}
-    for name in book.texts:
+    for name in book.reading_order(has_endnotes(book)):
         path = book.directory / TEXT / f"{name}.xhtml"
         if not path.is_file():
             raise EpubError(f"{path}: no such file; build the book with `make books`")
         texts[path.name] = _decoded(path, "file")
-    cover = book.directory / IMAGES / COVER_NAME
-    if not cover.is_file():
-        raise EpubError(f"{cover}: no such file; build the book with `make books`")
-    return texts, cover.read_bytes()
+    images = {}
+    for name in [COVER_NAME] + [i.file for i in book.illustrations]:
+        path = book.directory / IMAGES / name
+        if not path.is_file():
+            raise EpubError(f"{path}: no such file; build the book with `make books`")
+        images[name] = path.read_bytes()
+    return texts, images
 
 
 def contents(
-    book: Book, texts: Mapping[str, str], cover: bytes, books: Path, root: Path
+    book: Book,
+    texts: Mapping[str, str],
+    images: Mapping[str, bytes],
+    books: Path,
+    root: Path,
 ) -> str:
     """The digest a book's record holds: `digest()` of its EPUB's files made with the revision `PLACEHOLDER`."""
-    return digest(epub_files(book, texts, cover, books, root, PLACEHOLDER))
+    return digest(epub_files(book, texts, images, books, root, PLACEHOLDER))
 
 
 def build_epub(book: Book, books: Path, root: Path) -> bytes:
@@ -635,18 +673,18 @@ def build_epub(book: Book, books: Path, root: Path) -> bytes:
 
     Raises EpubError when a file the EPUB is made from is missing or cannot be used, and when the book's revision.toml is missing or does not hold the revision in book.toml and the digest of this EPUB, which `make books` writes there. So an EPUB that changed without a new revision is not published.
     """
-    texts, cover = committed(book)
+    texts, images = committed(book)
     path = book.directory / RECORD
     record = read_record(path)
     if record is None:
         raise EpubError(f"{path}: no such file; run `make books`, which writes it")
-    if record != Record(book.revised, contents(book, texts, cover, books, root)):
+    if record != Record(book.revised, contents(book, texts, images, books, root)):
         raise EpubError(
             f"{path} does not record the revision in {book.directory / MANIFEST} and "
             f"the EPUB made from the committed files; run `make books`"
         )
     return zipped(
-        epub_files(book, texts, cover, books, root, book.revised), book.revised
+        epub_files(book, texts, images, books, root, book.revised), book.revised
     )
 
 

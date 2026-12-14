@@ -14,9 +14,11 @@ import pytest
 
 pytest.importorskip("spacy")
 
+from test_books_site import PNG  # noqa: E402
+
 import qslex.books  # noqa: E402
 from qslex.books import cli, epub  # noqa: E402
-from qslex.books.build import SENIOR, build_book, keep_latin  # noqa: E402
+from qslex.books.build import SENIOR, BookError, build_book, keep_latin  # noqa: E402
 from qslex.books.manifest import TEXT, ManifestError, load_book  # noqa: E402
 from qslex.books.markup import latin_letters, transform  # noqa: E402
 from qslex.books.matter import (  # noqa: E402
@@ -651,11 +653,11 @@ def test_the_record_holds_the_revision_and_the_epubs_digest(
     assert cli.main(["--books-dir", str(books)]) == 0
     assert f"wrote {books / BOOK / 'revision.toml'}" in capsys.readouterr().out
     book = load_book(books / BOOK)
-    texts, cover = epub.committed(book)
+    texts, images = epub.committed(book)
     record = recorded(books)
     assert record == epub.Record(
         datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC),
-        epub.contents(book, texts, cover, books, repo_root()),
+        epub.contents(book, texts, images, books, repo_root()),
     )
     written = (books / BOOK / "revision.toml").read_bytes()
     assert b"revised = 2026-01-02T03:04:05Z\n" in written
@@ -857,8 +859,8 @@ def test_a_missing_element_is_reported_with_the_file(
         ),
         (
             DATES
-            + 'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\nlanguage = "en"\n[[source]]\nfile = "a.xhtml"\n',
-            "unknown key 'language'",
+            + 'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\nlang = "en"\n[[source]]\nfile = "a.xhtml"\n',
+            "unknown key 'lang'",
         ),
         (
             DATES
@@ -909,6 +911,57 @@ def test_a_missing_element_is_reported_with_the_file(
             DATES
             + 'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "src/epub/text/colophon.xhtml"\n',
             "would be written to text/colophon.xhtml, which the build writes from books/templates/matter/colophon.xhtml",
+        ),
+        (
+            DATES + BASE + '[[source]]\nfile = "src/epub/text/endnotes.xhtml"\n',
+            "which the build writes from the notes the stories refer to",
+        ),
+        (
+            DATES
+            + BASE
+            + SOURCE_TABLE
+            + '[[source.illustration]]\nfile = "a.png"\nalt = "A."\nafter = "x"\nbefore = "y"\n',
+            "give the picture's place as after or as before, and not both",
+        ),
+        (
+            DATES
+            + BASE
+            + SOURCE_TABLE
+            + '[[source.illustration]]\nfile = "a.gif"\nalt = "A."\nafter = "x"\n',
+            "file 'a.gif' must be the name of a file in illustrations/",
+        ),
+        (
+            DATES
+            + BASE
+            + SOURCE_TABLE
+            + '[[source.illustration]]\nfile = "a.png"\nalt = ""\nafter = "x"\n',
+            "source 1: illustration 1: alt must be a non-empty string",
+        ),
+        (
+            DATES
+            + BASE
+            + SOURCE_TABLE
+            + '[[source.illustration]]\nfile = "a.png"\nalt = "A."\nafter = "x"\n'
+            + '[[source.illustration]]\nfile = "a.png"\nalt = "B."\nafter = "y"\n',
+            "two illustrations are the picture 'a.png'",
+        ),
+        (
+            DATES
+            + BASE
+            + SOURCE_TABLE
+            + '[[language]]\nfile = "a.xhtml"\nlang = "x-a"\n',
+            "language 1: words is missing",
+        ),
+        (
+            DATES
+            + BASE
+            + SOURCE_TABLE
+            + '[[language]]\nfile = "a.xhtml"\nlang = "x-a"\nwords = ["two words"]\n',
+            "must be one word, without whitespace or markup",
+        ),
+        (
+            DATES + BASE + "[additions]\nimprint = '<p>x</p>'\n" + SOURCE_TABLE,
+            "additions: unknown key 'imprint'",
         ),
         ('title = "T"\n[[source]\n', "not valid TOML"),
         (
@@ -968,6 +1021,39 @@ def test_a_manifest_is_read(tmp_path: Path) -> None:
         (SOURCE, "the-cat", OUTPUT)
     ]
     assert book.texts == ("titlepage", "imprint", "stories", "colophon", "uncopyright")
+
+
+def test_a_manifest_with_illustrations_languages_and_additions_is_read(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "book.toml").write_text(
+        DATES
+        + BASE
+        + '[[language]]\nfile = "a.xhtml"\nlang = "x-a"\nwords = ["Ab", "cd"]\n'
+        + "[additions]\ncolophon = '<p>x</p>'\n"
+        + SOURCE_TABLE
+        + '[[source.illustration]]\nfile = "a.png"\nalt = "A."\nbefore = "x"\n'
+        + '[[source.illustration]]\nfile = "b.JPG"\nalt = "B."\nafter = "y"\n',
+        encoding="utf-8",
+    )
+    book = load_book(tmp_path)
+    assert [(i.file, i.alt, i.place, i.before) for i in book.illustrations] == [
+        ("a.png", "A.", "x", True),
+        ("b.JPG", "B.", "y", False),
+    ]
+    assert [(m.file, m.lang, m.words) for m in book.languages] == [
+        ("a.xhtml", "x-a", ("Ab", "cd"))
+    ]
+    assert book.additions == {"colophon": "<p>x</p>"}
+    assert book.reading_order(endnotes=True) == (
+        "titlepage",
+        "imprint",
+        "a",
+        "endnotes",
+        "colophon",
+        "uncopyright",
+    )
+    assert book.texts == book.reading_order(endnotes=False)
 
 
 def test_the_site_reads_the_text_from_the_directory_the_build_writes() -> None:
@@ -1343,6 +1429,388 @@ def test_a_cover_that_needs_another_file_stops_the_build(
         f"not have"
     ) in capsys.readouterr().out
     assert not (books / BOOK / "images").exists()
+
+
+# --- endnotes ------------------------------------------------------------------
+
+NOTES = "src/epub/text/endnotes.xhtml"
+
+
+def endnotes_file(*notes: tuple[str, str, str]) -> str:
+    """Standard Ebooks' endnotes file for a collection, with one `<li>` for each (id, text, file its backlink links to)."""
+    items = "".join(
+        f'\t\t\t\t<li id="{note}">\n'
+        f'\t\t\t\t\t<p>{text} <a href="{back}#noteref-{note.removeprefix("note-")}" '
+        f'epub:type="backlink">↩</a></p>\n'
+        f"\t\t\t\t</li>\n"
+        for note, text, back in notes
+    )
+    return (
+        MATTER_HEAD.format(title="Endnotes")
+        + '\t<body epub:type="backmatter z3998:non-fiction">\n'
+        + '\t\t<section id="endnotes" epub:type="endnotes">\n'
+        + '\t\t\t<h2 epub:type="title">Notes</h2>\n'
+        + "\t\t\t<ol>\n"
+        + items
+        + "\t\t\t</ol>\n"
+        + "\t\t</section>\n"
+        + "\t</body>\n"
+        + "</html>\n"
+    )
+
+
+THREE_NOTES = endnotes_file(
+    ("note-1", "The bird note.", "birds.xhtml"),
+    ("note-2", "A note for another story.", "the-dog.xhtml"),
+    ("note-3", "The cat note.", "stories.xhtml"),
+)
+
+
+def noteref(number: int) -> str:
+    return (
+        f'<a href="endnotes.xhtml#note-{number}" id="noteref-{number}" '
+        f'epub:type="noteref">{number}</a>'
+    )
+
+
+def with_notes(tmp_path: Path, notes: str = THREE_NOTES) -> Path:
+    """`two_sources()` whose cat story refers to the collection's third note and whose bird story refers to its first, with the collection's endnotes file of three notes."""
+    books = two_sources(
+        tmp_path,
+        f"<p>The cat sat.{noteref(3)}</p>",
+        f"<p>The birds sang.{noteref(1)}</p>",
+    )
+    write_upstream(books, {NOTES: notes})
+    return books
+
+
+def test_the_endnotes_hold_the_notes_the_stories_refer_to_in_reading_order(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    books = with_notes(tmp_path)
+    build = build_book(load_book(books / BOOK), t, books)
+    assert build.ok, build.failures()
+    assert list(build.files) == [
+        "titlepage.xhtml",
+        "imprint.xhtml",
+        OUTPUT,
+        "birds.xhtml",
+        "endnotes.xhtml",
+        "colophon.xhtml",
+        "uncopyright.xhtml",
+    ]
+    # The cat story comes first, so its note is now the first, and the bird story's the second.
+    assert (
+        '<a href="endnotes.xhtml#note-1" id="noteref-1" epub:type="noteref">1</a>'
+        in build.files[OUTPUT]
+    )
+    assert (
+        '<a href="endnotes.xhtml#note-2" id="noteref-2" epub:type="noteref">2</a>'
+        in build.files["birds.xhtml"]
+    )
+    notes = build.files["endnotes.xhtml"]
+    ET.fromstring(notes.encode("utf-8"))
+    assert re.findall(r'<li id="([^"]+)" epub:type="endnote">', notes) == [
+        "note-1",
+        "note-2",
+    ]
+    assert re.findall(r'<a href="([^"]+)" epub:type="backlink">', notes) == [
+        f"{OUTPUT}#noteref-1",
+        "birds.xhtml#noteref-2",
+    ]
+    # Only the notes the book's stories refer to are kept, in the order of their references.
+    assert unglossed(notes).index("The cat note.") < unglossed(notes).index(
+        "The bird note."
+    )
+    assert "another story" not in unglossed(notes)
+    assert '<span title="cat">' in notes
+
+
+def test_a_book_whose_stories_refer_to_no_note_has_no_endnotes_file(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    write_upstream(books, {NOTES: THREE_NOTES})
+    build = build_book(load_book(books / BOOK), t, books)
+    assert build.ok
+    assert "endnotes.xhtml" not in build.files
+    # A story tier for the endnotes is a directory no file of the text is named after.
+    story_tier(books, "endnotes", dot=[["cat", "", "no", ""]])
+    with pytest.raises(BookError, match="no file of the book's text is named"):
+        build_book(load_book(books / BOOK), t, books)
+
+
+def test_an_endnote_has_its_own_story_tier_and_reports_upstream_lines(
+    shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    notes = endnotes_file(
+        ("note-1", "The bird note.", "birds.xhtml"),
+        ("note-2", "Unused.", "the-dog.xhtml"),
+        ("note-3", "The xyzzy note.", "stories.xhtml"),
+    )
+    books = with_notes(tmp_path, notes)
+    assert cli.main(["--books-dir", str(books)]) == 1
+    out = capsys.readouterr().out
+    where = books / "upstream" / UPSTREAM / NOTES
+    # The xyzzy note is on line 17 of the upstream file, after the two notes before it, although it is the first note of the book's file.
+    assert f"    {where}\n      unmatched “xyzzy”, line 17:" in out
+    story_tier(books, "endnotes", spelling=[["xyzzy", "·Zoo·It·Zoo·It", ""]])
+    assert cli.main(["--books-dir", str(books)]) == 0
+    written = (books / BOOK / "text" / "endnotes.xhtml").read_text(encoding="utf-8")
+    assert f'<span title="xyzzy">{qs("·Zoo·It·Zoo·It")}</span>' in written
+
+
+@pytest.mark.parametrize(
+    ("cat", "message"),
+    [
+        (
+            f"<p>The cat sat.{noteref(1)}</p>",
+            "the note “note-1” is referred to again, after",
+        ),
+        (
+            f"<p>The cat sat.{noteref(9)}</p>",
+            "no note with the id “note-9”, which a note reference in stories.xhtml links to",
+        ),
+        (
+            '<p>The cat sat.<a href="endnotes.xhtml#note-3" epub:type="noteref">3</a></p>',
+            "the note reference has no id, which the note's backlink links to",
+        ),
+    ],
+)
+def test_note_references_the_build_cannot_number_stop_it(
+    t: Transliterator, tmp_path: Path, cat: str, message: str
+) -> None:
+    books = two_sources(tmp_path, cat, f"<p>The birds sang.{noteref(1)}</p>")
+    write_upstream(books, {NOTES: THREE_NOTES})
+    with pytest.raises(BookError, match=re.escape(message)):
+        build_book(load_book(books / BOOK), t, books)
+
+
+# --- words in another language ---------------------------------------------------
+
+
+def add_to_manifest(books: Path, text: str) -> None:
+    manifest = books / BOOK / "book.toml"
+    manifest.write_text(manifest.read_text(encoding="utf-8") + text, encoding="utf-8")
+
+
+def test_words_a_language_table_names_are_kept_in_latin_letters(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    books = layout(
+        tmp_path,
+        '<p>The Zorbs met in Zorb, and the <i xml:lang="x-zorb">Zorb</i> sang.</p>',
+    )
+    add_to_manifest(
+        books,
+        f'\n[[language]]\nfile = "{SOURCE}"\nlang = "x-zorb"\nwords = ["Zorb"]\n',
+    )
+    build = build_book(load_book(books / BOOK), t, books)
+    out = build.files[OUTPUT]
+    # Zorbs is another word, which is unmatched and has its proofreading mark, and the Zorb already in x-zorb is left as it is.
+    assert (
+        '<p>The Zorbs✢ met in <span xml:lang="x-zorb">Zorb</span>, and the '
+        '<i xml:lang="x-zorb">Zorb</i> sang.</p>'
+    ) in unglossed(out)
+    assert build.unresolved and {u.word for u in build.unresolved} == {"Zorbs"}
+    assert build.latin == ()
+
+
+@pytest.mark.parametrize(
+    ("table", "message"),
+    [
+        (
+            f'file = "{SOURCE}"\nlang = "x-zorb"\nwords = ["Zorb", "Quux"]\n',
+            "language 1: “Quux” is not a word of src/epub/text/stories.xhtml",
+        ),
+        (
+            'file = "src/epub/text/other.xhtml"\nlang = "x-zorb"\nwords = ["Zorb"]\n',
+            "language 1: the book is not built from src/epub/text/other.xhtml",
+        ),
+    ],
+)
+def test_a_language_table_that_decides_nothing_stops_the_build(
+    t: Transliterator, tmp_path: Path, table: str, message: str
+) -> None:
+    books = layout(tmp_path, "<p>The cat met Zorb.</p>")
+    add_to_manifest(books, f"\n[[language]]\n{table}")
+    with pytest.raises(BookError, match=re.escape(message)):
+        build_book(load_book(books / BOOK), t, books)
+
+
+# --- illustrations ---------------------------------------------------------------
+
+
+def illustrated(tmp_path: Path, *tables: str, pictures: tuple[str, ...] = ()) -> Path:
+    """`layout()` with three paragraphs, the illustration tables `tables` added to its source, and the pictures `pictures` in the book's illustrations/ directory."""
+    books = layout(
+        tmp_path, "<p>The cat sat.</p>", "<p>The dog sat.</p>", "<p>The cat ran.</p>"
+    )
+    add_to_manifest(books, "".join(f"\n[[source.illustration]]\n{t}" for t in tables))
+    directory = books / BOOK / "illustrations"
+    directory.mkdir()
+    for name in pictures:
+        (directory / name).write_bytes(PNG)
+    return books
+
+
+def test_an_illustration_is_put_next_to_its_place_in_standard_ebooks_markup(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    books = illustrated(
+        tmp_path,
+        'file = "b.png"\nalt = "A dog & a cat."\nafter = "The dog sat."\n',
+        'file = "a.png"\nalt = "A cat."\nbefore = "The cat sat."\n',
+        pictures=("a.png", "b.png"),
+    )
+    build = build_book(load_book(books / BOOK), t, books)
+    assert build.ok, build.failures()
+    out = build.files[OUTPUT]
+    ET.fromstring(out.encode("utf-8"))
+    # The figures are numbered in reading order, not manifest order, and indented as the paragraph next to them.
+    assert (
+        '\t\t\t<figure id="illustration-1">\n'
+        '\t\t\t\t<img alt="A cat." src="../images/a.png" xml:lang="en-US" '
+        'epub:type="z3998:illustration"/>\n'
+        "\t\t\t</figure>\n"
+        '\t\t\t<p><span title="The">'
+    ) in out
+    second = out.index('<figure id="illustration-2">')
+    assert unglossed(out[:second]).rstrip().endswith("<p>The dog sat.</p>")
+    # The alt text is an attribute, which is not converted, so it stays in Latin letters.
+    assert 'alt="A dog &amp; a cat."' in out
+    assert build.latin == ()
+    assert build.images == {"cover.svg": COVER, "a.png": PNG, "b.png": PNG}
+
+
+def test_the_build_copies_the_pictures_to_images(
+    shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    books = illustrated(
+        tmp_path,
+        'file = "a.png"\nalt = "A cat."\nafter = "The cat ran."\n',
+        pictures=("a.png",),
+    )
+    assert cli.main(["--books-dir", str(books)]) == 0
+    images = books / BOOK / "images"
+    assert (images / "a.png").read_bytes() == PNG
+    assert sorted(p.name for p in images.iterdir()) == ["a.png", "cover.svg"]
+    assert cli.main(["--books-dir", str(books), "--check"]) == 0
+
+
+def test_a_report_after_an_illustration_gives_the_upstream_line(
+    shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>", "<p>The xyzzy sat.</p>")
+    add_to_manifest(
+        books,
+        '\n[[source.illustration]]\nfile = "a.png"\nalt = "A cat."\nafter = "The cat sat."\n',
+    )
+    (books / BOOK / "illustrations").mkdir()
+    (books / BOOK / "illustrations" / "a.png").write_bytes(PNG)
+    assert cli.main(["--books-dir", str(books)]) == 1
+    assert f"unmatched “xyzzy”, line {FIRST_LINE + 1}:" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("table", "message"),
+    [
+        (
+            'file = "a.png"\nalt = "A cat."\nafter = "The cow sat."\n',
+            "its place “The cow sat.” is in 0 paragraphs or headings, and must be in exactly one",
+        ),
+        (
+            'file = "a.png"\nalt = "A cat."\nafter = "sat."\n',
+            "its place “sat.” is in 2 paragraphs or headings, and must be in exactly one",
+        ),
+        (
+            'file = "a.png"\nalt = "A cat."\nbefore = "The Mat"\n',
+            "its place is in an <hgroup>",
+        ),
+    ],
+)
+def test_an_illustration_whose_place_is_not_one_paragraph_stops_the_build(
+    t: Transliterator, tmp_path: Path, table: str, message: str
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>", "<p>The dog sat.</p>")
+    add_to_manifest(books, f"\n[[source.illustration]]\n{table}")
+    (books / BOOK / "illustrations").mkdir()
+    (books / BOOK / "illustrations" / "a.png").write_bytes(PNG)
+    with pytest.raises(BookError, match=re.escape(message)):
+        build_book(load_book(books / BOOK), t, books)
+
+
+def test_a_picture_that_is_missing_or_that_no_illustration_names_stops_the_build(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    books = illustrated(
+        tmp_path, 'file = "a.png"\nalt = "A cat."\nafter = "The cat ran."\n'
+    )
+    with pytest.raises(BookError, match=r"a\.png: no such file"):
+        build_book(load_book(books / BOOK), t, books)
+    (books / BOOK / "illustrations" / "a.png").write_bytes(PNG)
+    (books / BOOK / "illustrations" / "z.png").write_bytes(PNG)
+    with pytest.raises(
+        BookError, match=r"z\.png: no illustration in .* names this file"
+    ):
+        build_book(load_book(books / BOOK), t, books)
+
+
+# --- additions to the matter ----------------------------------------------------
+
+
+def test_an_addition_is_put_in_the_colophon_and_a_book_without_one_is_unchanged(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    template = books / "templates" / "matter" / "colophon.xhtml"
+    template.write_text(
+        template.read_text(encoding="utf-8").replace(
+            "\t\t</section>", "\t\t\t__QS_COLOPHON_ADDITION__\n\t\t</section>"
+        ),
+        encoding="utf-8",
+    )
+    plain = build_book(load_book(books / BOOK), t, books).files["colophon.xhtml"]
+    assert "__QS_" not in plain and "\t\t\t\n" not in plain
+    add_to_manifest(
+        books,
+        "\n[additions]\ncolophon = '''<p>The pictures are by\n"
+        '<b translate="no" xml:lang="en-US">Ann Smith</b>.</p>\'\'\'\n',
+    )
+    added = build_book(load_book(books / BOOK), t, books).files["colophon.xhtml"]
+    assert unglossed(added) == unglossed(plain).replace(
+        "\t\t</section>",
+        '\t\t\t<p>The pictures are by <b translate="no" xml:lang="en-US">Ann Smith</b>.</p>\n'
+        "\t\t</section>",
+    )
+
+
+def test_an_addition_whose_markup_is_not_balanced_stops_the_build(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    add_to_manifest(books, "\n[additions]\nuncopyright = '<p>Open.'\n")
+    with pytest.raises(BookError, match=r"additions\.uncopyright: <p> has no end tag"):
+        build_book(load_book(books / BOOK), t, books)
+
+
+def test_fill_removes_the_line_of_an_empty_placeholder_and_maps_the_lines() -> None:
+    template = "a\n\t__QS_X__\nb\n\t__QS_Y__\nc\n"
+    filled = fill(template, {"__QS_X__": "", "__QS_Y__": "<p>y</p>"}, "t.xhtml")
+    assert filled.text == "a\nb\n\t<p>y</p>\nc\n"
+    assert [filled.lines(n) for n in (1, 2, 3, 4)] == [1, 3, 4, 5]
+
+
+def test_a_personal_name_with_initials_is_read_from_the_colophon() -> None:
+    colophon = UPSTREAM_COLOPHON.replace(
+        '<b epub:type="z3998:personal-name">Carl Brown</b>',
+        '<b epub:type="z3998:personal-name"><abbr epub:type="z3998:given-name">C. D.</abbr> Brown</b>',
+    )
+    credits = colophon_credits(colophon, "colophon.xhtml")
+    assert (
+        '<b epub:type="z3998:personal-name" translate="no" xml:lang="en-US">'
+        '<abbr epub:type="z3998:given-name">C. D.</abbr> Brown</b>'
+    ) in credits.sources
 
 
 # --- the public API -----------------------------------------------------------

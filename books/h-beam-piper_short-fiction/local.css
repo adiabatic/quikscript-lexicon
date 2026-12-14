@@ -1,0 +1,124 @@
+@charset "utf-8";
+/*
+Adapted from Standard Ebooks' local.css for H. Beam Piper's Short Fiction, which Standard Ebooks releases into the public domain under CC0 1.0 Universal. The copy it is adapted from is books/upstream/h-beam-piper_short-fiction/src/epub/css/local.css. It is adapted as a whole, so it has rules for stories of the collection that this book does not have yet.
+
+The changes, all for the web edition:
+
+- The page writes epub:type as data-epub-type, so each [epub|type~="…"] selector is written as [data-epub-type~="…"], and the @namespace rule is removed.
+- font-variant: small-caps and all-small-caps are removed, as in core.css. The rules for z3998:acronym and se:era set nothing else, so they are removed too.
+*/
+
+header{
+	margin-bottom: 1em;
+	margin-top: 1em;
+}
+
+/* Letter formatting */
+[data-epub-type~="z3998:letter"] header{
+	text-align: right;
+}
+
+footer{
+	margin-top: 1em;
+	text-align: right;
+}
+
+[data-epub-type~="z3998:salutation"] + p,
+[data-epub-type~="z3998:letter"] header + p{
+	text-indent: 0;
+}
+
+[data-epub-type~="z3998:sender"],
+[data-epub-type~="z3998:recipient"],
+[data-epub-type~="z3998:salutation"],
+[data-epub-type~="z3998:signature"]{
+	text-indent: 0;
+}
+
+[data-epub-type~="z3998:postscript"]{
+	margin-top: 1em;
+	text-align: initial;
+	text-indent: 0;
+}
+/* End Letter formatting */
+
+q{
+	font-style: italic;
+}
+
+q i{
+	font-style: normal;
+}
+
+#police-operation blockquote ~ blockquote{
+	text-align: center;
+}
+
+#he-walked-around-the-horses blockquote:first-of-type,
+#police-operation blockquote:first-of-type{
+	font-style: italic;
+}
+
+#operation-r-s-v-p blockquote header p:first-of-type,
+#he-walked-around-the-horses blockquote header p:first-of-type{
+	font-style: italic;
+	text-align: center;
+}
+
+#lone-star-planet blockquote header,
+#lone-star-planet blockquote footer p:first-child{
+	margin: 1em;
+	text-align: center;
+}
+
+#lone-star-planet footer p + p{
+	text-indent: 0;
+}
+
+#lone-star-planet-2 blockquote:last-of-type{
+	font-style: italic;
+}
+
+blockquote.newspaper-article p{
+	text-align: center;
+	text-indent: 0;
+}
+
+blockquote.newspaper-article p:first-of-type{
+	font-style: italic;
+}
+
+blockquote.newspaper-article p:first-of-type i{
+	font-style: normal;
+}
+
+/* styling for songs and verse */
+[data-epub-type~="z3998:song"] p,
+[data-epub-type~="z3998:verse"] p{
+	text-align: initial;
+	text-indent: 0;
+}
+
+[data-epub-type~="z3998:song"] p > span,
+[data-epub-type~="z3998:verse"] p > span{
+	display: block;
+	padding-left: 1em;
+	text-indent: -1em;
+}
+
+[data-epub-type~="z3998:song"] p > span + br,
+[data-epub-type~="z3998:verse"] p > span + br{
+	display: none;
+}
+
+p span.i1{
+	padding-left: 2em;
+	text-indent: -1em;
+}
+
+/* This is so we can give attribution to a second author of the story */
+.authors{
+	font-style: italic;
+	text-align: center;
+	text-indent: 0;
+}

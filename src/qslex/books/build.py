@@ -9,15 +9,32 @@ from enum import Enum
 from pathlib import Path
 from typing import NamedTuple
 
-from qslex.books.manifest import BACK_MATTER, FRONT_MATTER, MANIFEST, Book, shown
+from qslex.books.edits import EditError, mark_language, put_illustrations
+from qslex.books.endnotes import (
+    NotesError,
+    Reference,
+    Selected,
+    endnotes,
+    references,
+    renumbered,
+)
+from qslex.books.manifest import (
+    BACK_MATTER,
+    ENDNOTES,
+    FRONT_MATTER,
+    ILLUSTRATIONS,
+    MANIFEST,
+    Book,
+    shown,
+)
 from qslex.books.markup import (
-    IDENTITY,
     Document,
     KeepLatin,
-    LineMap,
     TransformError,
     attribute_value,
+    find,
     latin_letters,
+    line_at,
     transform,
 )
 from qslex.books.matter import (
@@ -29,6 +46,7 @@ from qslex.books.matter import (
     TEMPLATES,
     TRANSLATE,
     MatterError,
+    balanced,
     check_cover,
     colophon_credits,
     edition_identifier,
@@ -69,7 +87,7 @@ LINES_SHOWN = 5
 
 
 class BookError(ValueError):
-    """A book that cannot be built: its upstream repository is not checked out; a source file, template or the cover is missing, is not UTF-8, or has markup the build cannot edit; its edition-url is not the upstream edition's; the upstream colophon is not in Standard Ebooks' form; or a fix-up directory is not where a tier can be. The message names the file or directory at fault."""
+    """A book that cannot be built: its upstream repository is not checked out; a source file, template, endnotes file, picture or the cover is missing, is not UTF-8, or has markup the build cannot edit; its edition-url is not the upstream edition's; the upstream colophon is not in Standard Ebooks' form; an edit the manifest asks for cannot be made; or a fix-up directory is not where a tier can be. The message names the file or directory at fault."""
 
 
 @dataclass(frozen=True)
@@ -295,8 +313,8 @@ class BookBuild:
     """The result of building one book.
 
     - `book` and `edition`: what was built.
-    - `files`: each text file's name in the edition's directory, and its text, in reading order: the front matter, the sources in manifest order, and the back matter. An unresolved word is written with its proofreading mark.
-    - `images`: each file the build copies to the book's images/ directory, by name, and its bytes. That is the cover.
+    - `files`: each text file's name in the edition's directory, and its text, in reading order: the front matter, the sources in manifest order, the endnotes when a source refers to a note, and the back matter. An unresolved word is written with its proofreading mark.
+    - `images`: each file the build copies to the book's images/ directory, by name, and its bytes: the cover, and the picture of each illustration.
     - `words`: the number of words written in Quikscript, over all the files.
     - `unresolved`: the unresolved words of each file, grouped by status and lookup key, in order of first occurrence.
     - `rewritten`: each place where the converter moved markup out of a word or replaced the input between the words of a phrase (`Transliteration.rewritten()`).
@@ -415,8 +433,8 @@ def no_subdirectories(directory: Path, tier: str) -> None:
             )
 
 
-def story_tiers(book: Book, books: Path) -> dict[str, Path]:
-    """The story tier of each file of `book`'s text that has one, by the file's name without .xhtml: the directory books/<book>/fixups/<name>/.
+def story_tiers(book: Book, books: Path, endnotes: bool = False) -> dict[str, Path]:
+    """The story tier of each file of `book`'s text that has one, by the file's name without .xhtml: the directory books/<book>/fixups/<name>/. `endnotes` says whether the book has an endnotes file, which can have a story tier too.
 
     Raises BookError for a directory in the book tier that is not named after a file of the book's text, and for a directory inside a story tier or inside the collection tier, because their rows would never be read.
     """
@@ -424,15 +442,16 @@ def story_tiers(book: Book, books: Path) -> dict[str, Path]:
     directory = book.directory / FIXUPS
     if not directory.is_dir():
         return {}
+    names = book.reading_order(endnotes)
     found: dict[str, Path] = {}
     for path in sorted(directory.iterdir()):
         if not path.is_dir() or path.name.startswith("."):
             continue
-        if path.name not in book.texts:
+        if path.name not in names:
             raise BookError(
                 f"{shown(path)}: no file of the book's text is named "
                 f"{path.name}.xhtml; a story tier's directory has the name of its "
-                f"file without .xhtml, and the files are {list(book.texts)}"
+                f"file without .xhtml, and the files are {list(names)}"
             )
         no_subdirectories(path, "a story tier")
         found[path.name] = path
@@ -441,17 +460,25 @@ def story_tiers(book: Book, books: Path) -> dict[str, Path]:
 
 @dataclass(frozen=True)
 class _Text:
-    """One file of a book's text before the structural edits: its output name, the file reports name, its text, the `extract` it is edited with, and the map from its lines to the reported file's."""
+    """One file of a book's text after the structural edits and the manifest's edits, before its words are converted: its output name, the file reports name, and the document, whose LineMap maps its lines to the reported file's."""
 
     name: str
     file: str
-    text: str
-    extract: str | None
-    lines: LineMap
+    document: Document
+
+
+def _transformed(text: str, extract: str | None, where: str) -> Document:
+    try:
+        return transform(text, extract)
+    except TransformError as error:
+        raise BookError(f"{where}: {error}") from error
 
 
 def _texts(book: Book, books: Path, upstream: Path) -> list[_Text]:
-    """Every file of `book`'s text, in reading order, read from the upstream repository and the templates. Raises BookError for a file that cannot be read, an edition-url that is not the upstream edition's, and an upstream colophon or cover the build cannot use."""
+    """Every file of `book`'s text, in reading order, read from the upstream repository and the templates, with the structural edits and the manifest's edits made: the front matter, the sources, the endnotes when a source refers to a note, and the back matter.
+
+    Raises BookError for a file that cannot be read or edited, an edition-url that is not the upstream edition's, an upstream colophon or cover the build cannot use, an addition whose markup is not balanced, a [[language]] table whose file the book is not built from or whose words are not in it, an illustration whose place is not exactly one paragraph or heading, and note references or an endnotes file the build cannot use.
+    """
     try:
         opf = upstream / CONTENT_OPF
         identifier = edition_identifier(_read(opf), shown(opf))
@@ -461,6 +488,8 @@ def _texts(book: Book, books: Path, upstream: Path) -> list[_Text]:
                 f"{book.edition_url} is not the URL of the upstream edition, "
                 f"{identifier}, which is the <dc:identifier> in {shown(opf)}"
             )
+        for name, addition in book.additions.items():
+            balanced(addition, f"{shown(book.directory / MANIFEST)}: additions.{name}")
         colophon = upstream / COLOPHON
         chunks = values(book, colophon_credits(_read(colophon), shown(colophon)))
         front = [_matter(books, name, chunks) for name in FRONT_MATTER]
@@ -468,22 +497,176 @@ def _texts(book: Book, books: Path, upstream: Path) -> list[_Text]:
     except MatterError as error:
         raise BookError(str(error)) from error
 
-    texts = front
+    marks = _Marks(book)
+    sources: list[_Text] = []
     for source in book.sources:
         path = upstream / source.file
         if not path.is_file():
             raise BookError(f"{shown(path)}: no such file in {shown(upstream)}")
-        texts.append(
-            _Text(source.output, shown(path), _read(path), source.extract, IDENTITY)
+        where = shown(path)
+        document = _transformed(_read(path), source.extract, where)
+        document = marks.apply(document, source.file, where)
+        try:
+            document = put_illustrations(
+                document, source.illustrations, _title_language(document)
+            )
+        except (EditError, TransformError) as error:
+            raise BookError(
+                f"{shown(book.directory / MANIFEST)}: {source.file}: {error}"
+            ) from error
+        sources.append(_Text(source.output, where, document))
+    notes = _endnotes(book, upstream, sources, marks)
+    marks.check(book)
+    return front + sources + notes + back
+
+
+def _title_language(document: Document) -> str:
+    """The language of the text kept in Latin letters, which the structural edits give the `<title>`."""
+    title = find(document.text, lambda t: t.name == "title")
+    return title.attributes.get("xml:lang", "") if title is not None else ""
+
+
+class _Marks:
+    """The manifest's [[language]] tables, applied to the files they name, with the record of which words each file had."""
+
+    def __init__(self, book: Book) -> None:
+        self.languages = book.languages
+        self.files: set[str] = set()
+        self.missing: dict[tuple[int, str], bool] = {
+            (index, word): True
+            for index, language in enumerate(book.languages)
+            for word in language.words
+        }
+
+    def apply(self, document: Document, file: str, where: str) -> Document:
+        """`document`, made from the upstream file `file`, with the words each [[language]] table for `file` names marked with its language."""
+        self.files.add(file)
+        for index, language in enumerate(self.languages):
+            if language.file != file:
+                continue
+            try:
+                document, absent = mark_language(
+                    document, language.lang, language.words
+                )
+            except TransformError as error:
+                raise BookError(f"{where}: {error}") from error
+            for word in language.words:
+                if word not in absent:
+                    self.missing[(index, word)] = False
+        return document
+
+    def check(self, book: Book) -> None:
+        """Raise BookError for a [[language]] table whose file the book is not built from, or a word of one that is not in its file, because the table would decide nothing."""
+        manifest = shown(book.directory / MANIFEST)
+        for index, language in enumerate(self.languages, start=1):
+            if language.file not in self.files:
+                raise BookError(
+                    f"{manifest}: language {index}: the book is not built from "
+                    f"{language.file}; the files are its sources and the endnotes "
+                    f"file they refer to"
+                )
+        absent = [
+            (index, word) for (index, word), missing in self.missing.items() if missing
+        ]
+        if absent:
+            index, word = absent[0]
+            raise BookError(
+                f"{manifest}: language {index + 1}: “{word}” is not a word of "
+                f"{self.languages[index].file} outside text already in "
+                f"{self.languages[index].lang}"
+            )
+
+
+def _endnotes(
+    book: Book, upstream: Path, sources: list[_Text], marks: _Marks
+) -> list[_Text]:
+    """The book's endnotes file, as a list of one, when a source refers to a note, and an empty list otherwise. The note references in `sources` are renumbered in place, in reading order (docs/books.md#endnotes)."""
+    found: list[tuple[int, Reference]] = []
+    try:
+        for index, (source, text) in enumerate(zip(book.sources, sources, strict=True)):
+            found += [
+                (index, reference)
+                for reference in references(text.document.text, source.file, text.file)
+            ]
+    except (NotesError, TransformError) as error:
+        raise BookError(str(error)) from error
+    if not found:
+        return []
+    files = sorted({reference.file for _, reference in found})
+    if len(files) > 1:
+        raise BookError(
+            f"the sources refer to notes in more than one file, {files}; a book's "
+            f"notes are in one endnotes file"
         )
-    return texts + back
+    seen: dict[str, str] = {}
+    selected: list[Selected] = []
+    numbered: list[list[tuple[Reference, int]]] = [[] for _ in sources]
+    for number, (index, reference) in enumerate(found, start=1):
+        text = sources[index]
+        line = text.document.lines(line_at(text.document.text, reference.tag.start))
+        if reference.note in seen:
+            raise BookError(
+                f"{text.file}:{line}: the note “{reference.note}” is referred to "
+                f"again, after {seen[reference.note]}; each note has one reference"
+            )
+        seen[reference.note] = f"{text.file}:{line}"
+        selected.append(Selected(reference.note, number, text.name))
+        numbered[index].append((reference, number))
+    for index, text in enumerate(sources):
+        if numbered[index]:
+            try:
+                renumbered_text = renumbered(
+                    text.document.text, numbered[index], text.file
+                )
+            except (NotesError, TransformError) as error:
+                raise BookError(str(error)) from error
+            sources[index] = _Text(
+                text.name, text.file, Document(renumbered_text, text.document.lines)
+            )
+
+    path = upstream / files[0]
+    where = shown(path)
+    if not path.is_file():
+        raise BookError(f"{where}: no such file; the sources refer to notes in it")
+    try:
+        document = endnotes(_read(path), selected, where)
+    except (NotesError, TransformError) as error:
+        raise BookError(
+            str(error) if isinstance(error, NotesError) else f"{where}: {error}"
+        ) from error
+    document = marks.apply(document, files[0], where)
+    return [_Text(f"{ENDNOTES}.xhtml", where, document)]
 
 
 def _matter(books: Path, name: str, chunks: Mapping[str, str]) -> _Text:
-    """The file `name` of the front or back matter, filled in from its template with `chunks`. Raises BookError for a template that is missing or not UTF-8, and MatterError for a placeholder that `chunks` does not have."""
+    """The file `name` of the front or back matter, filled in from its template with `chunks`. Raises BookError for a template that is missing or not UTF-8 or whose markup the build cannot edit, and MatterError for a placeholder that `chunks` does not have."""
     path = books / TEMPLATES / MATTER / f"{name}.xhtml"
-    filled = fill(_read(path), chunks, shown(path))
-    return _Text(f"{name}.xhtml", shown(path), filled.text, None, filled.lines)
+    where = shown(path)
+    filled = fill(_read(path), chunks, where)
+    document = _transformed(filled.text, None, where)
+    return _Text(f"{name}.xhtml", where, Document(document.text, filled.lines))
+
+
+def _pictures(book: Book) -> dict[str, bytes]:
+    """The picture of each of `book`'s illustrations, by its file name, read from the book's illustrations/ directory. Raises BookError for a picture that is missing, and for a file in the directory that no illustration names, which the build would not copy. Hidden files are not checked."""
+    directory = book.directory / ILLUSTRATIONS
+    pictures: dict[str, bytes] = {}
+    for illustration in book.illustrations:
+        path = directory / illustration.file
+        if not path.is_file():
+            raise BookError(
+                f"{shown(path)}: no such file, which {shown(book.directory / MANIFEST)} "
+                f"names as an illustration"
+            )
+        pictures[illustration.file] = path.read_bytes()
+    if directory.is_dir():
+        for path in sorted(directory.iterdir()):
+            if not path.name.startswith(".") and path.name not in pictures:
+                raise BookError(
+                    f"{shown(path)}: no illustration in "
+                    f"{shown(book.directory / MANIFEST)} names this file"
+                )
+    return pictures
 
 
 def _cover(upstream: Path) -> bytes:
@@ -508,19 +691,20 @@ def build_book(
 
     `books` is the directory that holds the books, with the upstream repositories in its upstream/ directory, the collection tier of fix-ups in its fixups/ directory, and the templates of the front and back matter in templates/matter/. Each file of the text is converted with the fix-up tiers in that fixups/ directory, the book's own fixups/ directory, and the file's story tier, the directory in the book's fixups/ named after the file without .xhtml, in that order.
 
-    Raises BookError when the upstream repository is not checked out, when a source file, template, the upstream content.opf, colophon or cover is missing, is not UTF-8, or has markup the build cannot use, when the manifest's edition-url is not the upstream edition's, and for a fix-up directory that is not a tier (`story_tiers()`). Raises FixupError, naming the file and line, for a fix-up file that cannot be loaded or compiled, and for two respellings that disagree.
+    Raises BookError when the upstream repository is not checked out, when a source file, template, the upstream content.opf, colophon, endnotes file or cover, or a picture of an illustration, is missing, is not UTF-8, or has markup the build cannot use, when the manifest's edition-url is not the upstream edition's, when an edit the manifest asks for cannot be made (`_texts()`), and for a fix-up directory that is not a tier (`story_tiers()`). Raises FixupError, naming the file and line, for a fix-up file that cannot be loaded or compiled, and for two respellings that disagree.
     """
     upstream = books / UPSTREAM / book.upstream
     if not checked_out(upstream):
         raise BookError(not_checked_out(upstream))
     texts = _texts(book, books, upstream)
-    images = {COVER_NAME: _cover(upstream)}
+    images = {COVER_NAME: _cover(upstream), **_pictures(book)}
+    has_endnotes = any(text.name == f"{ENDNOTES}.xhtml" for text in texts)
 
     tiers = [Path(shown(books / FIXUPS)), Path(shown(book.directory / FIXUPS))]
     shared = load_fixups(tiers)
     compiled: dict[str | None, CompiledFixups] = {None: transliterator.compile(shared)}
     every_rule = sorted((*shared.rules, *shared.overridden), key=lambda rule: rule.tier)
-    stories = story_tiers(book, books)
+    stories = story_tiers(book, books, has_endnotes)
     for name, directory in stories.items():
         loaded = load_fixups([*tiers, Path(shown(directory))])
         compiled[name] = transliterator.compile(loaded)
@@ -537,13 +721,8 @@ def build_book(
     story_unused: list[Rule] = []
     for text in texts:
         file = text.file
-        try:
-            document = transform(text.text, text.extract)
-        except TransformError as error:
-            raise BookError(f"{file}: {error}") from error
-
-        def lines(line: int, text: _Text = text, document: Document = document) -> int:
-            return text.lines(document.lines(line))
+        document = text.document
+        lines = document.lines
 
         stem = text.name.removesuffix(".xhtml")
         fixups = compiled[stem if stem in stories else None]

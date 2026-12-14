@@ -2,3 +2,7 @@
 	path = books/upstream/h-p-lovecraft_short-fiction
 	url = https://github.com/standardebooks/h-p-lovecraft_short-fiction.git
 	shallow = true
+[submodule "books/upstream/h-beam-piper_short-fiction"]
+	path = books/upstream/h-beam-piper_short-fiction
+	url = https://github.com/standardebooks/h-beam-piper_short-fiction.git
+	shallow = true

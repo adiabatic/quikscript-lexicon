@@ -17,6 +17,7 @@ import pytest
 
 from qslex.books import epub, site
 from qslex.books.manifest import (
+    IMAGES,
     LOCAL_STYLESHEET,
     MANIFEST,
     MATTER,
@@ -26,7 +27,7 @@ from qslex.books.manifest import (
     slug,
 )
 from qslex.books.markup import plain
-from qslex.books.matter import COVER_NAME, IMAGES
+from qslex.books.matter import COVER_NAME
 from qslex.letters import parse, render_qs
 from qslex.readlex import repo_root
 
@@ -224,8 +225,8 @@ def record(books: Path) -> None:
     for name in discover(books):
         book = load_book(books / name)
         try:
-            texts, cover = epub.committed(book)
-            digest = epub.contents(book, texts, cover, books, REPO)
+            texts, images = epub.committed(book)
+            digest = epub.contents(book, texts, images, books, REPO)
         except epub.EpubError:
             continue
         (books / name / epub.RECORD).write_text(
@@ -265,6 +266,94 @@ def layout(tmp_path: Path, cat: str = CAT_TEXT) -> Path:
 
 CAT_PAGE = "books/a-author/the-cat/the-cat/index.html"
 DOG_PAGE = "books/b-author/stories/the-dog/index.html"
+
+# A note reference at the end of the Dog's paragraph, and the endnotes file the book build writes for it, in Standard Ebooks' markup with the epub:type the build gives a note.
+NOTEREF = '<a href="endnotes.xhtml#note-1" id="noteref-1" epub:type="noteref">1</a>'
+ENDNOTES = (
+    HEAD.format(title="Endnotes")
+    + f"""\t<body epub:type="backmatter z3998:non-fiction">
+\t\t<section id="endnotes" epub:type="endnotes">
+\t\t\t<h2 epub:type="title">{BIRD}</h2>
+\t\t\t<ol>
+\t\t\t\t<li id="note-1" epub:type="endnote">
+\t\t\t\t\t<p>{THE} {CAT} {SAT}. <a href="the-dog.xhtml#noteref-1" epub:type="backlink">↩</a></p>
+\t\t\t\t</li>
+\t\t\t</ol>
+\t\t</section>
+\t</body>
+</html>
+"""
+)
+
+
+def add_endnotes(books: Path) -> None:
+    """Give the Stories book a note: a reference in the Dog's story, and the endnotes file."""
+    directory = books / "b-author_stories" / TEXT
+    dog = directory / "the-dog.xhtml"
+    dog.write_text(
+        dog.read_text(encoding="utf-8").replace(
+            f"<p>{THE} {DOG} {SAT}.</p>", f"<p>{THE} {DOG} {SAT}.{NOTEREF}</p>"
+        ),
+        encoding="utf-8",
+    )
+    (directory / "endnotes.xhtml").write_text(ENDNOTES, encoding="utf-8")
+    record(books)
+
+
+# The smallest PNG: one white pixel.
+PNG = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x00"
+    b"\x00\x00\x00:~\x9bU\x00\x00\x00\nIDATx\x9cc\xf8\x0f\x00\x01\x01\x01\x00\x18\xdd"
+    b"\x8d\xb0\x00\x00\x00\x00IEND\xaeB`\x82"
+)
+
+# An illustration after The Cat's paragraph, as the book build writes it.
+FIGURE = (
+    '\t\t\t<figure id="illustration-1">\n'
+    '\t\t\t\t<img alt="A cat on a mat." src="../images/cat.png" xml:lang="en-US" '
+    'epub:type="z3998:illustration"/>\n'
+    "\t\t\t</figure>\n"
+)
+
+
+def add_illustration(books: Path) -> None:
+    """Give The Cat an illustration: its table in book.toml, its figure in the text, and its picture in images/, as the book build writes them."""
+    directory = books / "a-author_the-cat"
+    toml = directory / MANIFEST
+    toml.write_text(
+        toml.read_text(encoding="utf-8")
+        + '\n[[source.illustration]]\nfile = "cat.png"\nalt = "A cat on a mat."\n'
+        + 'after = "The Cat sat"\n',
+        encoding="utf-8",
+    )
+    text = directory / TEXT / "the-cat.xhtml"
+    text.write_text(
+        text.read_text(encoding="utf-8").replace(
+            "\t\t\t<hr/>\n", FIGURE + "\t\t\t<hr/>\n"
+        ),
+        encoding="utf-8",
+    )
+    (directory / IMAGES / "cat.png").write_bytes(PNG)
+    record(books)
+
+
+def resolves(files: dict[str, bytes], page: str, link: str) -> bool:
+    """True when `link`, on the page `page` of the site, goes to a file the site has and, when it has a fragment, to an element with that id, at both addresses the site is served at."""
+    for base in BASES:
+        url = urljoin(base + page, link)
+        if not url.startswith(base):
+            return False
+        parts = urlsplit(url)
+        local = unquote(parts.path[len(urlsplit(base).path) :])
+        if local.endswith("/"):
+            local += "index.html"
+        if local not in files:
+            return False
+        if parts.fragment and f'id="{parts.fragment}"' not in files[local].decode(
+            "utf-8"
+        ):
+            return False
+    return True
 
 
 def built(books: Path, out: Path) -> dict[str, bytes]:
@@ -631,6 +720,92 @@ def test_slugs_follow_standard_ebooks_urls() -> None:
     assert slug("A Hunter’s Sketches") == "a-hunters-sketches"
 
 
+# --- endnotes and illustrations ------------------------------------------------
+
+
+def test_the_endnotes_are_on_the_contents_page_with_links_both_ways(
+    tmp_path: Path,
+) -> None:
+    books = layout(tmp_path)
+    add_endnotes(books)
+    files = built(books, tmp_path / "out")
+    dog = page(files, DOG_PAGE)
+    assert '<a href="../#note-1" id="noteref-1" data-epub-type="noteref">1</a>' in dog
+    contents_page = "books/b-author/stories/index.html"
+    contents = page(files, contents_page)
+    main = contents[contents.index('<main id="contents">') : contents.index("</main>")]
+    # As in a Standard Ebooks book, the endnotes come after the stories and before the colophon.
+    order = [
+        '<ol class="titles">',
+        '<section id="endnotes" data-epub-type="endnotes">',
+        '<section id="colophon" data-epub-type="colophon">',
+    ]
+    places = [main.index(marker) for marker in order]
+    assert places == sorted(places)
+    assert '<li id="note-1" data-epub-type="endnote">' in main
+    assert '<a href="the-dog/#noteref-1" data-epub-type="backlink">↩</a>' in main
+    assert resolves(files, DOG_PAGE, "../#note-1")
+    assert resolves(files, contents_page, "the-dog/#noteref-1")
+    # The Cat has no notes, so its contents page has no endnotes.
+    assert 'id="endnotes"' not in page(files, "books/a-author/the-cat/index.html")
+    for name, data in files.items():
+        if name.endswith(".html"):
+            tags(data.decode("utf-8"))
+
+
+def test_an_illustration_is_shown_on_its_story_page(tmp_path: Path) -> None:
+    books = layout(tmp_path)
+    add_illustration(books)
+    files = built(books, tmp_path / "out")
+    assert files["books/a-author/the-cat/images/cat.png"] == PNG
+    html = page(files, CAT_PAGE)
+    src = "../images/cat.png?v=" + hashlib.sha256(PNG).hexdigest()[:8]
+    # The alt text is in Latin letters, in the language of the text kept in Latin letters.
+    assert (
+        '\t\t\t\t<figure id="illustration-1">\n'
+        f'\t\t\t\t\t<img alt="A cat on a mat." src="{src}" lang="en-US" '
+        'data-epub-type="z3998:illustration"/>\n'
+        "\t\t\t\t</figure>\n"
+    ) in html
+    assert resolves(files, CAT_PAGE, src)
+    # Only the book that has the picture gets an images/ directory.
+    assert not any(name.startswith("books/b-author/stories/images/") for name in files)
+
+
+def test_a_missing_picture_names_the_command_that_copies_it(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    books = layout(tmp_path)
+    add_illustration(books)
+    picture = books / "a-author_the-cat" / IMAGES / "cat.png"
+    picture.unlink()
+    assert site.main(["--out", str(tmp_path / "out"), "--books-dir", str(books)]) == 2
+    assert f"{picture}: no such file; build the book with `make books`" in (
+        capsys.readouterr().out
+    )
+
+
+def test_illustrations_fit_the_column_and_are_dimmed_and_not_inverted_in_dark_mode() -> (
+    None
+):
+    web = (REPO / "books" / site.TEMPLATES / "web.css").read_text(encoding="utf-8")
+    rules = re.sub(r"/\*.*?\*/", "", web, flags=re.DOTALL)
+    assert re.search(r"figure > img\{[^}]*max-width: 100%;", rules)
+    dark = rules[rules.index("@media (prefers-color-scheme: dark)") :]
+    assert re.search(
+        r'img\[data-epub-type~="z3998:illustration"\]\{\s*filter: brightness\(0\.85\);\s*\}',
+        dark,
+    )
+    # core.css inverts only pictures Standard Ebooks marks as black on transparent, which an illustration is not.
+    core = (REPO / "books" / site.TEMPLATES / "core.css").read_text(encoding="utf-8")
+    assert "z3998:illustration" not in core
+    assert "invert" not in rules
+    epub_css = (REPO / "books" / site.TEMPLATES / "epub" / "epub.css").read_text(
+        encoding="utf-8"
+    )
+    assert re.search(r"figure > img\{[^}]*max-width: 100%;", epub_css)
+
+
 # --- the stylesheets ----------------------------------------------------------
 
 
@@ -813,7 +988,8 @@ def test_the_repositorys_books_are_built_without_books_upstream(
         assert (directory / COVER_NAME).read_bytes() == (
             REPO / "books" / name / IMAGES / COVER_NAME
         ).read_bytes()
-        for matter in MATTER:
+        shown = MATTER + (("endnotes",) if epub.has_endnotes(book) else ())
+        for matter in shown:
             text = (REPO / "books" / name / TEXT / f"{matter}.xhtml").read_text(
                 encoding="utf-8"
             )
@@ -830,6 +1006,10 @@ def test_the_repositorys_books_are_built_without_books_upstream(
             html = (directory / stem / "index.html").read_text(encoding="utf-8")
             assert SPAN.findall(html) == SPAN.findall(text)
             tags(html)
+        for illustration in book.illustrations:
+            assert (directory / IMAGES / illustration.file).read_bytes() == (
+                REPO / "books" / name / IMAGES / illustration.file
+            ).read_bytes()
 
 
 # --- errors -------------------------------------------------------------------

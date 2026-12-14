@@ -27,8 +27,14 @@ from qslex.books.epub import (
     read_record,
     revision,
 )
-from qslex.books.manifest import Book, ManifestError, discover, load_book, shown
-from qslex.books.matter import COVER_NAME, IMAGES
+from qslex.books.manifest import (
+    IMAGES,
+    Book,
+    ManifestError,
+    discover,
+    load_book,
+    shown,
+)
 from qslex.desk import PageError
 from qslex.fixups import FixupError, Rule, load_fixups
 from qslex.latin2qs import Transliterator
@@ -232,13 +238,7 @@ def main(argv: list[str] | None = None) -> int:
         unrevised: str | None = None
         if build.ok:
             try:
-                digest = contents(
-                    book,
-                    build.files,
-                    build.images[COVER_NAME],
-                    root,
-                    repo_root(),
-                )
+                digest = contents(book, build.files, build.images, root, repo_root())
                 expected = Record(book.revised, digest)
                 if not args.check:
                     record = revision(

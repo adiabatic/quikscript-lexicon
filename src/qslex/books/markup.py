@@ -158,6 +158,16 @@ class LineMap:
 IDENTITY = LineMap(((1, 1),))
 
 
+def line_map(lines: Sequence[int]) -> LineMap:
+    """The LineMap that maps line n of a document, counted from 1, to `lines[n - 1]`, and each line after the last as the last line's part maps it. Runs of consecutive lines become one part each."""
+    segments: list[tuple[int, int]] = []
+    for line, source in enumerate(lines, start=1):
+        if segments and source == segments[-1][1] + line - segments[-1][0]:
+            continue
+        segments.append((line, source))
+    return LineMap(tuple(segments) or ((1, 1),))
+
+
 @dataclass(frozen=True)
 class Document:
     """An upstream file after the structural edits, before conversion: its text, and the map from its lines to the upstream file's."""

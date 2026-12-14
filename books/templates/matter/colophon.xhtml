@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The colophon of every book, in Standard Ebooks' markup. The book build fills in the placeholders and converts the file like a story (docs/books.md#the-front-and-back-matter). The producers, the sources and the cover credit are read from the upstream repository's colophon, and the names of people in them are kept in Latin letters. -->
+<!-- The colophon of every book, in Standard Ebooks' markup. The book build fills in the placeholders and converts the file like a story (docs/books.md#the-front-and-back-matter). The producers, the sources and the cover credit are read from the upstream repository's colophon, and the names of people in them are kept in Latin letters. A book's book.toml can add paragraphs after the cover credit, in additions.colophon; for a book that adds none, the placeholder's line is removed. -->
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" epub:prefix="z3998: http://www.daisy.org/z3998/2012/vocab/structure/, se: https://standardebooks.org/vocab/1.0" xml:lang="en-US">
 	<head>
 		<title>Colophon</title>
@@ -22,6 +22,7 @@
 			__QS_PAINTING__,<br/>
 			a painting completed in __QS_YEAR__ by<br/>
 			__QS_ARTIST__.</p>
+			__QS_COLOPHON_ADDITION__
 			<p>This edition was put into Quikscript with the<br/>
 			<a href="https://github.com/adiabatic/quikscript-lexicon">Quikscript Lexicon</a>,<br/>
 			which spells each word from its pronunciation in the<br/>
