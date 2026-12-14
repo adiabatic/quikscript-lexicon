@@ -9,3 +9,5 @@ old	Great Old Ones	no	the second word of the name the Great Old Ones, which has 
 old	Old Ones	yes	the Old Ones is a name with one dot, on its first word, as the owner decided
 cthulhu	mglw’nafh Cthulhu R’lyeh	yes	the chant; spaCy marks mglw’nafh as the start of a named entity, so Cthulhu continued that name and took no dot
 r'lyeh	mglw’nafh Cthulhu R’lyeh	yes	the chant; without this row R’lyeh would continue the name that the row for Cthulhu begins, and take no dot
+standard	Standard Ebooks	yes	Standard Ebooks is an organization’s name, with one dot, on its first word; spaCy marks no named entity for it in the imprint’s “the Standard Ebooks edition”
+internet	Internet Archive	yes	the Internet Archive is an organization’s name, with one dot, on its first word; spaCy marks no named entity for it in the sources that Standard Ebooks’ colophons give

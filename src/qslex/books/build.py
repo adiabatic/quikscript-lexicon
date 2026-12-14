@@ -9,17 +9,36 @@ from enum import Enum
 from pathlib import Path
 from typing import NamedTuple
 
-from qslex.books.manifest import Book
+from qslex.books.manifest import BACK_MATTER, FRONT_MATTER, MANIFEST, Book
 from qslex.books.markup import (
+    IDENTITY,
+    Document,
     KeepLatin,
+    LineMap,
     TransformError,
     attribute_value,
     latin_letters,
     transform,
 )
-from qslex.fixups import Fixups, Rule, load_fixups
+from qslex.books.matter import (
+    COLOPHON,
+    CONTENT_OPF,
+    COVER,
+    COVER_NAME,
+    MATTER,
+    TEMPLATES,
+    TRANSLATE,
+    MatterError,
+    check_cover,
+    colophon_credits,
+    edition_identifier,
+    fill,
+    values,
+)
+from qslex.fixups import Rule, load_fixups
 from qslex.latin2qs import (
     UNRESOLVED,
+    CompiledFixups,
     MarkupRules,
     Options,
     Piece,
@@ -35,6 +54,8 @@ UPSTREAM = "upstream"
 FIXUPS = "fixups"
 COLLECTION_TIER = 0
 BOOK_TIER = 1
+STORY_TIER = 2
+TIER_NAMES = {COLLECTION_TIER: "collection", BOOK_TIER: "book", STORY_TIER: "story"}
 
 ROMAN = "z3998:roman"
 
@@ -48,7 +69,7 @@ LINES_SHOWN = 5
 
 
 class BookError(ValueError):
-    """A book that cannot be built: its upstream repository is not checked out, or a source file is missing, is not UTF-8, or has markup the build cannot edit. The message names the file or directory at fault."""
+    """A book that cannot be built: its upstream repository is not checked out; a source file, template or the cover is missing, is not UTF-8, or has markup the build cannot edit; its edition-url is not the upstream edition's; the upstream colophon is not in Standard Ebooks' form; or a fix-up directory is not where a tier can be. The message names the file or directory at fault."""
 
 
 @dataclass(frozen=True)
@@ -68,10 +89,12 @@ SENIOR = Edition(Options(), "text")
 def keep_latin(convert: frozenset[str]) -> KeepLatin:
     """The `MarkupRules.keep_latin` for a book whose manifest lists the casefolded language tags `convert`.
 
-    An element whose `epub:type` includes z3998:roman is kept in Latin letters, so a Roman numeral is written as it is. An element whose `xml:lang`, or `lang` without `xml:lang`, is in `convert` is converted. Any other element is decided by `lang_is_not_english`: an element in a language other than English is kept, and one in English is converted.
+    An element with `translate="no"` is kept in Latin letters, as the front and back matter mark names, URLs and license identifiers. An element whose `epub:type` includes z3998:roman is kept too, so a Roman numeral is written as it is. An element whose `xml:lang`, or `lang` without `xml:lang`, is in `convert` is converted. Any other element is decided by `lang_is_not_english`: an element in a language other than English is kept, and one in English is converted.
     """
 
     def keep(name: str, attributes: Mapping[str, str]) -> bool | None:
+        if attributes.get(TRANSLATE, "").strip().casefold() == "no":
+            return True
         if ROMAN in attributes.get("epub:type", "").split():
             return True
         lang = attributes.get("xml:lang", attributes.get("lang"))
@@ -280,25 +303,27 @@ class BookBuild:
     """The result of building one book.
 
     - `book` and `edition`: what was built.
-    - `files`: each output file's name in the edition's directory, and its text, in manifest order. An unresolved word is written with its proofreading mark.
+    - `files`: each text file's name in the edition's directory, and its text, in reading order: the front matter, the sources in manifest order, and the back matter. An unresolved word is written with its proofreading mark.
+    - `images`: each file the build copies to the book's images/ directory, by name, and its bytes. That is the cover.
     - `words`: the number of words written in Quikscript, over all the files.
     - `unresolved`: the unresolved words of each file, grouped by status and lookup key, in order of first occurrence.
     - `rewritten`: each place where the converter moved markup out of a word or replaced the input between the words of a phrase (`Transliteration.rewritten()`).
     - `latin`: each line with a Latin letter in the text of `<body>` that is not in an element kept in Latin letters and not in an unmatched word.
-    - `unused`: the book tier's fix-up rules that decided nothing.
-    - `fixups`: the fix-up rules in effect, from the collection tier (0) and the book tier (1).
-    - `used`: the rules that decided at least one piece.
+    - `unused`: the book tier's fix-up rules that decided nothing in any file of the book, then the story tiers' rules that decided nothing in their file.
+    - `rules`: every fix-up rule read for the book, in tier order: the rows of the collection tier (0), of the book tier (1), and of each story tier (2), the rows a later tier replaces included.
+    - `used`: the rules that decided at least one piece. Each file is converted with the fix-ups of its own tiers, so one row is a different `Rule` in the fix-ups of each file; rules are compared by `Rule.location`.
     """
 
     book: Book
     edition: Edition
     files: Mapping[str, str]
+    images: Mapping[str, bytes]
     words: int
     unresolved: tuple[Unresolved, ...]
     rewritten: tuple[Place, ...]
     latin: tuple[Place, ...]
     unused: tuple[Rule, ...]
-    fixups: Fixups
+    rules: tuple[Rule, ...]
     used: frozenset[Rule]
 
     @property
@@ -321,14 +346,19 @@ class BookBuild:
                     file = entry.file
                     lines.append(f"  {file}")
                 lines.append(f"    {entry}")
-        if self.unused:
-            lines.append(
-                f"{len(self.unused)} book-tier fix-up rules decided nothing; "
-                f"remove them or fix their keys:"
-            )
-            lines.extend(
-                f"  {rule.location}: unused {rule.describe()}" for rule in self.unused
-            )
+        for tier, where in (
+            (BOOK_TIER, "in any file of the book"),
+            (STORY_TIER, "in their story"),
+        ):
+            unused = [rule for rule in self.unused if rule.tier == tier]
+            if unused:
+                lines.append(
+                    f"{len(unused)} {TIER_NAMES[tier]}-tier fix-up rules decided "
+                    f"nothing {where}; remove them or fix their keys:"
+                )
+                lines.extend(
+                    f"  {rule.location}: unused {rule.describe()}" for rule in unused
+                )
         if self.rewritten:
             lines.append(
                 f"{len(self.rewritten)} places where the converter moved markup "
@@ -345,11 +375,14 @@ class BookBuild:
 
     def summary(self) -> str:
         """One line: the words written in Quikscript, and the fix-up rules used in each tier."""
+        used = {rule.location for rule in self.used}
         tiers = []
-        for tier, name in ((COLLECTION_TIER, "collection"), (BOOK_TIER, "book")):
-            total = sum(1 for rule in self.fixups.rules if rule.tier == tier)
-            used = sum(1 for rule in self.used if rule.tier == tier)
-            tiers.append(f"{used} of {total} in the {name} tier")
+        for tier, name in TIER_NAMES.items():
+            rules = {rule.location for rule in self.rules if rule.tier == tier}
+            plural = "s" if tier == STORY_TIER else ""
+            tiers.append(
+                f"{len(rules & used)} of {len(rules)} in the {name} tier{plural}"
+            )
         return (
             f"{self.words} words in Quikscript; fix-up rules used: {', '.join(tiers)}"
         )
@@ -369,6 +402,110 @@ def not_checked_out(directory: Path) -> str:
     )
 
 
+def _read(path: Path) -> str:
+    if not path.is_file():
+        raise BookError(f"{shown(path)}: no such file")
+    try:
+        return path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise BookError(f"{shown(path)}: not UTF-8: {error.reason}") from error
+
+
+def no_subdirectories(directory: Path, tier: str) -> None:
+    """Raise BookError for a directory inside the fix-up directory `directory`, which is `tier`. load_fixups() reads only the .tsv files directly in a directory, so the rows in a misplaced directory would never be read."""
+    if not directory.is_dir():
+        return
+    for path in sorted(directory.iterdir()):
+        if path.is_dir() and not path.name.startswith("."):
+            raise BookError(
+                f"{shown(path)}: {tier} cannot have directories; story tiers are "
+                f"directories of a book's fixups/ directory"
+            )
+
+
+def story_tiers(book: Book, books: Path) -> dict[str, Path]:
+    """The story tier of each file of `book`'s text that has one, by the file's name without .xhtml: the directory books/<book>/fixups/<name>/.
+
+    Raises BookError for a directory in the book tier that is not named after a file of the book's text, and for a directory inside a story tier or inside the collection tier, because their rows would never be read.
+    """
+    no_subdirectories(books / FIXUPS, "the collection tier")
+    directory = book.directory / FIXUPS
+    if not directory.is_dir():
+        return {}
+    found: dict[str, Path] = {}
+    for path in sorted(directory.iterdir()):
+        if not path.is_dir() or path.name.startswith("."):
+            continue
+        if path.name not in book.texts:
+            raise BookError(
+                f"{shown(path)}: no file of the book's text is named "
+                f"{path.name}.xhtml; a story tier's directory has the name of its "
+                f"file without .xhtml, and the files are {list(book.texts)}"
+            )
+        no_subdirectories(path, "a story tier")
+        found[path.name] = path
+    return found
+
+
+@dataclass(frozen=True)
+class _Text:
+    """One file of a book's text before the structural edits: its output name, the file reports name, its text, the `extract` it is edited with, and the map from its lines to the reported file's."""
+
+    name: str
+    file: str
+    text: str
+    extract: str | None
+    lines: LineMap
+
+
+def _texts(book: Book, books: Path, upstream: Path) -> list[_Text]:
+    """Every file of `book`'s text, in reading order, read from the upstream repository and the templates. Raises BookError for a file that cannot be read, an edition-url that is not the upstream edition's, and an upstream colophon or cover the build cannot use."""
+    try:
+        opf = upstream / CONTENT_OPF
+        identifier = edition_identifier(_read(opf), shown(opf))
+        if identifier != book.edition_url:
+            raise BookError(
+                f"{shown(book.directory / MANIFEST)}: edition-url "
+                f"{book.edition_url} is not the URL of the upstream edition, "
+                f"{identifier}, which is the <dc:identifier> in {shown(opf)}"
+            )
+        colophon = upstream / COLOPHON
+        chunks = values(book, colophon_credits(_read(colophon), shown(colophon)))
+        front = [_matter(books, name, chunks) for name in FRONT_MATTER]
+        back = [_matter(books, name, chunks) for name in BACK_MATTER]
+    except MatterError as error:
+        raise BookError(str(error)) from error
+
+    texts = front
+    for source in book.sources:
+        path = upstream / source.file
+        if not path.is_file():
+            raise BookError(f"{shown(path)}: no such file in {shown(upstream)}")
+        texts.append(
+            _Text(source.output, shown(path), _read(path), source.extract, IDENTITY)
+        )
+    return texts + back
+
+
+def _matter(books: Path, name: str, chunks: Mapping[str, str]) -> _Text:
+    """The file `name` of the front or back matter, filled in from its template with `chunks`. Raises BookError for a template that is missing or not UTF-8, and MatterError for a placeholder that `chunks` does not have."""
+    path = books / TEMPLATES / MATTER / f"{name}.xhtml"
+    filled = fill(_read(path), chunks, shown(path))
+    return _Text(f"{name}.xhtml", shown(path), filled.text, None, filled.lines)
+
+
+def _cover(upstream: Path) -> bytes:
+    path = upstream / COVER
+    if not path.is_file():
+        raise BookError(f"{shown(path)}: no such file; the build copies the cover")
+    data = path.read_bytes()
+    try:
+        check_cover(data, shown(path))
+    except MatterError as error:
+        raise BookError(str(error)) from error
+    return data
+
+
 def build_book(
     book: Book,
     transliterator: Transliterator,
@@ -377,17 +514,25 @@ def build_book(
 ) -> BookBuild:
     """Build every file of `book` in memory, and run the checks on them. Nothing is written.
 
-    `books` is the directory that holds the books, with the upstream repositories in its upstream/ directory and the collection tier of fix-ups in its fixups/ directory. The fix-up tiers are that directory and the book's own fixups/ directory, in that order.
+    `books` is the directory that holds the books, with the upstream repositories in its upstream/ directory, the collection tier of fix-ups in its fixups/ directory, and the templates of the front and back matter in templates/matter/. Each file of the text is converted with the fix-up tiers in that fixups/ directory, the book's own fixups/ directory, and the file's story tier, the directory in the book's fixups/ named after the file without .xhtml, in that order.
 
-    Raises BookError when the upstream repository is not checked out, or a source file is missing, is not UTF-8, or has markup `qslex.books.markup.transform()` cannot edit. Raises FixupError, naming the file and line, for a fix-up file that cannot be loaded or compiled, and for two respellings that disagree.
+    Raises BookError when the upstream repository is not checked out, when a source file, template, the upstream content.opf, colophon or cover is missing, is not UTF-8, or has markup the build cannot use, when the manifest's edition-url is not the upstream edition's, and for a fix-up directory that is not a tier (`story_tiers()`). Raises FixupError, naming the file and line, for a fix-up file that cannot be loaded or compiled, and for two respellings that disagree.
     """
     upstream = books / UPSTREAM / book.upstream
     if not checked_out(upstream):
         raise BookError(not_checked_out(upstream))
-    fixups = load_fixups(
-        [Path(shown(books / FIXUPS)), Path(shown(book.directory / FIXUPS))]
-    )
-    compiled = transliterator.compile(fixups)
+    texts = _texts(book, books, upstream)
+    images = {COVER_NAME: _cover(upstream)}
+
+    tiers = [Path(shown(books / FIXUPS)), Path(shown(book.directory / FIXUPS))]
+    shared = load_fixups(tiers)
+    compiled: dict[str | None, CompiledFixups] = {None: transliterator.compile(shared)}
+    every_rule = sorted((*shared.rules, *shared.overridden), key=lambda rule: rule.tier)
+    stories = story_tiers(book, books)
+    for name, directory in stories.items():
+        loaded = load_fixups([*tiers, Path(shown(directory))])
+        compiled[name] = transliterator.compile(loaded)
+        every_rule.extend(rule for rule in loaded.rules if rule.tier == STORY_TIER)
     rules = markup_rules(book)
     keep = keep_latin(book.convert_languages)
 
@@ -397,26 +542,31 @@ def build_book(
     rewritten: list[Place] = []
     latin: list[Place] = []
     used: set[Rule] = set()
-    for source in book.sources:
-        path = upstream / source.file
-        file = shown(path)
-        if not path.is_file():
-            raise BookError(f"{file}: no such file in {shown(upstream)}")
+    story_unused: list[Rule] = []
+    for text in texts:
+        file = text.file
         try:
-            text = path.read_bytes().decode("utf-8")
-        except UnicodeDecodeError as error:
-            raise BookError(f"{file}: not UTF-8: {error.reason}") from error
-        try:
-            document = transform(text, source.extract)
+            document = transform(text.text, text.extract)
         except TransformError as error:
             raise BookError(f"{file}: {error}") from error
+
+        def lines(line: int, text: _Text = text, document: Document = document) -> int:
+            return text.lines(document.lines(line))
+
+        stem = text.name.removesuffix(".xhtml")
+        fixups = compiled[stem if stem in stories else None]
         result = transliterator.transliteration(
-            document.text, edition.options, markup=True, rules=rules, fixups=compiled
+            document.text, edition.options, markup=True, rules=rules, fixups=fixups
         )
         rendered = render(result)
-        files[source.output] = rendered.text
+        files[text.name] = rendered.text
         words += rendered.words
-        used.update(result.used_fixups())
+        here = result.used_fixups()
+        used.update(here)
+        if stem in stories:
+            story_unused.extend(
+                rule for rule in fixups.unused(here) if rule.tier == STORY_TIER
+            )
 
         # One fix-up row keyed by the lowercase word resolves every occurrence, whatever its case, so the occurrences are grouped by key.
         groups: dict[tuple[Status, str], list[tuple[Run, Piece]]] = {}
@@ -435,7 +585,7 @@ def build_book(
                     file,
                     first.status,
                     first.text,
-                    tuple(document.lines(p.line) for _, p in occurrences),
+                    tuple(lines(p.line) for _, p in occurrences),
                     excerpt(
                         source_text[:offset],
                         first.text,
@@ -446,7 +596,7 @@ def build_book(
             )
 
         for piece in result.rewritten():
-            line = document.lines(piece.line)
+            line = lines(piece.line)
             if piece.markup:
                 rewritten.append(
                     Place(
@@ -476,20 +626,24 @@ def build_book(
             reported.add(line)
             begin, end = starts[line - 1], starts[min(line, len(starts) - 1)]
             around = excerpt(output[begin:offset], "", output[offset:end], markup=True)
-            latin.append(
-                Place(file, document.lines(line), f"Latin letters in “{around}”")
-            )
+            latin.append(Place(file, lines(line), f"Latin letters in “{around}”"))
 
-    unused = tuple(rule for rule in compiled.unused(used) if rule.tier == BOOK_TIER)
+    used_locations = {rule.location for rule in used}
+    unused = [
+        rule
+        for rule in shared.rules
+        if rule.tier == BOOK_TIER and rule.location not in used_locations
+    ]
     return BookBuild(
         book,
         edition,
         files,
+        images,
         words,
         tuple(unresolved),
         tuple(rewritten),
         tuple(latin),
-        unused,
-        fixups,
+        tuple(unused + story_unused),
+        tuple(every_rule),
         frozenset(used),
     )

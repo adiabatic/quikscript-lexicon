@@ -1,0 +1,318 @@
+@charset "utf-8";
+/*
+The web layer of the books' pages, loaded after core.css and before a book's local.css: the font and its sizes, the reading column, dark mode, the Latin text around the book, the contents pages with their cover and front and back matter, the index, and the gloss popover.
+
+Abbots Morton Spaceport is a pixel font. Every font size on Quikscript text is a multiple of 11px and font smoothing is off, or its pixels blur; Bold is used only at 22px or larger (data/abbots-morton-spaceport/README.md). The site command (qslex.books.site) writes each font URL with a query made from the file's SHA-256, because Safari keeps a cached font after the file changes.
+*/
+
+@font-face{
+	font-family: "Abbots Morton Spaceport Sans Senior";
+	src: url("__QS_FONT_SANS_SENIOR_REGULAR__") format("woff2");
+	font-weight: 400;
+}
+
+@font-face{
+	font-family: "Abbots Morton Spaceport Sans Senior";
+	src: url("__QS_FONT_SANS_SENIOR_BOLD__") format("woff2");
+	font-weight: 700;
+}
+
+@font-face{
+	font-family: "Abbots Morton Spaceport Mono";
+	src: url("__QS_FONT_MONO_REGULAR__") format("woff2");
+	font-weight: 400;
+}
+
+:root{
+	color-scheme: light dark;
+}
+
+body{
+	/* Upstream recommends Mono as the fallback for the characters Sans lacks. */
+	font-family: "Abbots Morton Spaceport Sans Senior", "Abbots Morton Spaceport Mono", monospace;
+	font-size: 22px;
+	line-height: 33px;
+	-webkit-font-smoothing: none;
+	-moz-osx-font-smoothing: unset;
+	font-smooth: never;
+	/* The font has no small capitals or italic. Browsers draw small capitals by scaling the glyphs, which blurs them, so that is turned off; the slanted Regular stands in for italic. */
+	font-synthesis-small-caps: none;
+	overflow-wrap: break-word;
+	box-sizing: border-box;
+	max-width: 770px;
+	margin: 0 auto;
+	padding: 0 22px;
+}
+
+/* Browsers would hyphenate Quikscript with English rules. */
+:lang(en-Qaas){
+	hyphens: manual;
+}
+
+/* The browser's heading sizes are in em, and only 2em and 1.5em are multiples of 11px at 22px. */
+h1{
+	font-size: 44px;
+	line-height: 55px;
+}
+
+h2{
+	font-size: 33px;
+	line-height: 44px;
+}
+
+h3,
+h4,
+h5,
+h6{
+	font-size: 22px;
+	line-height: 33px;
+}
+
+small,
+sub,
+sup{
+	font-size: 11px;
+}
+
+/* The Latin text around the book: the title and author at the top of a page, the links between pages at the bottom, and the footer of a contents page. */
+body > header,
+body > nav,
+body > footer,
+.latin{
+	font-size: 11px;
+	line-height: 22px;
+	text-align: center;
+	text-indent: 0;
+}
+
+body > header{
+	margin: 22px 0;
+}
+
+body > nav,
+body > footer{
+	margin: 66px 0 33px;
+}
+
+body > header p,
+body > footer p{
+	text-indent: 0;
+}
+
+/* Previous on the left, contents in the middle and next on the right, whichever of the three a page has. */
+body > nav{
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	gap: 22px;
+}
+
+body > nav > [rel="prev"]{
+	grid-column: 1;
+	justify-self: start;
+	text-align: start;
+}
+
+body > nav > .contents{
+	grid-column: 2;
+}
+
+body > nav > [rel="next"]{
+	grid-column: 3;
+	justify-self: end;
+	text-align: end;
+}
+
+/* Standard Ebooks' side margins of 2.5em leave a phone too narrow a column of 22px text. */
+@media (max-width: 480px){
+	blockquote{
+		margin-left: 1em;
+		margin-right: 1em;
+	}
+
+	/* Standard Ebooks’ heading margins are sized for a printed page: 3em above and below a heading, and up to 6em around an hgroup. On a phone they leave most of a screen empty around a title, so each is halved here, rounded to a multiple of 11px. */
+	h1{
+		margin: 66px 0;
+	}
+
+	h2{
+		margin: 44px 0;
+	}
+
+	h3,
+	h4,
+	h5,
+	h6{
+		margin: 33px 0;
+	}
+
+	hgroup:has(h1){
+		margin: 66px 0;
+	}
+
+	hgroup:has(h2){
+		margin: 44px 0;
+	}
+
+	hgroup,
+	hgroup:has(h3),
+	hgroup:has(h4),
+	hgroup:has(h5),
+	hgroup:has(h6){
+		margin: 33px 0;
+	}
+
+	hgroup > *{
+		margin: 0;
+	}
+
+	article > header + *,
+	main > header + *,
+	section > header + *{
+		margin-top: 33px;
+	}
+}
+
+/* A book's contents page: the cover, the title, the imprint, the list of stories, the colophon and the Uncopyright, in one <main>. The cover's width and height attributes give its proportions; the browser scales it to the column. */
+#contents > .cover{
+	display: block;
+	height: auto;
+	margin: 44px auto 0;
+	max-width: 100%;
+	width: 440px;
+}
+
+#contents > header h1{
+	margin: 44px 0 22px;
+}
+
+/* On a phone the cover at the column's width would fill the first screen, so it is smaller there and the title shows under it. */
+@media (max-width: 480px){
+	#contents > .cover{
+		width: 264px;
+	}
+}
+
+#contents > header .author{
+	font-size: 33px;
+	line-height: 44px;
+	margin: 0 0 22px;
+}
+
+/* A list of titles: the pages of a book on its contents page, and the books on the index. */
+.titles{
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.titles > li{
+	margin: 33px 0;
+	text-align: center;
+}
+
+/* An underline crosses the Quikscript letters that reach below the baseline. */
+.titles > li > a{
+	font-size: 33px;
+	line-height: 44px;
+	text-decoration: none;
+}
+
+/*
+The front and back matter on a contents page, adapted from Standard Ebooks' se.css, which Standard Ebooks releases into the public domain under CC0 1.0 Universal (src/epub/css/se.css in each repository under books/upstream/). The changes: the selectors select data-epub-type; the imprint's text is 22px Quikscript instead of "smaller", because 11px Quikscript is too small to read, and its paragraph in Latin letters is 11px, as the other Latin text on the page is; the imprint's width of 75% applies only on screens wider than 480px; the small capitals of the colophon's links are removed, as in core.css; and the rule for the lines of the Uncopyright's verse selects only the spans directly in the paragraph, because the gloss spans are inside them.
+*/
+[data-epub-type~="imprint"] > h2,
+[data-epub-type~="colophon"] > h2{
+	left: -999em;
+	position: absolute;
+}
+
+[data-epub-type~="imprint"],
+[data-epub-type~="colophon"]{
+	text-align: center;
+}
+
+[data-epub-type~="imprint"] p,
+[data-epub-type~="colophon"] p{
+	margin: 22px auto 0;
+	text-indent: 0;
+}
+
+[data-epub-type~="imprint"] p{
+	text-align: justify;
+}
+
+[data-epub-type~="imprint"] > p[lang]{
+	font-size: 11px;
+	line-height: 22px;
+	text-align: center;
+}
+
+@media (min-width: 481px){
+	[data-epub-type~="imprint"] p{
+		width: 75%;
+	}
+}
+
+[data-epub-type~="colophon"] p + p::before{
+	border-top: 1px solid;
+	content: "";
+	display: block;
+	margin: auto auto 22px;
+	width: 25%;
+}
+
+[data-epub-type~="imprint"] a,
+[data-epub-type~="colophon"] a{
+	hyphens: none;
+}
+
+/* Standard Ebooks sets both the colophon's links and its names in <b> in small capitals, so they look alike; here both are Regular. */
+[data-epub-type~="colophon"] b{
+	font-weight: normal;
+}
+
+[data-epub-type~="copyright-page"] p{
+	margin: 22px auto;
+	text-indent: 0;
+}
+
+[data-epub-type~="copyright-page"] blockquote p{
+	font-style: italic;
+	text-align: initial;
+	text-indent: 0;
+}
+
+[data-epub-type~="copyright-page"] blockquote p > span{
+	display: block;
+	padding-left: 1em;
+	text-indent: -1em;
+}
+
+[data-epub-type~="copyright-page"] blockquote br{
+	display: none;
+}
+
+/* Shows a word in Latin letters when it is tapped on a device without hover, where title tooltips never appear. */
+#gloss{
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	padding: 0 11px;
+	border: 1px solid;
+	font: inherit;
+}
+
+@media (prefers-color-scheme: dark){
+	body{
+		background: #1c1b19;
+		color: #dcd7ce;
+	}
+
+	a:link{
+		color: #9cb9f2;
+	}
+
+	a:visited{
+		color: #c6a8ec;
+	}
+}

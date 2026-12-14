@@ -1,4 +1,4 @@
-"""The command line: `python -m qslex.books`, which builds one or more books, or checks their committed text (docs/books.md#running-it)."""
+"""The command line: `python -m qslex.books`, which builds one or more books, or checks their committed text (docs/books.md#running-it). `python -m qslex.books site` runs qslex.books.site instead, without importing this module."""
 
 from __future__ import annotations
 
@@ -13,13 +13,14 @@ from qslex.books.build import (
     UPSTREAM,
     BookBuild,
     BookError,
-    Edition,
     build_book,
     checked_out,
+    no_subdirectories,
     not_checked_out,
     shown,
 )
-from qslex.books.manifest import MANIFEST, Book, ManifestError, load_book
+from qslex.books.manifest import Book, ManifestError, discover, load_book
+from qslex.books.matter import IMAGES
 from qslex.fixups import FixupError, Rule, load_fixups
 from qslex.latin2qs import Transliterator
 from qslex.readlex import repo_root
@@ -31,49 +32,55 @@ FAILED = 1
 NOT_BUILT = 2
 
 
-def discover(books: Path) -> list[str]:
-    """The names of the directories in `books` that have a book.toml, sorted."""
-    if not books.is_dir():
+def _outputs(build: BookBuild, out: Path | None) -> dict[Path, dict[str, bytes]]:
+    """The directories the build writes for `build`, each with its files by name: the edition's text directory and images/."""
+    root = out / build.book.name if out is not None else build.book.directory
+    # Encoded as UTF-8 here and written as bytes, so the upstream file's line endings are kept on every platform.
+    text = {name: data.encode("utf-8") for name, data in build.files.items()}
+    return {root / build.edition.directory: text, root / IMAGES: dict(build.images)}
+
+
+def _orphans(directory: Path, files: dict[str, bytes]) -> list[Path]:
+    """The files in `directory` that the build does not produce. Hidden files, such as .DS_Store, are left alone."""
+    if not directory.is_dir():
         return []
-    return sorted(p.name for p in books.iterdir() if (p / MANIFEST).is_file())
-
-
-def _target(book: Book, edition: Edition, out: Path | None) -> Path:
-    return (out / book.name if out is not None else book.directory) / edition.directory
-
-
-def _stale(build: BookBuild, target: Path) -> list[str]:
-    stale = []
-    for name, text in build.files.items():
-        path = target / name
-        if not path.is_file():
-            stale.append(f"{shown(path)} is missing")
-        elif path.read_bytes() != text.encode("utf-8"):
-            stale.append(f"{shown(path)} differs from a fresh build")
-    stale.extend(
-        f"{shown(path)} is not produced by the build"
-        for path in _orphans(build, target)
+    return sorted(
+        p
+        for p in directory.iterdir()
+        if p.is_file() and not p.name.startswith(".") and p.name not in files
     )
+
+
+def _stale(outputs: dict[Path, dict[str, bytes]]) -> list[str]:
+    stale = []
+    for directory, files in outputs.items():
+        for name, data in files.items():
+            path = directory / name
+            if not path.is_file():
+                stale.append(f"{shown(path)} is missing")
+            elif path.read_bytes() != data:
+                stale.append(f"{shown(path)} differs from a fresh build")
+        stale.extend(
+            f"{shown(path)} is not produced by the build"
+            for path in _orphans(directory, files)
+        )
     return stale
 
 
-def _orphans(build: BookBuild, target: Path) -> list[Path]:
-    if not target.is_dir():
-        return []
-    return sorted(p for p in target.glob("*.xhtml") if p.name not in build.files)
-
-
-def _write(build: BookBuild, target: Path, draft: bool) -> None:
-    target.mkdir(parents=True, exist_ok=True)
-    for name, text in build.files.items():
-        path = target / name
-        # Written as bytes, so the upstream file's line endings are kept on every platform.
-        path.write_bytes(text.encode("utf-8"))
-        note = " (draft, with proofreading marks)" if draft and not build.ok else ""
-        print(f"wrote {shown(path)}{note}")
-    for path in _orphans(build, target):
-        path.unlink()
-        print(f"removed {shown(path)}, which the build no longer produces")
+def _write(
+    build: BookBuild, outputs: dict[Path, dict[str, bytes]], draft: bool
+) -> None:
+    for directory, files in outputs.items():
+        directory.mkdir(parents=True, exist_ok=True)
+        for name, data in files.items():
+            path = directory / name
+            path.write_bytes(data)
+            marked = draft and not build.ok and name in build.files
+            note = " (draft, with proofreading marks)" if marked else ""
+            print(f"wrote {shown(path)}{note}")
+        for path in _orphans(directory, files):
+            path.unlink()
+            print(f"removed {shown(path)}, which the build no longer produces")
 
 
 def _collection_report(collection: list[Rule], builds: list[BookBuild]) -> int:
@@ -103,7 +110,11 @@ def _collection_report(collection: list[Rule], builds: list[BookBuild]) -> int:
 def main(argv: list[str] | None = None) -> int:
     """Run the command line with `argv`, and return the exit status: 0 when every book passes, 1 when a book fails a check or a file on disk differs from a fresh build, and 2 when a book cannot be built."""
     parser = argparse.ArgumentParser(
-        description="Build the Quikscript text of the books under books/"
+        description="Build the Quikscript text of the books under books/",
+        epilog=(
+            "`python -m qslex.books site --out DIR` writes the web edition of the "
+            "books instead; see `python -m qslex.books site --help`."
+        ),
     )
     parser.add_argument(
         "books",
@@ -120,21 +131,21 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument(
         "--draft",
         action="store_true",
-        help="write each book's text even when it fails a check, with proofreading marks on unresolved words, and still exit with status 1",
+        help="write each book's text and cover even when it fails a check, with proofreading marks on unresolved words, and still exit with status 1",
     )
     parser.add_argument(
         "--books-dir",
         type=Path,
         default=None,
         metavar="DIR",
-        help="the directory that holds the books, upstream/ and fixups/ (default: books/ in the repository)",
+        help="the directory that holds the books, upstream/, fixups/ and templates/ (default: books/ in the repository)",
     )
     parser.add_argument(
         "--out",
         type=Path,
         default=None,
         metavar="DIR",
-        help="write each book's text to DIR/<book>/text/, and with --check compare it there, instead of in the book's directory",
+        help="write each book's text and cover to DIR/<book>/text/ and DIR/<book>/images/, and with --check compare them there, instead of in the book's directory",
     )
     parser.add_argument("--lexicon", type=Path, default=None, metavar="DIR")
     args = parser.parse_args(argv)
@@ -171,8 +182,9 @@ def main(argv: list[str] | None = None) -> int:
     if ready:
         # The collection tier is loaded alone first, so an error in it is reported once rather than for every book, and before spaCy is loaded.
         try:
+            no_subdirectories(root / FIXUPS, "the collection tier")
             collection = list(load_fixups([Path(shown(root / FIXUPS))]).rules)
-        except FixupError as error:
+        except (BookError, FixupError) as error:
             print(f"collection tier: {error}")
             return NOT_BUILT
         transliterator = Transliterator(args.lexicon)
@@ -184,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
             worst(NOT_BUILT)
             continue
         builds.append(build)
-        target = _target(book, build.edition, args.out)
+        outputs = _outputs(build, args.out)
         if not build.ok:
             print(f"FAILED: {book.name}")
             for line in build.failures():
@@ -192,10 +204,10 @@ def main(argv: list[str] | None = None) -> int:
             worst(FAILED)
         if args.check:
             if build.ok:
-                stale.extend(_stale(build, target))
-                files += len(build.files)
+                stale.extend(_stale(outputs))
+                files += sum(len(written) for written in outputs.values())
         elif build.ok or args.draft:
-            _write(build, target, args.draft)
+            _write(build, outputs, args.draft)
         print(f"{book.name}: {build.summary()}")
 
     if every and builds:

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The titlepage of every book, in Standard Ebooks' markup. The book build fills in the placeholders and converts the file like a story (docs/books.md#the-front-and-back-matter). The web edition takes the book's title and author in Quikscript from it. -->
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" epub:prefix="z3998: http://www.daisy.org/z3998/2012/vocab/structure/, se: https://standardebooks.org/vocab/1.0" xml:lang="en-US">
+	<head>
+		<title>Titlepage</title>
+		<link href="../css/core.css" rel="stylesheet" type="text/css"/>
+		<link href="../css/se.css" rel="stylesheet" type="text/css"/>
+	</head>
+	<body epub:type="frontmatter">
+		<section id="titlepage" epub:type="titlepage">
+			<h1 epub:type="title">__QS_TITLE__</h1>
+			<p>By <b epub:type="z3998:author z3998:personal-name">__QS_AUTHOR__</b>.</p>
+		</section>
+	</body>
+</html>

@@ -7,7 +7,9 @@ make artifacts     # rewrite lexicon/
 make site          # rewrite site/index.html and site/lookup.html
 make payload       # rewrite editor/server/payload.json
 make preview       # rewrite the VS Code client's generated stylesheets
-make books         # rewrite each book's text/ under books/
+make books         # rewrite each book's text/ and images/ under books/
+make pages         # write tmp/site: site/ plus the books' web pages, as GitHub Pages serves them
+make serve-locally # make pages, then serve tmp/site at http://localhost:8000/
 ```
 
 The books are built from Standard Ebooks repositories that are git submodules under `books/upstream/`. Clone with `--recurse-submodules`, or check them out in an existing clone:
@@ -20,7 +22,7 @@ git submodule update --init
 
 [`docs/pipeline.md`](docs/pipeline.md#regenerating) explains how `make check` catches an out-of-date `lexicon/`, and what a corpus bump involves.
 
-Every push to `master` publishes the committed `site/` directory to GitHub Pages ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). The workflow does not rebuild the pages, so it publishes whatever `make site` last wrote.
+Every push to `master` publishes to GitHub Pages ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). The workflow runs `make pages`, which copies the committed `site/` and builds the books' web pages from the committed text into `tmp/site`, and publishes that directory. It does not rebuild `site/`, so it publishes whatever `make site` last wrote. The books' web pages are not committed; the workflow builds them with a Python that has no packages installed and without the submodules ([`docs/books.md`](docs/books.md#the-web-edition)).
 
 ## Checks
 
