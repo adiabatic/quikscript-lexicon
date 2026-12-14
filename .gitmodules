@@ -1,0 +1,4 @@
+[submodule "books/upstream/h-p-lovecraft_short-fiction"]
+	path = books/upstream/h-p-lovecraft_short-fiction
+	url = https://github.com/standardebooks/h-p-lovecraft_short-fiction.git
+	shallow = true

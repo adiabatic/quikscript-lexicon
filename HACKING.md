@@ -7,7 +7,16 @@ make artifacts     # rewrite lexicon/
 make site          # rewrite site/index.html and site/lookup.html
 make payload       # rewrite editor/server/payload.json
 make preview       # rewrite the VS Code client's generated stylesheets
+make books         # rewrite each book's text/ under books/
 ```
+
+The books are built from Standard Ebooks repositories that are git submodules under `books/upstream/`. Clone with `--recurse-submodules`, or check them out in an existing clone:
+
+```sh
+git submodule update --init
+```
+
+`make check` fails without them, and its message gives that command. [`books/README.md`](books/README.md) describes the books, and [`docs/books.md`](docs/books.md) the build.
 
 [`docs/pipeline.md`](docs/pipeline.md#regenerating) explains how `make check` catches an out-of-date `lexicon/`, and what a corpus bump involves.
 

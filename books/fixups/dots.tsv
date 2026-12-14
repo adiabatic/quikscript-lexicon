@@ -1,0 +1,11 @@
+word	phrase	dot	note
+chinamen		no	a nationality word, which the converter does not dot; spaCy marks “the deathless Chinamen” as a named entity
+eskimos		no	a nationality word, which the converter does not dot; spaCy marks “degenerate Eskimos” and “diabolist Eskimos” as named entities
+kanakas		no	a people’s name used as a nationality word is, which the converter does not dot; spaCy marks “a queer and evil-looking crew of Kanakas” as a named entity
+lascar		no	a people’s name used as a nationality word is, which the converter does not dot; spaCy marks “Two Lascar sailors” as a named entity
+levantines		no	a nationality word, which the converter does not dot; spaCy marks “hysterical Levantines” as a named entity
+great	Great Old Ones	yes	the Great Old Ones is a name with one dot, on its first word, as the owner decided
+old	Great Old Ones	no	the second word of the name the Great Old Ones, which has its dot on Great; this row’s phrase is longer than that of the row for “Old Ones”, so this row decides Old here
+old	Old Ones	yes	the Old Ones is a name with one dot, on its first word, as the owner decided
+cthulhu	mglw’nafh Cthulhu R’lyeh	yes	the chant; spaCy marks mglw’nafh as the start of a named entity, so Cthulhu continued that name and took no dot
+r'lyeh	mglw’nafh Cthulhu R’lyeh	yes	the chant; without this row R’lyeh would continue the name that the row for Cthulhu begins, and take no dot

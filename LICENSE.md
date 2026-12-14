@@ -9,3 +9,5 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 ---
 
 `data/readlex/` is not covered by the above. It is the [Read Lexicon](https://github.com/Shavian-info/readlex), vendored verbatim and licensed separately — MIT, © 2024 Shavian-info. See [`data/readlex/LICENSE`](data/readlex/LICENSE) and [`data/readlex/README.md`](data/readlex/README.md).
+
+`books/` is not covered by the above either. `books/upstream/` holds [Standard Ebooks](https://standardebooks.org/) repositories as git submodules, each with its own `LICENSE.md`: the source text is believed to be in the United States public domain, and Standard Ebooks’ contributors dedicate their work to the public domain under CC0 1.0. Everything else under `books/` — the manifests, the fix-up data and the generated Quikscript text — is dedicated to the public domain under the [CC0 1.0 Universal Public Domain Dedication](https://creativecommons.org/publicdomain/zero/1.0/). The source texts may still be under copyright outside the United States.

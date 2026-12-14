@@ -1,0 +1,12 @@
+word	phrase	ipa	note
+deserts	the pathless deserts	ˈdezəRts	dry regions
+evening	That evening	ˈiːvnɪŋ	the noun in two syllables, as the fix-ups for Omnilingual chose; the lexicon has two spellings of it
+graves	thousand opened graves	ɡreɪvz	burial places; the lexicon’s other row is the wine Graves
+inland	one inland trip	ˈɪnlənd	the adjective; spaCy tags it a noun, which the lexicon has no row for
+la	La Salle	lɑː	the French article, as the lexicon writes la
+present	no member present	ˈprezənt	being there; spaCy tags it a noun, and the lexicon’s noun rows have both pronunciations
+rejoined	rejoined his fellows	ˌriːˈdʒɔɪnd	joined again, not replied
+represented	It represented a monster	ˌreprɪˈzentƏd	depicted, not presented again
+representing	symbol representing a monster	ˌreprɪˈzentɪŋ	depicting, not presenting again
+rows	two rows of policemen	rəʊz	lines, not quarrels
+wind	when the wind shifted	wɪnd	moving air

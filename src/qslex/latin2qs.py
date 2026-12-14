@@ -34,6 +34,7 @@ from spacy.util import (
 from qslex.converter import FALLBACK, JOIN, converter, load_penn
 from qslex.csur import CODEPOINT_OF
 from qslex.fixups import (
+    DOT_VALUES,
     PROPER_NOUN,
     Columns,
     FixupError,
@@ -41,7 +42,6 @@ from qslex.fixups import (
     Kind,
     Rule,
     load_fixups,
-    normalized_phrase,
     phrase_pattern,
 )
 from qslex.letters import parse, render_qs
@@ -409,6 +409,19 @@ UNRESOLVED = frozenset({Status.AMBIGUOUS, Status.CONSTRUCTED, Status.UNMATCHED})
 LATIN = frozenset({Status.UNMATCHED, Status.KEPT, Status.COPIED})
 
 
+class PhraseWord(NamedTuple):
+    """One word of a phrase that is written word by word (`Piece.words`).
+
+    - `text`: the word as written in the input, as `Piece.text` gives a token: without markup, with character references decoded, and without the format characters the analysis copy drops.
+    - `alternatives`: the word's spelling in each of the piece's `alternatives`, in the same order.
+    - `after`: the input between this word and the next word of the phrase, as written, or "" for the last word. The piece's own `markup` and `after` follow the last word.
+    """
+
+    text: str
+    alternatives: tuple[str, ...]
+    after: str
+
+
 @dataclass(frozen=True, kw_only=True)
 class Piece:
     """One spaCy token, where it is in the input, and what the converter writes for it.
@@ -420,7 +433,7 @@ class Piece:
     - `line`: the line of the input that `start` is on, counted from 1, with the input divided into lines as `str.splitlines()` divides it.
     - `source`: the input from the token's first character to its last, including any markup and format characters between them.
     - `after`: the input from the end of `source` to the start of the next piece of the same run, or to the end of the run for its last piece. It holds whitespace, format characters and markup, and is written unchanged.
-    - `key`: the lowercase form the lexicon is looked up by, with ’ changed to a straight apostrophe. When the token as written has no lexicon or fix-up row and folding its accents changes it, `key` is the folded form (`fold_accents()`). When a fix-up alias spelled the token, `key` is the alias's headword.
+    - `key`: the lowercase form the lexicon is looked up by, with ’ changed to a straight apostrophe. When the token as written has no lexicon or fix-up row and folding its accents changes it, `key` is the folded form (`fold_accents()`). When a fix-up alias or reading spelled the token, `key` is its headword.
     - `tag`: the spaCy (Penn) tag that chose between the lexicon's rows.
 
     These fields describe the output:
@@ -431,7 +444,8 @@ class Piece:
     - `alternatives`: the complete spellings a proofreader can choose from, without marks. It is never empty, and it has more than one entry only for an ambiguous piece or for a piece constructed from an ambiguous root.
     - `markup`: the markup inside a word of `source`, in input order, when the piece is written in Quikscript. The Quikscript replaces all of the word's characters, so markup between them cannot stay where it was. It is written directly after the spelling and the mark. It is "" for a piece written in Latin letters, whose markup stays in place inside `spelling`. For a phrase of several words that is written word by word, it holds only the last word's markup, and the input between the words is part of `spelling`. `Transliteration.moved_markup()` lists the pieces for which it is not empty.
     - `replaced`: for a phrase of several words that cannot be written word by word, the input between its words, other than markup, which the spelling replaces: whitespace, character references and format characters. It is "" for every other piece. A phrase is written word by word when its spelling has a part for each word (see `Transliteration.rewritten()`).
-    - `fixups`: the fix-up rules that decided the piece's spelling, its key or its namer dot, in no particular order. It is empty when the conversion had no fix-ups or none of them decided anything about this piece. A respelling is listed whenever its phrase matched and it chose the row, even when the tag would have chosen the same row. docs/fixups.md says when each kind of rule counts as used.
+    - `words`: for a phrase of several words that is written word by word, one `PhraseWord` for each word, in order: its text, its spelling in each alternative, and the input after it. Joining each word's spelling in alternative k and its `after` gives `alternatives[k]`. The dot is written before the first word, and the mark after the last. It is empty for every other piece.
+    - `fixups`: the fix-up rules that decided the piece's spelling, its key or its namer dot, in no particular order. It is empty when the conversion had no fix-ups or none of them decided anything about this piece. A respelling is listed whenever its phrase matched and it chose the row, even when the tag would have chosen the same row, and a dot rule whenever its phrase matched and it set the dot, even when the namer-dot rules would have set the same dot. docs/fixups.md says when each kind of rule counts as used.
     """
 
     text: str
@@ -447,6 +461,7 @@ class Piece:
     dot: str = ""
     markup: str = ""
     replaced: str = ""
+    words: tuple[PhraseWord, ...] = ()
     fixups: tuple[Rule, ...] = ()
 
     def __post_init__(self) -> None:
@@ -685,19 +700,30 @@ def _neighbor(token: Token, steps: int) -> Token | None:
     return doc[i]
 
 
+class _DotChoice(NamedTuple):
+    """What the dots.tsv rows that apply to one token decide: whether it takes the namer dot, and the rules that decided it."""
+
+    yes: bool
+    rules: tuple[Rule, ...]
+
+
 class _Context(NamedTuple):
     """The facts about the other tokens of a Doc that the lookup of one token uses.
 
     - `fixups`: the compiled fix-ups of the conversion, or None.
     - `kept`: the indices of the tokens kept in Latin letters.
-    - `respelled`: the indices of the tokens a respelling applies to.
+    - `respelled`: the indices of the tokens a respelling or a reading applies to.
+    - `readings`: the headword of each token a reading applies to, by index. The namer-dot rules look the token up by its headword.
     - `closing_quotes`: the indices of the ’ tokens that close a ‘ earlier in the Doc.
+    - `dotted`: the dots.tsv decision of each token written in Quikscript that a dots row applies to, by index. `Transliterator._pieces()` adds each token's entry after writing the token, so it holds the tokens before the one being written, which are the ones the namer-dot rules read.
     """
 
     fixups: CompiledFixups | None
     kept: frozenset[int] = frozenset()
     respelled: frozenset[int] = frozenset()
+    readings: Mapping[int, str] = MappingProxyType({})
     closing_quotes: frozenset[int] = frozenset()
+    dotted: Mapping[int, _DotChoice] = MappingProxyType({})
 
 
 def _closing_quotes(doc: Doc) -> frozenset[int]:
@@ -719,7 +745,7 @@ def _closing_quotes(doc: Doc) -> frozenset[int]:
 
 
 class _Choice(NamedTuple):
-    """What the lookup decided for one token. `spelling` is None for a status whose spelling is copied from the input. `key` is set when the lookup used a key other than `_key(token)`. `fixups` are the fix-up rules that decided it."""
+    """What the lookup decided for one token. `spelling` is None for a status whose spelling is copied from the input. `key` is set when the lookup used a key other than `_key(token)`. `fixups` are the fix-up rules that decided its spelling and key, and `dotted` the ones that decided its namer dot, which a dots.tsv row replaces."""
 
     status: Status
     spelling: str | None = None
@@ -727,6 +753,7 @@ class _Choice(NamedTuple):
     dot: str = ""
     key: str | None = None
     fixups: tuple[Rule, ...] = ()
+    dotted: tuple[Rule, ...] = ()
 
 
 def _spelled(
@@ -737,6 +764,7 @@ def _spelled(
     alternatives: tuple[str, ...] | None = None,
     key: str | None = None,
     fixups: tuple[Rule, ...] = (),
+    dotted: tuple[Rule, ...] = (),
 ) -> _Choice:
     return _Choice(
         status,
@@ -744,7 +772,8 @@ def _spelled(
         alternatives if alternatives is not None else (spelling,),
         dot,
         key,
-        tuple(dict.fromkeys(fixups)),
+        fixups,
+        dotted,
     )
 
 
@@ -1114,14 +1143,24 @@ def _merge_split_units(doc: Doc, analysis: _Analysis) -> None:
 WORD = re.compile(r"[^ ]+")
 
 
+class _InPlace(NamedTuple):
+    """How a token written in Quikscript is written in place of its input: the fields of its `Piece` with these names."""
+
+    spelling: str
+    alternatives: tuple[str, ...]
+    markup: str
+    replaced: str = ""
+    words: tuple[PhraseWord, ...] = ()
+
+
 def _in_place(
     analysis: _Analysis,
     token: Token,
     units: range,
     spelling: str,
     alternatives: tuple[str, ...],
-) -> tuple[str, tuple[str, ...], str, str]:
-    """A token written in Quikscript: its spelling, its alternatives, the markup moved after it, and the input between its words that the spelling replaces (`Piece.replaced`).
+) -> _InPlace:
+    """A token written in Quikscript: its spelling, its alternatives, the markup moved after it, the input between its words that the spelling replaces (`Piece.replaced`), and for a phrase written word by word, its words (`Piece.words`).
 
     A token of one word is replaced whole, and any markup inside it is moved after it. A token of several words is a phrase that the lexicon or a fix-up spells as one entry, such as “a little”. It is written word by word when every alternative has one space-separated part for each word, no word but the last has markup inside it, and either it has one alternative or no markup lies between its words. Each part is then written in place of its word, the input between the words is copied, and only the last word's own markup is moved. Otherwise the phrase is replaced whole: all its markup is moved after it, and the rest of the input between its words is replaced by the spelling.
     """
@@ -1142,7 +1181,7 @@ def _in_place(
         for word in WORD.finditer(token.text)
     ]
     if len(words) < 2:
-        return spelling, alternatives, markup_of(units), ""
+        return _InPlace(spelling, alternatives, markup_of(units))
     between = [range(words[k][1] + 1, words[k + 1][0]) for k in range(len(words) - 1)]
     marked_between = any(analysis.markup[u] for gap in between for u in gap)
     if (
@@ -1161,15 +1200,35 @@ def _in_place(
             )
             for a in alternatives
         )
+        parts = [a.split(" ") for a in alternatives]
+        phrase_words = tuple(
+            PhraseWord(
+                "".join(
+                    analysis.decoded[u]
+                    for u in range(first, final + 1)
+                    if analysis.chars[u]
+                ),
+                tuple(part[k] for part in parts),
+                gap,
+            )
+            for k, ((first, final), gap) in enumerate(
+                zip(words, [*gaps, ""], strict=True)
+            )
+        )
         first, final = words[-1]
-        return JOIN.join(written), written, markup_of(range(first, final + 1)), ""
+        return _InPlace(
+            JOIN.join(written),
+            written,
+            markup_of(range(first, final + 1)),
+            words=phrase_words,
+        )
     replaced = "".join(
         source[analysis.starts[u] : analysis.ends[u]]
         for gap in between
         for u in gap
         if not analysis.markup[u]
     )
-    return spelling, alternatives, markup_of(units), replaced
+    return _InPlace(spelling, alternatives, markup_of(units), replaced)
 
 
 class _WordFix(NamedTuple):
@@ -1180,13 +1239,37 @@ class _WordFix(NamedTuple):
     rules: tuple[Rule, ...]
 
 
-class _Respelling(NamedTuple):
-    """A respelling rule, the pattern its phrase is found with (None for an empty phrase), the spelling of the row it chooses, and the rules that decide that spelling: the respelling, and the pronunciation rule when the row is a fix-up's."""
+class _Contextual(NamedTuple):
+    """A respelling or reading rule, and what it writes where its phrase matches.
+
+    - `rule`: the rule.
+    - `pattern`: the pattern its phrase is found with, or None for an empty phrase.
+    - `rows`: the converter rows the token is spelled from: for a respelling, one row with the spelling of the row its IPA chooses, and for a reading, the headword's rows.
+    - `key`: the reading's headword, which the piece records as its key, or None for a respelling.
+    - `rules`: the rules that decide the spelling: the rule, and the pronunciation rules of the row or the headword when a fix-up spells it.
+    """
 
     rule: Rule
     pattern: re.Pattern[str] | None
-    columns: Columns
+    rows: Rows
+    key: str | None
     rules: tuple[Rule, ...]
+
+
+class _InContext(NamedTuple):
+    """What the respellings or the reading that apply to one token decide: the rows the token is spelled from, the key its piece records (None to keep its own), and the rules that decided it."""
+
+    rows: Rows
+    key: str | None
+    rules: tuple[Rule, ...]
+
+
+class _Dot(NamedTuple):
+    """A dots.tsv rule, the pattern its phrase is found with (None for an empty phrase), and whether the word takes the namer dot."""
+
+    rule: Rule
+    pattern: re.Pattern[str] | None
+    yes: bool
 
 
 class _Initial(NamedTuple):
@@ -1281,30 +1364,57 @@ class CompiledFixups:
             for rule in fixups.of_kind(Kind.INITIAL)
         }
 
-        self._respellings: list[_Respelling] = []
+        self._contextual: list[_Contextual] = []
         for rule in fixups.of_kind(Kind.RESPELLING):
-            self._respellings.append(
+            self._contextual.append(
                 self._respelling(rule, pronounced.get(rule.word, ()))
             )
+        for rule in fixups.of_kind(Kind.READING):
+            headword = rule.fields["headword"]
+            rows, rules = spelled_word(rule, headword)
+            self._contextual.append(
+                _Contextual(rule, _pattern(rule), rows, headword, (rule, *rules))
+            )
 
-        # A key that spaCy splits into several tokens, such as f.s., is merged into one token, as the lexicon's phrases are. Its capitalized forms are added too, because spaCy's tokenizer exceptions are case-sensitive: it keeps Ph.D. whole and splits ph.d.
+        self._dots: list[_Dot] = [
+            _Dot(rule, _pattern(rule), DOT_VALUES[rule.fields["dot"]])
+            for rule in fixups.of_kind(Kind.DOT)
+        ]
+
+        # A key that spaCy splits into several tokens, such as f.s., is merged into one token, as the lexicon's phrases are. Its capitalized forms are added too, because spaCy's tokenizer exceptions are case-sensitive: it keeps Ph.D. whole and splits ph.d. A word fix-up's key is merged wherever it occurs. A reading's key is merged only inside an occurrence of one of its phrases, so that the W and the period of “W. Longitude” are merged while those of the initial in “W. Scott” are not.
         self._phrases: frozenset[str] = frozenset()
+        self._reading_phrases: dict[str, list[re.Pattern[str] | None]] = {}
         self._matcher: PhraseMatcher | None = None
         patterns: list[Doc] = []
         phrases: set[str] = set()
         nlp = transliterator.nlp
+
+        def split_forms(key: str) -> list[Doc]:
+            variants = sorted({key, key.capitalize(), key.title(), key.upper()})
+            return [doc for v in variants if len(doc := nlp.make_doc(v)) > 1]
+
         for key in self._words:
-            variants = {key, key.capitalize(), key.title(), key.upper()}
-            split = [doc for v in variants if len(doc := nlp.make_doc(v)) > 1]
-            if split:
+            if split := split_forms(key):
                 phrases.add(key)
                 patterns.extend(split)
+        for contextual in self._contextual:
+            if contextual.rule.kind is not Kind.READING:
+                continue
+            key = contextual.rule.word
+            if key in phrases:
+                continue
+            if key not in self._reading_phrases:
+                if not (split := split_forms(key)):
+                    continue
+                self._reading_phrases[key] = []
+                patterns.extend(split)
+            self._reading_phrases[key].append(contextual.pattern)
         if patterns:
             self._phrases = frozenset(phrases)
             self._matcher = PhraseMatcher(nlp.vocab, attr="LOWER")
             self._matcher.add("fixups", patterns)
 
-    def _respelling(self, rule: Rule, pronunciations: tuple[Rule, ...]) -> _Respelling:
+    def _respelling(self, rule: Rule, pronunciations: tuple[Rule, ...]) -> _Contextual:
         word, ipa = rule.word, rule.fields["ipa"]
         found = set(self.transliterator._columns_by_ipa.get((word, ipa), ()))
         decided = tuple(r for r in pronunciations if r.fields["ipa"] == ipa)
@@ -1327,60 +1437,52 @@ class CompiledFixups:
                 f"{len(found)} ways, so the IPA does not choose one"
             )
         (columns,) = found
-        phrase = rule.fields["phrase"]
-        pattern = phrase_pattern(phrase) if normalized_phrase(phrase) else None
-        return _Respelling(rule, pattern, columns, (rule, *decided))
+        return _Contextual(
+            rule, _pattern(rule), [_row(columns)], None, (rule, *decided)
+        )
 
     def unused(self, used: Iterable[Rule]) -> list[Rule]:
         """`self.fixups.unused(used)`: the rules in effect that are not in `used`."""
         return self.fixups.unused(used)
 
     def _phrase_spans(self, doc: Doc) -> list[Span]:
-        """The spans of `doc` that are a fix-up key spaCy splits, spaced as the key is spaced."""
+        """The spans of `doc` that are a fix-up key spaCy splits, spaced as the key is spaced. A reading's key is included only where it lies inside an occurrence of one of the reading's phrases, or everywhere for a reading with an empty phrase."""
         if self._matcher is None:
             return []
-        return [
-            Span(doc, start, end, label=match_id)
-            for match_id, start, end in self._matcher(doc)
-            if doc[start:end].text.lower() in self._phrases
-        ]
+        spans = []
+        for match_id, start, end in self._matcher(doc):
+            span = Span(doc, start, end, label=match_id)
+            key = span.text.lower()
+            readings = self._reading_phrases.get(key, ())
+            if key in self._phrases or any(
+                pattern is None
+                or _inside(span.start_char, span.end_char, pattern, doc.text)
+                for pattern in readings
+            ):
+                spans.append(span)
+        return spans
 
-    def _respellings_at(self, doc: Doc) -> dict[int, list[_Respelling]]:
-        """The respellings that apply to each token of `doc`, by token index. `_chosen()` decides between them.
+    def _contextual_at(self, doc: Doc) -> dict[int, list[_Contextual]]:
+        """The respellings and readings that apply to each token of `doc`, by token index. `_chosen()` decides between them."""
+        return _applying(doc, self._contextual)
 
-        A respelling with a phrase applies to each token whose key is its word and which lies inside a match of the phrase in `doc.text`. One with an empty phrase applies to every token whose key is its word.
+    def _dots_at(self, doc: Doc) -> dict[int, list[_Dot]]:
+        """The dots.tsv rows that apply to each token of `doc`, by token index. `_dot_chosen()` decides between them.
+
+        A `yes` row applies only to a capitalized token, because a lowercase word never begins a name. Its phrase is matched in any case, as a respelling's is, so the row for Old in “Old Ones” also matches “old ones”, where it does nothing.
         """
-        if not self._respellings:
-            return {}
-        by_key: dict[str, list[Token]] = {}
-        for token in doc:
-            by_key.setdefault(_key(token), []).append(token)
-        applying: dict[int, list[_Respelling]] = {}
-        for respelling in self._respellings:
-            tokens = by_key.get(respelling.rule.word)
-            if not tokens:
-                continue
-            if respelling.pattern is None:
-                inside = tokens
-            else:
-                matches = list(_overlapping(respelling.pattern, doc.text))
-                inside = [
-                    token
-                    for token in tokens
-                    if any(
-                        match.start() <= token.idx
-                        and token.idx + len(token.text) <= match.end()
-                        for match in matches
-                    )
-                ]
-            for token in inside:
-                applying.setdefault(token.i, []).append(respelling)
+        found = _applying(doc, self._dots)
+        applying: dict[int, list[_Dot]] = {}
+        for i, dots in found.items():
+            capitalized = doc[i].text[:1].isupper()
+            if kept := [dot for dot in dots if capitalized or not dot.yes]:
+                applying[i] = kept
         return applying
 
     def _initial(self, token: Token, ctx: _Context) -> _Initial | None:
         """The initials rule that writes `token`: `token` is the rule's capital letter, the next token is a period, and the token after that has the rule's name as its key. spaCy splits the period from a single capital letter, as in H. Beam Piper.
 
-        No rule writes a token that is kept in Latin letters or that a respelling applies to, because those are decided before the initials rules (docs/fixups.md, “Where fix-ups apply”).
+        No rule writes a token that is kept in Latin letters or that a respelling or a reading applies to, because those are decided before the initials rules (docs/fixups.md, “Where fix-ups apply”).
         """
         if not self._initials or token.i in ctx.kept or token.i in ctx.respelled:
             return None
@@ -1395,10 +1497,65 @@ class CompiledFixups:
         return _Initial(*found)
 
     def _initial_before(self, token: Token, ctx: _Context) -> Rule | None:
-        """The initials rule whose name is `token`: the rule that writes the initial two words before it, before the period."""
+        """The initials rule whose name is `token`: the rule that writes the initial two words before it, before the period. None also when a dots.tsv row gives that initial no dot, because such a row says the initial is not part of a name."""
         initial = _neighbor(token, -2)
         found = self._initial(initial, ctx) if initial is not None else None
-        return found.rule if found is not None else None
+        if found is None:
+            return None
+        chosen = ctx.dotted.get(initial.i) if initial is not None else None
+        if chosen is not None and not chosen.yes:
+            return None
+        return found.rule
+
+
+def _pattern(rule: Rule) -> re.Pattern[str] | None:
+    """The pattern a respelling's, reading's or dot's phrase is found with, or None for an empty phrase."""
+    return phrase_pattern(rule.phrase) if rule.phrase else None
+
+
+def _inside(start: int, end: int, pattern: re.Pattern[str], text: str) -> bool:
+    """Whether the characters from `start` to `end` of `text` lie inside a match of `pattern`, counting matches that overlap."""
+    return any(
+        match.start() <= start and end <= match.end()
+        for match in _overlapping(pattern, text)
+    )
+
+
+def _applying[T: _Contextual | _Dot](
+    doc: Doc, entries: Iterable[T]
+) -> dict[int, list[T]]:
+    """The entries that apply to each token of `doc`, by token index, in the order of `entries`.
+
+    An entry with a phrase applies to each token whose key is its rule's word and which lies inside a match of the phrase in `doc.text`. One with an empty phrase applies to every token whose key is its word.
+    """
+    by_key: dict[str, list[Token]] = {}
+    for token in doc:
+        by_key.setdefault(_key(token), []).append(token)
+    applying: dict[int, list[T]] = {}
+    matches: dict[str, list[re.Match[str]]] = {}
+    for entry in entries:
+        tokens = by_key.get(entry.rule.word)
+        if not tokens:
+            continue
+        pattern = entry.pattern
+        if pattern is None:
+            inside = tokens
+        else:
+            if pattern.pattern not in matches:
+                matches[pattern.pattern] = list(_overlapping(pattern, doc.text))
+            found = matches[pattern.pattern]
+            inside = [
+                token
+                for token in tokens
+                if any(
+                    match.start() <= token.idx
+                    and token.idx + len(token.text) <= match.end()
+                    for match in found
+                )
+            ]
+        for token in inside:
+            applying.setdefault(token.i, []).append(entry)
+    return applying
 
 
 def _overlapping(pattern: re.Pattern[str], text: str) -> Iterator[re.Match[str]]:
@@ -1421,22 +1578,50 @@ def _attached(spelling: str, clitic: str, transliterator: Transliterator) -> str
     return JOIN.join(a + letters for a in spelling.split(JOIN))
 
 
-def _chosen(token: Token, found: list[_Respelling]) -> tuple[Columns, tuple[Rule, ...]]:
-    """The spelling the respellings that apply to `token` choose, and the rules that chose it. The rules from the latest tier are kept, and of those, the ones with a phrase are kept if there are any. Raises FixupError when the rules kept choose different spellings."""
+def _token_excerpt(token: Token) -> str:
+    text = token.doc.text
+    start, end = token.idx, token.idx + len(token.text)
+    return excerpt(text[:start], token.text, text[end:])
+
+
+def _chosen(token: Token, found: list[_Contextual]) -> _InContext:
+    """What the respellings and readings that apply to `token` decide, and the rules that decided it. The rules from the latest tier are kept, and of those, the ones with a phrase are kept if there are any. Raises FixupError when the rules kept are a respelling and a reading, readings with different headwords, or respellings that choose different spellings."""
     latest = max(r.rule.tier for r in found)
     kept = [r for r in found if r.rule.tier == latest]
     kept = [r for r in kept if r.pattern is not None] or kept
     first = kept[0]
     for other in kept[1:]:
-        if other.columns != first.columns:
-            text = token.doc.text
-            start, end = token.idx, token.idx + len(token.text)
-            excerpt = text[max(0, start - EXCERPT_CHARS) : end + EXCERPT_CHARS]
+        if other.rule.kind is not first.rule.kind:
+            problem = "and a respelling and a reading cannot both decide one word"
+        elif other.key != first.key:
+            problem = "and read it as different words"
+        elif other.rows != first.rows:
+            problem = "and choose different rows"
+        else:
+            continue
+        raise FixupError(
+            f"{first.rule} and {other.rule} both apply to “{token.text}” in "
+            f"“{_token_excerpt(token)}” {problem}"
+        )
+    return _InContext(
+        first.rows, first.key, tuple(rule for r in kept for rule in r.rules)
+    )
+
+
+def _dot_chosen(token: Token, found: list[_Dot]) -> _DotChoice:
+    """What the dots.tsv rows that apply to `token` decide, and the rules that decided it. The rules from the latest tier are kept, and of those, the ones with the longest phrase, so that a row for a longer phrase decides a word inside it: Old in “Great Old Ones” is decided by a row for that phrase and not by one for “Old Ones”. An empty phrase is the shortest. Raises FixupError when the rules kept disagree."""
+    latest = max(d.rule.tier for d in found)
+    kept = [d for d in found if d.rule.tier == latest]
+    longest = max(len(d.rule.phrase) for d in kept)
+    kept = [d for d in kept if len(d.rule.phrase) == longest]
+    first = kept[0]
+    for other in kept[1:]:
+        if other.yes != first.yes:
             raise FixupError(
                 f"{first.rule} and {other.rule} both apply to “{token.text}” in "
-                f"“{' '.join(excerpt.split())}” and choose different rows"
+                f"“{_token_excerpt(token)}” and disagree about its namer dot"
             )
-    return first.columns, tuple(rule for r in kept for rule in r.rules)
+    return _DotChoice(first.yes, tuple(d.rule for d in kept))
 
 
 class Transliterator:
@@ -1524,7 +1709,7 @@ class Transliterator:
     def compile(self, fixups: Fixups) -> CompiledFixups:
         """`fixups` checked against this transliterator's lexicon, in the form `transliteration()` and the other conversion methods take as `fixups`.
 
-        Raises FixupError, naming the row's file and line, when a pronunciation, alias, spelling or clitic row is for a word the lexicon already spells; when an alias's headword or a clitic's stem is spelled by neither the lexicon nor a pronunciation row; when a respelling's IPA matches no row of its word, or matches rows that are spelled differently; and when a title row is for a word that `TITLES` already has.
+        Raises FixupError, naming the row's file and line, when a pronunciation, alias, spelling or clitic row is for a word the lexicon already spells; when an alias's or a reading's headword or a clitic's stem is spelled by neither the lexicon nor a pronunciation row; when a respelling's IPA matches no row of its word, or matches rows that are spelled differently; and when a title row is for a word that `TITLES` already has.
         """
         return CompiledFixups(self, fixups)
 
@@ -1612,17 +1797,17 @@ class Transliterator:
     def _dot(
         self, token: Token, spelling: str, ctx: _Context
     ) -> tuple[str, tuple[Rule, ...]]:
-        """The namer dot for a word written in Quikscript, and the fix-up rules that decided it. docs/latin2qs.md gives the rules under “The namer dot”.
+        """The namer dot for a word written in Quikscript, and the fix-up rules that decided it. docs/latin2qs.md gives the rules under “The namer dot”. A dots.tsv row that applies to the word replaces this decision (`_pieces()`).
 
         A word takes the dot when it begins a name and does not continue the name before it. The rules returned are the fix-up rules without which the word's dot would be different: for a word that takes the dot, the rules that made it begin a name, and for a word that begins a name but takes no dot, the rules that made it continue the name before it. A word that does not begin a name takes no dot whatever fix-ups there are, so no rule is returned for it.
 
-        Each predicate below returns None when it is false, and the fix-up rules that made it true otherwise, so an empty tuple means it is true without any fix-up. The words before and after the word are found with `_neighbor()`, which skips whitespace tokens.
+        Each predicate below returns None when it is false, and the fix-up rules that made it true otherwise, so an empty tuple means it is true without any fix-up. The words before and after the word are found with `_neighbor()`, which skips whitespace tokens. A word a reading writes is looked up by its headword, and `spelling` is the headword's spelling.
         """
         fixups = ctx.fixups
         marked = bool(token.text[:1].isupper()) and (
             self._starts_entity(token) or self._is_initialism(token, spelling)
         )
-        begins = () if marked else self._starts_name(token, fixups)
+        begins = () if marked else self._starts_name(token, ctx)
         if begins is None:
             return "", ()
         if fixups is not None and (initial := fixups._initial_before(token, ctx)):
@@ -1630,36 +1815,46 @@ class Transliterator:
         before = _neighbor(token, -1)
         if before is None:
             return NAMER_DOT, begins
-        if (title := self._title(before, fixups)) is not None and (
-            name := self._name_like(token, fixups)
+        # A word that a dots.tsv row gives the dot begins a name, and a word that begins a name directly after it continues that name, even when spaCy marks it as the start of an entity of its own.
+        if (chosen := ctx.dotted.get(before.i)) is not None and chosen.yes:
+            return "", chosen.rules
+        if (title := self._title(before, ctx)) is not None and (
+            name := self._name_like(token, ctx)
         ) is not None:
             # A word that is not marked begins a name only because a fix-up makes it a name, and that fix-up is what makes it a name after the title too. Without the fix-up it would take no dot either way.
             return "", title + (name if marked else ())
-        if (joined := self._joined(before, fixups)) is not None:
+        if (joined := self._joined(before, ctx)) is not None:
             return "", joined
-        if not marked and (in_name := self._in_name(before, fixups)) is not None:
+        if not marked and (in_name := self._in_name(before, ctx)) is not None:
             return "", in_name
         return NAMER_DOT, begins
 
-    def _title(
-        self, token: Token, fixups: CompiledFixups | None
-    ) -> tuple[Rule, ...] | None:
+    def _lookup(self, token: Token, ctx: _Context) -> str:
+        """The key the namer-dot rules look `token` up by: the headword of a reading that writes it, or else its own key."""
+        return ctx.readings.get(token.i) or _key(token)
+
+    def _dotted_no(self, token: Token, ctx: _Context) -> bool:
+        """Whether a dots.tsv row gives `token` no dot, which also means that it is not part of a name for the word after it."""
+        chosen = ctx.dotted.get(token.i)
+        return chosen is not None and not chosen.yes
+
+    def _title(self, token: Token, ctx: _Context) -> tuple[Rule, ...] | None:
         """Whether `token` is a title: a capitalized word in `TITLES` or in a titles.tsv fix-up."""
-        if not token.text[:1].isupper():
+        if not token.text[:1].isupper() or self._dotted_no(token, ctx):
             return None
-        if token.lower_ in TITLES:
+        key = self._lookup(token, ctx)
+        if key in TITLES:
             return ()
-        if fixups is not None and (rule := fixups._titles.get(token.lower_)):
+        if ctx.fixups is not None and (rule := ctx.fixups._titles.get(key)):
             return (rule,)
         return None
 
-    def _named(
-        self, token: Token, fixups: CompiledFixups | None
-    ) -> tuple[Rule, ...] | None:
+    def _named(self, token: Token, ctx: _Context) -> tuple[Rule, ...] | None:
         """Whether `token` is a fix-up name: a capitalized word in names.tsv or with an NP0 pronunciation, or such a word with -s added."""
+        fixups = ctx.fixups
         if fixups is None or not token.text[:1].isupper():
             return None
-        key = _key(token)
+        key = self._lookup(token, ctx)
         if (rules := fixups._names.get(key)) is not None:
             return rules
         # The -s form of a fix-up name is that name too (the Lattimers), unless the lexicon or a fix-up spells the -s form as a word of its own.
@@ -1667,32 +1862,31 @@ class Transliterator:
             return fixups._names.get(key[:-1])
         return None
 
-    def _name_like(
-        self, token: Token, fixups: CompiledFixups | None
-    ) -> tuple[Rule, ...] | None:
-        """Whether `token` is a name: tagged as a proper noun, or a fix-up name."""
+    def _name_like(self, token: Token, ctx: _Context) -> tuple[Rule, ...] | None:
+        """Whether `token` is a name: tagged as a proper noun, an initial that an initials.tsv row writes, or a fix-up name."""
         if token.tag_ in ("NNP", "NNPS"):
             return ()
-        return self._named(token, fixups)
+        # spaCy tags some initials as common nouns (the A of H. A. Wilcox is NN), and a title before such an initial begins a name all the same.
+        if ctx.fixups is not None and (initial := ctx.fixups._initial(token, ctx)):
+            return (initial.rule,)
+        return self._named(token, ctx)
 
-    def _in_name(
-        self, token: Token, fixups: CompiledFixups | None
-    ) -> tuple[Rule, ...] | None:
-        """Whether `token` is part of a name, so that a name word after it continues that name. A proper-noun tag alone does not count, because spaCy tags many capitalized words NNP at the start of a sentence (the Old of Old Selim)."""
+    def _in_name(self, token: Token, ctx: _Context) -> tuple[Rule, ...] | None:
+        """Whether `token` is part of a name, so that a name word after it continues that name. A proper-noun tag alone does not count, because spaCy tags many capitalized words NNP at the start of a sentence (the Old of Old Selim). A dots.tsv row decides it for a word it applies to."""
+        if (chosen := ctx.dotted.get(token.i)) is not None:
+            return chosen.rules if chosen.yes else None
         if token.ent_type_ in NAMER_DOT_ENTS:
             return ()
-        if (title := self._title(token, fixups)) is not None:
+        if (title := self._title(token, ctx)) is not None:
             return title
-        return self._named(token, fixups)
+        return self._named(token, ctx)
 
-    def _joined(
-        self, before: Token, fixups: CompiledFixups | None
-    ) -> tuple[Rule, ...] | None:
+    def _joined(self, before: Token, ctx: _Context) -> tuple[Rule, ...] | None:
         """Whether the word after `before` is joined to the name before it: `before` is von, or a hyphen that follows part of a name (Crò-Magnon)."""
-        if before.lower_ == "von":
+        if before.lower_ == "von" and not self._dotted_no(before, ctx):
             return ()
         if before.text == "-" and (name := _neighbor(before, -1)) is not None:
-            return self._in_name(name, fixups)
+            return self._in_name(name, ctx)
         return None
 
     def _starts_entity(self, token: Token) -> bool:
@@ -1707,21 +1901,18 @@ class Transliterator:
                 return False
         return True
 
-    def _starts_name(
-        self, token: Token, fixups: CompiledFixups | None
-    ) -> tuple[Rule, ...] | None:
-        """Whether `token` begins a name that spaCy did not mark: a capitalized title before a name, von before a name, or a fix-up name."""
+    def _starts_name(self, token: Token, ctx: _Context) -> tuple[Rule, ...] | None:
+        """Whether `token` begins a name that spaCy did not mark: a capitalized title before a name, von before a name, an initial that an initials.tsv row writes, or a fix-up name."""
         after = _neighbor(token, 1)
-        if (title := self._title(token, fixups)) is not None:
-            if (
-                after is not None
-                and (name := self._name_like(after, fixups)) is not None
-            ):
+        if (title := self._title(token, ctx)) is not None:
+            if after is not None and (name := self._name_like(after, ctx)) is not None:
                 return title + name
             return None
         if token.lower_ == "von":
-            return self._name_like(after, fixups) if after is not None else None
-        return self._named(token, fixups)
+            return self._name_like(after, ctx) if after is not None else None
+        if ctx.fixups is not None and (initial := ctx.fixups._initial(token, ctx)):
+            return (initial.rule,)
+        return self._named(token, ctx)
 
     def _is_initialism(self, token: Token, spelling: str) -> bool:
         lower = token.lower_
@@ -1738,15 +1929,16 @@ class Transliterator:
 
         A letter takes the dot unless it continues a name that already has one: the X of Mr. X and of Malcolm X. After a title the letter takes no dot only when it is tagged as a proper noun or is a fix-up name, because that is the condition under which `_dot()` gives the title the dot. Without that check a letter after a title that took no dot would leave the name with no dot at all.
         """
-        fixups = ctx.fixups
         before = _neighbor(token, -1)
         if before is None:
             return NAMER_DOT, ()
-        if (title := self._title(before, fixups)) is not None:
-            if self._name_like(token, fixups) is not None:
+        if (chosen := ctx.dotted.get(before.i)) is not None and chosen.yes:
+            return "", chosen.rules
+        if (title := self._title(before, ctx)) is not None:
+            if self._name_like(token, ctx) is not None:
                 return "", title
             return NAMER_DOT, ()
-        if (in_name := self._in_name(before, fixups)) is not None:
+        if (in_name := self._in_name(before, ctx)) is not None:
             return "", in_name
         return NAMER_DOT, ()
 
@@ -1815,23 +2007,41 @@ class Transliterator:
         fixups: CompiledFixups | None,
     ) -> list[Piece]:
         source = analysis.source
-        respellings = fixups._respellings_at(doc) if fixups is not None else {}
         bounds = [
             (analysis.index[token.idx], analysis.index[token.idx + len(token.text) - 1])
             for token in doc
         ]
+        kept = frozenset(
+            token.i
+            for token, (first, final) in zip(doc, bounds, strict=True)
+            if any(
+                analysis.kept[u] and analysis.chars[u] for u in range(first, final + 1)
+            )
+        )
+        # No respelling or reading changes a token kept in Latin letters, so rules that disagree about one are not an error.
+        contextual = {
+            i: _chosen(doc[i], found)
+            for i, found in (
+                fixups._contextual_at(doc) if fixups is not None else {}
+            ).items()
+            if i not in kept
+        }
+        dots = {
+            i: _dot_chosen(doc[i], found)
+            for i, found in (fixups._dots_at(doc) if fixups is not None else {}).items()
+        }
+        dotted: dict[int, _DotChoice] = {}
         ctx = _Context(
             fixups,
-            kept=frozenset(
-                token.i
-                for token, (first, final) in zip(doc, bounds, strict=True)
-                if any(
-                    analysis.kept[u] and analysis.chars[u]
-                    for u in range(first, final + 1)
-                )
-            ),
-            respelled=frozenset(respellings),
+            kept=kept,
+            respelled=frozenset(contextual),
+            readings={
+                i: decided.key
+                for i, decided in contextual.items()
+                if decided.key is not None
+            },
             closing_quotes=_closing_quotes(doc),
+            dotted=dotted,
         )
         out: list[Piece] = []
         last = ""
@@ -1846,24 +2056,28 @@ class Transliterator:
             if token.i in ctx.kept:
                 choice = _Choice(Status.KEPT)
             else:
-                found = respellings.get(token.i)
                 choice = self._token_piece(
-                    token,
-                    options,
-                    last,
-                    ctx,
-                    _chosen(token, found) if found else None,
+                    token, options, last, ctx, contextual.get(token.i)
                 )
-            replaced = ""
+            if (chosen := dots.get(token.i)) is not None:
+                if choice.spelling is not None:
+                    choice = choice._replace(
+                        dot=NAMER_DOT if chosen.yes else "", dotted=chosen.rules
+                    )
+                    dotted[token.i] = chosen
+                elif chosen.yes:
+                    raise FixupError(
+                        f"{chosen.rules[0]}: “{token.text}” in “{_token_excerpt(token)}” "
+                        f"is written in Latin letters, so it cannot take the namer dot"
+                    )
             if choice.spelling is None:
                 if choice.status is Status.COPIED:
                     spelling = analysis.latin(first, final)
                 else:
                     spelling = source[start:end]
-                alternatives: tuple[str, ...] = (spelling,)
-                markup = ""
+                written_in_place = _InPlace(spelling, (spelling,), "")
             else:
-                spelling, alternatives, markup, replaced = _in_place(
+                written_in_place = _in_place(
                     analysis, token, units, choice.spelling, choice.alternatives
                 )
             piece = Piece(
@@ -1875,12 +2089,13 @@ class Transliterator:
                 key=choice.key or _key(token),
                 tag=token.tag_,
                 status=choice.status,
-                spelling=spelling,
-                alternatives=alternatives,
+                spelling=written_in_place.spelling,
+                alternatives=written_in_place.alternatives,
                 dot=choice.dot,
-                markup=markup,
-                replaced=replaced,
-                fixups=choice.fixups,
+                markup=written_in_place.markup,
+                replaced=written_in_place.replaced,
+                words=written_in_place.words,
+                fixups=tuple(dict.fromkeys(choice.fixups + choice.dotted)),
             )
             out.append(piece)
             # A separate 's is voiced by the last character written before it, so a piece in Latin letters counts as its token's characters, and markup is not counted.
@@ -1895,22 +2110,38 @@ class Transliterator:
         options: Options,
         last: str,
         ctx: _Context,
-        respelling: tuple[Columns, tuple[Rule, ...]] | None,
+        in_context: _InContext | None,
     ) -> _Choice:
         lower = _key(token)
         fixups = ctx.fixups
 
-        # A respelling names the lexicon row its phrase means, so it is applied before the contraction layer and the forms before “to”, which would otherwise write that word another way.
-        if respelling is not None:
-            columns, rules = respelling
-            spelling = self._spelling(_row(columns), options)
+        # A respelling names the lexicon row its phrase means, and a reading the word, so they are applied before the contraction layer and the forms before “to”, which would otherwise write that word another way.
+        if in_context is not None:
+            spelling = self._spelling(
+                self._row_for(in_context.rows, token.tag_), options
+            )
+            alternatives = tuple(spelling.split(JOIN))
             if "'" in lower:
                 spelling = _apostrophized(lower, spelling)
+                alternatives = tuple(_apostrophized(lower, a) for a in alternatives)
             dot, dotted = self._dot(token, spelling, ctx)
-            return _spelled(Status.MATCHED, spelling, dot=dot, fixups=rules + dotted)
-        if fixups is not None and (initial := fixups._initial(token, ctx)) is not None:
             return _spelled(
-                Status.MATCHED, initial.spelling, dot=NAMER_DOT, fixups=(initial.rule,)
+                Status.AMBIGUOUS if len(alternatives) > 1 else Status.MATCHED,
+                spelling,
+                dot=dot,
+                alternatives=alternatives,
+                key=in_context.key,
+                fixups=in_context.rules,
+                dotted=dotted,
+            )
+        if fixups is not None and (initial := fixups._initial(token, ctx)) is not None:
+            dot, dotted = self._dot(token, initial.spelling, ctx)
+            return _spelled(
+                Status.MATCHED,
+                initial.spelling,
+                dot=dot,
+                fixups=(initial.rule,),
+                dotted=dotted,
             )
 
         if options.contractions:
@@ -1948,7 +2179,7 @@ class Transliterator:
         if self._is_standalone_letter(token):
             letter = self.letter_spellings[token.lower_]
             dot, dotted = self._letter_dot(token, ctx)
-            return _spelled(Status.MATCHED, letter, dot=dot, fixups=dotted)
+            return _spelled(Status.MATCHED, letter, dot=dot, dotted=dotted)
 
         # The fix-ups are looked up after the lexicon, by the key as written and then by its folded form, so a fix-up for résumé is used before the lexicon's resume is looked up by the folded key.
         fixups = ctx.fixups
@@ -1978,7 +2209,8 @@ class Transliterator:
                 dot=dot,
                 alternatives=alternatives,
                 key=key,
-                fixups=decided + dotted,
+                fixups=decided,
+                dotted=dotted,
             )
 
         constructed = self._constructed_piece(token, options, key, ctx)
@@ -2010,7 +2242,8 @@ class Transliterator:
                     dot=dot,
                     alternatives=tuple(spelling + r for r in rest.split(JOIN)),
                     key=lower,
-                    fixups=rooted + dotted,
+                    fixups=rooted,
+                    dotted=dotted,
                 )
         for affix, spelling in SUFFIXES.items():
             if not lower.endswith(affix):
@@ -2027,7 +2260,8 @@ class Transliterator:
                     dot=dot,
                     alternatives=tuple(r + spelling for r in rest.split(JOIN)),
                     key=lower,
-                    fixups=rooted + dotted,
+                    fixups=rooted,
+                    dotted=dotted,
                 )
 
         if lower.endswith("s"):
@@ -2044,7 +2278,8 @@ class Transliterator:
                     dot=dot,
                     alternatives=alternatives,
                     key=lower,
-                    fixups=rooted + dotted,
+                    fixups=rooted,
+                    dotted=dotted,
                 )
         return None
 
@@ -2075,7 +2310,7 @@ class Transliterator:
 
         `markup` says how `text` is read. None, the default, reads it as markup when `is_markup(text)` is true and as plain text otherwise. True reads it as XHTML or HTML, which is how to convert a fragment with no XML declaration or doctype. False reads it as plain text. `rules` applies to markup only and defaults to `MarkupRules()`. `options` defaults to `Options()`, which is Senior.
 
-        `fixups`, from `compile()`, applies fix-up rules to this call only (docs/fixups.md). It must have been compiled by this transliterator, or ValueError is raised. FixupError is raised when two respellings that apply to one word choose different rows. Each piece's `fixups` lists the rules that decided it, and `Transliteration.used_fixups()` joins them.
+        `fixups`, from `compile()`, applies fix-up rules to this call only (docs/fixups.md). It must have been compiled by this transliterator, or ValueError is raised. FixupError is raised when the respellings and readings, or the dots.tsv rows, that decide one word disagree, and when a `yes` dots.tsv row applies to a word written in Latin letters. Each piece's `fixups` lists the rules that decided it, and `Transliteration.used_fixups()` joins them.
 
         The output is the input with each word replaced by its spelling. Everything else is copied as written: markup, whitespace of every kind, quotes, dashes, ellipses, digits and symbols. docs/latin2qs.md lists the exceptions under “What is not copied”: the characters inside a word, the apostrophe of a plural possessive, the parentheses, which become the Manual's angled ones, and the places `Transliteration.rewritten()` lists. No punctuation is educated: straight quotes, -- and ... stay as they are.
 
@@ -2125,22 +2360,34 @@ def _displayed(markup: str) -> str:
     return html.unescape(TAG_PATTERN.sub("", markup))
 
 
-def _strict_report(result: Transliteration, run: Run, piece: Piece) -> str:
-    # The excerpt is taken from the piece's run, so plain text gives the piece's line and markup gives its block. Markup is left out of it, so that tags do not use up the 30 characters.
+def excerpt(before: str, word: str, after: str, *, markup: bool = False) -> str:
+    """`word` with up to `EXCERPT_CHARS` characters of `before` and of `after` around it, as strict mode shows a word: whitespace collapsed to single spaces, and … where the text was shortened. With `markup`, tags are left out of `before` and `after` and character references are decoded first, so that tags do not use up the characters."""
+    if markup:
+        before, after = _displayed(before), _displayed(after)
+    shown = " ".join((before[-EXCERPT_CHARS:] + word + after[:EXCERPT_CHARS]).split())
+    if len(before) > EXCERPT_CHARS:
+        shown = "…" + shown
+    if len(after) > EXCERPT_CHARS:
+        shown += "…"
+    return shown
+
+
+def strict_report(result: Transliteration, run: Run, piece: Piece) -> str:
+    """The line strict mode writes for `piece`, one of `run`'s pieces in `result`: its line, its status, the word, and an `excerpt()` of the word's run, which is its line in plain text and its block in markup.
+
+    ```text
+    line 2: ambiguous “against” in “They fought against the xyzzy.”
+    ```
+    """
     source = run.source
     offset = piece.start - run.start
-    before = source[:offset]
-    after = source[offset + len(piece.source) :]
-    if result.markup:
-        before, after = _displayed(before), _displayed(after)
-    excerpt = " ".join(
-        (before[-EXCERPT_CHARS:] + piece.text + after[:EXCERPT_CHARS]).split()
+    shown = excerpt(
+        source[:offset],
+        piece.text,
+        source[offset + len(piece.source) :],
+        markup=result.markup,
     )
-    if len(before) > EXCERPT_CHARS:
-        excerpt = "…" + excerpt
-    if len(after) > EXCERPT_CHARS:
-        excerpt += "…"
-    return f"line {piece.line}: {piece.status.value} “{piece.text}” in “{excerpt}”"
+    return f"line {piece.line}: {piece.status.value} “{piece.text}” in “{shown}”"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -2229,7 +2476,7 @@ def main(argv: list[str] | None = None) -> int:
     status = 0
     for run in result.runs:
         for piece in unresolved(run.pieces):
-            print(_strict_report(result, run, piece), file=sys.stderr)
+            print(strict_report(result, run, piece), file=sys.stderr)
             status = 1
     if compiled is not None:
         # A collection-wide rule is normally unused by any one text, so only the most specific tier's unused rules fail the run.

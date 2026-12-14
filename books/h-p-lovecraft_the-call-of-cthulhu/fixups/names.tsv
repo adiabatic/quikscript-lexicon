@@ -1,0 +1,9 @@
+word	note
+a.a.s.	the initials of the American Archeological Society, a name, which takes one dot, before its first initial; its spellings.tsv row does not make it a name
+auckland	spaCy finds no named entity for it in “Our Auckland correspondent”
+fleur-de-lys	the Fleur-de-Lys Building in Providence; spaCy finds no named entity for it
+harold	spaCy finds no named entity for it in “King Harold Haardrada”, so the dot went on Haardrada
+hyde	Hyde Park in Sydney; spaCy finds no named entity for it in “the Museum at Hyde Park”
+n.z.	the initials of New Zealand, a name, which take one dot, before the first initial; its spellings.tsv row does not make it a name
+ri	Rhode Island; its spellings.tsv row does not make it a name
+vigilant	the freighter Vigilant; spaCy finds no named entity for it in the headline and in “The Vigilant left Valparaiso”

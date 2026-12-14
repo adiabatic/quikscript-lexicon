@@ -57,11 +57,13 @@ class Kind(Enum):
     PRONUNCIATION = "pronunciation"
     ALIAS = "alias"
     RESPELLING = "respelling"
+    READING = "reading"
     SPELLING = "spelling"
     CLITIC = "clitic"
     NAME = "name"
     TITLE = "title"
     INITIAL = "initial"
+    DOT = "dot"
 
 
 class FileFormat(NamedTuple):
@@ -80,6 +82,9 @@ FILES: Mapping[Kind, FileFormat] = MappingProxyType(
         Kind.RESPELLING: FileFormat(
             "respellings.tsv", ("word", "phrase", "ipa", "note")
         ),
+        Kind.READING: FileFormat(
+            "readings.tsv", ("word", "phrase", "headword", "note")
+        ),
         Kind.SPELLING: FileFormat("spellings.tsv", ("word", "spelling", "note")),
         Kind.CLITIC: FileFormat("clitics.tsv", ("word", "stem", "clitic", "note")),
         Kind.NAME: FileFormat("names.tsv", ("word", "note")),
@@ -87,11 +92,19 @@ FILES: Mapping[Kind, FileFormat] = MappingProxyType(
         Kind.INITIAL: FileFormat(
             "initials.tsv", ("initial", "name", "spelling", "note")
         ),
+        Kind.DOT: FileFormat("dots.tsv", ("word", "phrase", "dot", "note")),
     }
 )
 
 # The kinds that say how a word the lexicon lacks is written. They share one set of keys, so a word can have rows in only one of these files in each tier.
 WORD_KINDS = frozenset({Kind.PRONUNCIATION, Kind.ALIAS, Kind.SPELLING, Kind.CLITIC})
+
+# The kinds that apply to a word inside an occurrence of a phrase. A respelling and a reading with the same word and phrase would both apply to the same tokens and say different things, so those two kinds share one set of keys.
+PHRASE_KINDS = frozenset({Kind.RESPELLING, Kind.READING, Kind.DOT})
+CONTEXT_KINDS = frozenset({Kind.RESPELLING, Kind.READING})
+
+# The values of a dots.tsv row's `dot` column.
+DOT_VALUES = {"yes": True, "no": False}
 
 
 @dataclass(frozen=True, eq=False)
@@ -122,17 +135,24 @@ class Rule:
     def key(self) -> tuple[str, ...]:
         """What identifies the rule within its file: two rows of one file in one tier with the same key are an error.
 
-        The key is the word for every kind except three. A pronunciation row's key adds its `pos`. A respelling's key adds its phrase, normalized as it is matched (`normalized_phrase()`) and in lowercase. An initial's key is the initial and the name.
+        The key is the word for every kind except five. A pronunciation row's key adds its `pos`. A respelling's, a reading's and a dot's key adds its phrase, normalized as it is matched (`normalized_phrase()`) and in lowercase. An initial's key is the initial and the name.
 
-        For names, titles, initials and respellings, a row in a later tier replaces the rows with its key in earlier tiers. The four word kinds (pronunciations, aliases, spellings and clitics) are keyed by the word alone for that purpose, across all four files, as `load_fixups()` describes.
+        For names, titles, initials, respellings, readings and dots, a row in a later tier replaces the rows with its key in earlier tiers. Respellings and readings share their keys, so a reading replaces a respelling with the same word and phrase, and the other way round. The four word kinds (pronunciations, aliases, spellings and clitics) are keyed by the word alone for that purpose, across all four files, as `load_fixups()` describes.
         """
         if self.kind is Kind.PRONUNCIATION:
             return (self.word, self.fields["pos"])
-        if self.kind is Kind.RESPELLING:
+        if self.kind in PHRASE_KINDS:
             return (self.word, normalized_phrase(self.fields["phrase"]).lower())
         if self.kind is Kind.INITIAL:
             return (self.fields["initial"], self.word)
         return (self.word,)
+
+    @property
+    def phrase(self) -> str:
+        """The phrase of a respelling, reading or dot, normalized as it is matched (`normalized_phrase()`), or "" for an empty phrase and for the other kinds."""
+        if self.kind not in PHRASE_KINDS:
+            return ""
+        return normalized_phrase(self.fields["phrase"])
 
     @property
     def location(self) -> str:
@@ -141,8 +161,8 @@ class Rule:
 
     def describe(self) -> str:
         """The rule's kind and key in words, such as respelling “wind” in “the wind had”."""
-        if self.kind is Kind.RESPELLING and normalized_phrase(self.fields["phrase"]):
-            return f"respelling “{self.word}” in “{self.fields['phrase']}”"
+        if self.kind in PHRASE_KINDS and normalized_phrase(self.fields["phrase"]):
+            return f"{self.kind.value} “{self.word}” in “{self.fields['phrase']}”"
         if self.kind is Kind.PRONUNCIATION:
             return f"pronunciation “{self.word}” {self.fields['pos']}"
         if self.kind is Kind.INITIAL:
@@ -265,12 +285,13 @@ def _check(rule: Rule) -> None:
     elif kind is Kind.RESPELLING:
         if not fields["ipa"]:
             raise _error(rule, "ipa must not be empty")
-        phrase = normalized_phrase(fields["phrase"]).lower()
-        if phrase and not re.search(rf"(?<!\w){re.escape(rule.word)}(?!\w)", phrase):
-            raise _error(
-                rule,
-                f"the phrase {fields['phrase']!r} does not contain the word {rule.word!r}",
-            )
+    elif kind is Kind.READING:
+        _check_key(rule, "headword")
+        if fields["headword"] == fields["word"]:
+            raise _error(rule, "a reading's headword must differ from its word")
+    elif kind is Kind.DOT:
+        if fields["dot"] not in DOT_VALUES:
+            raise _error(rule, f"dot must be yes or no, got {fields['dot']!r}")
     elif kind is Kind.CLITIC:
         _check_key(rule, "stem")
         clitic = fields["clitic"]
@@ -287,12 +308,20 @@ def _check(rule: Rule) -> None:
         initial = fields["initial"]
         if len(initial) != 1 or not initial.isalpha() or not initial.isupper():
             raise _error(rule, f"initial must be one capital letter, got {initial!r}")
+    phrase = rule.phrase.lower()
+    if phrase and not re.search(rf"(?<!\w){re.escape(rule.word)}(?!\w)", phrase):
+        raise _error(
+            rule,
+            f"the phrase {fields['phrase']!r} does not contain the word {rule.word!r}",
+        )
 
 
 def _namespace(rule: Rule) -> tuple[str, tuple[str, ...]]:
-    """The set of keys a rule's key is unique in: the word kinds share one."""
+    """The set of keys a rule's key is unique in: the word kinds share one, and so do respellings and readings."""
     if rule.kind in WORD_KINDS:
         return ("word", (rule.word,))
+    if rule.kind in CONTEXT_KINDS:
+        return ("context", rule.key)
     return (rule.kind.value, rule.key)
 
 
@@ -412,9 +441,9 @@ def load_fixups(directories: Sequence[Path]) -> Fixups:
 
     Every file is optional, and a directory that does not exist is read as an empty tier, so the index of each directory in `directories` is always its tier. A `.tsv` file in a directory that is not one of `FILES` is an error, so a misspelled file name is not ignored.
 
-    Each file has a header row and a `note` column, as this project's other tables do. A row whose key is already in an earlier tier replaces the earlier row, and a key that is repeated within one tier is an error. The four word kinds (pronunciations, aliases, spellings and clitics) share their keys, so one word cannot be in two of those files in a tier. A word can have several pronunciation rows with different `pos` in one tier, and a later tier's pronunciation rows for a word replace all of the earlier tier's rows for it.
+    Each file has a header row and a `note` column, as this project's other tables do. A row whose key is already in an earlier tier replaces the earlier row, and a key that is repeated within one tier is an error. The four word kinds (pronunciations, aliases, spellings and clitics) share their keys, so one word cannot be in two of those files in a tier. Respellings and readings share their keys too, so one word and phrase cannot be in both files in a tier. A word can have several pronunciation rows with different `pos` in one tier, and a later tier's pronunciation rows for a word replace all of the earlier tier's rows for it.
 
-    Raises FixupError, naming the file and line, for a file that is not UTF-8, a bad header, a row with the wrong number of fields, a repeated key, an empty or malformed column, a spelling with &, < or >, an IPA string the segment mapping cannot tokenize or that spells no Quikscript letter, or pronunciation rows for one word that `qslex.converter.converter()` cannot combine. Whether the rows fit a lexicon is checked later, by `qslex.latin2qs.Transliterator.compile()`.
+    Raises FixupError, naming the file and line, for a file that is not UTF-8, a bad header, a row with the wrong number of fields, a repeated key, an empty or malformed column, a phrase that does not contain its word, a dot that is not yes or no, a spelling with &, < or >, an IPA string the segment mapping cannot tokenize or that spells no Quikscript letter, or pronunciation rows for one word that `qslex.converter.converter()` cannot combine. Whether the rows fit a lexicon is checked later, by `qslex.latin2qs.Transliterator.compile()`.
     """
     tiers = [_read_tier(Path(d), tier) for tier, d in enumerate(directories)]
     order = {kind: index for index, kind in enumerate(FILES)}

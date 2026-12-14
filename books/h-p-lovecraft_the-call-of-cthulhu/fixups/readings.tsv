@@ -1,0 +1,6 @@
+word	phrase	headword	note
+la	New Orleans, LA	louisiana	“121 Bienville St., New Orleans, LA”: a Post Office abbreviation, which Standard Ebooks marks as a place, so it is spelled out as the place’s name, Louisiana
+st.	Thomas St.	street	Street in the address “7 Thomas St., Providence”; the lexicon reads St. as Saint, which is right in “St. Louis”
+st.	Bienville St.	street	Street in the address “121 Bienville St., New Orleans”; the lexicon reads St. as Saint, which is right in “St. Louis”
+s.	S. Latitude	south	the compass point of the three coordinates, read as South
+w.	W. Longitude	west	the compass point of the three coordinates, read as West; spaCy splits W. into W and a period, which the reading merges only inside this phrase, so the initial of “W. Scott-Eliott” is not changed
