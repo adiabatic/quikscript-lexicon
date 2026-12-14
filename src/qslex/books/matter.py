@@ -10,7 +10,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from qslex.books.manifest import Book
+from qslex.books.manifest import ADDITIONS, Book
 from qslex.books.markup import (
     LineMap,
     TransformError,
@@ -28,8 +28,7 @@ CONTENT_OPF = "src/epub/content.opf"
 COLOPHON = "src/epub/text/colophon.xhtml"
 COVER = "src/epub/images/cover.svg"
 
-# The directory of a book that the cover is copied to, and the copy's name. qslex.books.site reads it from there.
-IMAGES = "images"
+# The name of the cover's copy in the book's images/ directory (qslex.books.manifest.IMAGES). qslex.books.site reads it from there.
 COVER_NAME = "cover.svg"
 
 # The attribute that keeps an element in Latin letters (qslex.books.build.keep_latin), and the language of the text the templates are written in, which the names copied from the colophon are given as well.
@@ -43,8 +42,18 @@ COMMENT_LINES = re.compile(
     r"^[ \t]*<!--.*?-->[ \t]*(?:\r\n|\r|\n)", re.MULTILINE | re.DOTALL
 )
 
+# A placeholder on a line of its own, which is removed with its line when the book gives it no text, so a book that adds nothing to a file of the matter has the file as the template has it.
+PLACEHOLDER_LINE = re.compile(
+    r"^[ \t]*(__QS_[A-Z_]+__)[ \t]*(?:\r\n|\r|\n)", re.MULTILINE
+)
+
+# A personal name in Standard Ebooks' colophon can hold an <abbr> for its initials, as in <b epub:type="z3998:personal-name"><abbr epub:type="z3998:given-name">L. N.</abbr> Yaddanapudi</b>.
+PERSONAL_NAME = (
+    r'<b epub:type="z3998:personal-name">(?:[^<]|<abbr[^>]*>[^<]*</abbr>)+</b>'
+)
+
 # A person Standard Ebooks credits in a colophon: a link to their page, or their name marked as a personal name.
-NAME = r'<a href="[^"]*">[^<]+</a>|<b epub:type="z3998:personal-name">[^<]+</b>'
+NAME = rf'<a href="[^"]*">[^<]+</a>|{PERSONAL_NAME}'
 
 PRODUCED = re.compile(
     r'This ebook was produced for <a href="https://standardebooks\.org/?">Standard '
@@ -151,9 +160,7 @@ def colophon_credits(text: str, where: str) -> Credits:
         )
     producers = _names(match.group("producers"), where)
     sources = re.sub(
-        r'<b epub:type="z3998:personal-name">[^<]+</b>',
-        lambda m: _kept(m.group(), language),
-        match.group("sources"),
+        PERSONAL_NAME, lambda m: _kept(m.group(), language), match.group("sources")
     )
 
     credit = paragraph("The cover page is adapted from", COVER_FORM)
@@ -221,9 +228,40 @@ def check_cover(data: bytes, where: str) -> None:
                 )
 
 
+def balanced(fragment: str, where: str) -> None:
+    """Raise MatterError, naming `where`, unless the markup `fragment` is well formed on its own: every start tag has its end tag, and every < and & in its text begins a tag or a character reference. An addition to a file of the matter is put into the template as it is, so this keeps it from changing the elements around it."""
+    names: list[str] = []
+    text: list[str] = []
+    position = 0
+    for tag in markup(fragment):
+        text.append(fragment[position : tag.start])
+        position = tag.end
+        if not tag.name or tag.empty:
+            continue
+        if not tag.closing:
+            names.append(tag.name)
+        elif not names or names.pop() != tag.name:
+            raise MatterError(f"{where}: </{tag.name}> closes no element it opened")
+    text.append(fragment[position:])
+    if names:
+        raise MatterError(f"{where}: <{names[-1]}> has no end tag")
+    loose = re.search(
+        r"<|&(?!#[0-9]+;|#[xX][0-9A-Fa-f]+;|[A-Za-z][A-Za-z0-9]*;)", "".join(text)
+    )
+    if loose is not None:
+        raise MatterError(
+            f"{where}: a “{loose.group()}” that begins no tag or character reference"
+        )
+
+
 def values(book: Book, credits: Credits) -> dict[str, str]:
-    """The text each placeholder of the templates stands for, for `book`. The manifest's strings are escaped; the credits are markup."""
+    """The text each placeholder of the templates stands for, for `book`. The manifest's strings are escaped; the credits and the manifest's additions are markup. A file of the matter that the manifest adds nothing to has the empty string at its placeholder."""
+    additions = {
+        placeholder: book.additions.get(name, "")
+        for name, placeholder in ADDITIONS.items()
+    }
     return {
+        **additions,
         "__QS_TITLE__": attribute_value(book.title),
         "__QS_AUTHOR__": attribute_value(book.author),
         "__QS_DESCRIPTION__": attribute_value(book.description),
@@ -246,7 +284,7 @@ class Filled:
 
 
 def fill(template: str, chunks: Mapping[str, str], where: str) -> Filled:
-    """`template` with each placeholder replaced by its text in `chunks`, and each comment that stands on lines of its own removed.
+    """`template` with each placeholder replaced by its text in `chunks`, each comment that stands on lines of its own removed, and each placeholder that stands on a line of its own removed with its line when its text is empty.
 
     A value is put on one line, with each run of whitespace made one space, so each line of the result maps to one line of the template. Raises MatterError, naming `where`, for a placeholder that `chunks` does not have.
     """
@@ -256,12 +294,19 @@ def fill(template: str, chunks: Mapping[str, str], where: str) -> Filled:
             f"{where}: unknown placeholders {unknown}; the placeholders are "
             f"{sorted(chunks)}"
         )
+    removed = [m.span() for m in COMMENT_LINES.finditer(template)] + [
+        m.span()
+        for m in PLACEHOLDER_LINE.finditer(template)
+        if not chunks[m.group(1)].strip()
+    ]
     out: list[str] = []
     segments = [(1, 1)]
     position = 0
-    for match in COMMENT_LINES.finditer(template):
-        out.append(template[position : match.start()])
-        position = match.end()
+    for start, end in sorted(removed):
+        if start < position:
+            continue
+        out.append(template[position:start])
+        position = end
         written = "".join(out)
         segments.append((line_at(written, len(written)), line_at(template, position)))
     out.append(template[position:])

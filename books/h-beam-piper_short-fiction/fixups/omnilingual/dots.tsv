@@ -1,0 +1,28 @@
+word	phrase	dot	note
+ach		no	“Ach, childishness!”: an interjection, which spaCy marks as a named entity
+braziers	Braziers, made of	no	the first word of a sentence; spaCy marks it as a named entity
+burrows	Burrows, and	no	a verb at the start of a sentence; spaCy marks it as a named entity
+c.o.	the Space Force C.O.	yes	an initialism takes one dot, before its first initial, by the owner’s ruling; spaCy marks “Space Force C.O.” as one name, so C.O. continued it and took no dot
+carbon	Carbon-14	no	the element’s name in “Carbon-14 dating”, not a name; spaCy marks it as a named entity
+criminal	Criminal Investigation School	yes	the name of a second school, after Intelligence School, with one dot, on its first word; spaCy marks no named entity for it
+d	Ph. D.	no	the D of the degree after the name Anthony Lattimer: a title after a name takes no dot, as the Lovecraft collection decided for “Professor Emeritus” after a name; spaCy marks it as a named entity
+dark	Dark Ages	yes	the Dark Ages is a name with one dot, on its first word; spaCy marks only one of its two occurrences
+group		no	a group of the periodic table (“Group One”), which is not a name; spaCy marks one occurrence as a named entity
+helium		no	the element at the start of a sentence (“Helium’s four-plus”); spaCy marks it as a named entity
+hittite	Hittite Empire	yes	the Hittite Empire is a name with one dot, on its first word; this row is in a later tier than the collection tier’s row for hittite, so it decides Hittite here
+hydrogen		no	the element at the start of a sentence (“Hydrogen’s one-plus”); spaCy marks it as a named entity
+journal	Something like ‘Journal	no	one of the words Martha offers as a translation of the magazine’s title, as are ‘Review’ and ‘Quarterly’, which take no dot; spaCy marks it as a named entity
+linear	Linear B	yes	Linear B is the name of a script, with one dot, on its first word; spaCy marks “Cretan Linear B” as one name, so the dot went on Cretan
+lord	Lord only knows	yes	the Lord, meaning God, takes the dot, as capitalized God does by the owner’s ruling; spaCy marks no named entity for it
+lunar	via Lunar	yes	“relayed from thence to Terra via Lunar”: Lunar is used as a place’s name, with one dot; spaCy marks no named entity for it
+martian	Martian Stone Age	no	a nationality word before the name Stone Age; spaCy marks the three words as one name, so the dot went on Martian
+nuts	Nuts, Sid	no	an interjection at the start of a sentence; spaCy marks “Nuts, Sid” as one name, so the dot went on Nuts
+period		no	a period of the periodic table (“Period Two”), which is not a name; spaCy marks one occurrence as a named entity
+photographs	Photographs, and photostats	no	the first word of a sentence; spaCy marks it as a named entity
+sachiko	Sometimes Sachiko	yes	the name Sachiko; see the row for sometimes
+sid	Nuts, Sid	yes	the name Sid; see the row for nuts
+sometimes	Sometimes Sachiko	no	an adverb at the start of a sentence; spaCy marks “Sometimes Sachiko” as one name, so the dot went on Sometimes
+space	the Space Force officers	yes	Space Force is a name with one dot, on its first word, as in its other occurrences; spaCy marks no named entity for it here
+stone	Martian Stone Age	yes	the Stone Age is a name with one dot, on its first word; see the row for martian
+thirty	Thirty Days’ War	yes	the Thirty Days’ War is a name with one dot, on its first word; spaCy marks no named entity for it
+university	The University was left	yes	the University, the Martian building the expedition calls so, takes the dot here as in its other occurrences; spaCy marks no named entity for it here

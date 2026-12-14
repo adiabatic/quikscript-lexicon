@@ -1,0 +1,79 @@
+# The schema is in docs/books.md#the-manifest.
+
+title = "Short Fiction"
+author = "H. Beam Piper"
+upstream = "h-beam-piper_short-fiction"
+edition-url = "https://standardebooks.org/ebooks/h-beam-piper/short-fiction"
+
+# The colophon's first sentence reads "Short Fiction is a collection of short stories and novellas by H. Beam Piper.", as the Lovecraft collection's does. Standard Ebooks' colophon gives the dates instead ("was compiled from short stories published between 1947 and 1962 by"); that wording does not fit the template's "is {description} by", so the template or this key will need to change before it can be used.
+description = "a collection of short stories and novellas"
+
+# The EPUB's first release date, its dc:date, and the date and time of its current revision in UTC, its dcterms:modified and the timestamp of every file in it. `make books` fails when the EPUB changes and revised is not later than the revision in revision.toml (docs/books.md#the-revision-record).
+released = 2026-12-14
+revised = 2026-12-14T11:39:00Z
+
+# The Spanish soroche is written in Quikscript, from a fix-up row. Piper does not write other languages in their own scripts (every language Standard Ebooks tags in the collection is in Latin letters), so by the conventions in books/README.md his foreign words are converted. Only the languages of the stories added so far are listed.
+#
+# The Martian words, which Standard Ebooks tags x-martian, are not listed and stay in Latin letters. The owner's earlier edition of "Omnilingual" left them in Latin letters, and the owner has not decided their spellings in Quikscript yet.
+convert-languages = ["es"]
+
+# The cover is Standard Ebooks' cover, which `make books` copies from the upstream repository to images/cover.svg. Its lettering, "SHORT FICTION / H. BEAM PIPER", is in Latin letters. The owner wants it used as it is for now; a cover lettered in Quikscript will replace it later.
+
+# Martian words that Standard Ebooks does not tag as Martian. They stay in Latin letters, as the tagged ones do (docs/books.md#words-in-another-language). Kukan, the Martian name of the city, is in plain text five times; the owner's earlier edition left it in Latin letters. The fifth Mastharnorvod of the story is in plain text, although the other four are tagged.
+[[language]]
+file = "src/epub/text/omnilingual.xhtml"
+lang = "x-martian"
+words = ["Kukan", "Mastharnorvod"]
+
+# The transcriber's note quotes the Martian words of the story in plain text.
+[[language]]
+file = "src/epub/text/endnotes.xhtml"
+lang = "x-martian"
+words = ["Sarfalddavas", "tirfalddavas", "Sar"]
+
+# Paragraphs added to the colophon and the Uncopyright for the illustrations of "Omnilingual", which the Standard Ebooks edition does not have (docs/books.md#additions-to-the-matter). The facts are from the Project Gutenberg edition, ebook 19445, whose transcriber's note reads: "This etext was produced from “Astounding Science Fiction,” February, 1957. Extensive research did not uncover any evidence that the U.S. copyright on this publication was renewed." Kelly Freas lived from 1922 to 2005.
+[additions]
+colophon = '''<p>The illustrations of “Omnilingual” are by<br/>
+<b epub:type="z3998:personal-name" translate="no" xml:lang="en-US">Kelly Freas</b>,<br/>
+from the story’s first publication in<br/>
+<i epub:type="se:name.publication.magazine">Astounding Science Fiction</i>,<br/>
+<time datetime="1957-02">February 1957</time>.<br/>
+They are not in the Standard Ebooks edition,<br/>
+and are taken from the<br/>
+<a href="https://www.gutenberg.org/ebooks/19445">Project Gutenberg edition</a>.</p>'''
+uncopyright = '''<p>The illustrations by <span translate="no" xml:lang="en-US">Kelly Freas</span> are believed to be in the United States public domain because, as the Project Gutenberg edition notes, extensive research found no evidence that the United States copyright of the <time datetime="1957-02">February 1957</time> issue of <i epub:type="se:name.publication.magazine">Astounding Science Fiction</i>, where they were first published, was renewed. <span translate="no" xml:lang="en-US">Kelly Freas</span> died in <time>2005</time>, so the illustrations are likely still under copyright in countries where copyright lasts until 70 years after the artist’s death.</p>'''
+
+# Each story is converted as Standard Ebooks writes it, in its <article>. Its fix-ups are in fixups/<file name without .xhtml>/.
+[[source]]
+file = "src/epub/text/omnilingual.xhtml"
+
+# The six illustrations by Kelly Freas from the story's first publication, which the owner's earlier edition has, copied from the Project Gutenberg edition's images/ directory (001.png, 002.png, 010.png, 017.png, 025.png and 034.png, renamed in reading order). Each is placed where the Project Gutenberg edition places it. The first is before the title, as it is there.
+[[source.illustration]]
+file = "omnilingual-1.png"
+alt = "The head and shoulders of a person in a hooded pressure suit, with goggles, an oxygen mask and breathing hoses, in profile at the left. Beyond, rippled sand stretches to the spires of a ruined city under a black sky."
+before = "Omnilingual"
+
+[[source.illustration]]
+file = "omnilingual-2.png"
+alt = "Rippled sand in the foreground. Beyond it are a camp of low huts, two rockets standing upright, and the tall spires of a ruined city, under a black sky."
+before = "Martha Dane paused, looking up at the purple-tinged copper sky."
+
+[[source.illustration]]
+file = "omnilingual-3.png"
+alt = "A bald old man looks through a magnifying glass at a dark sheet of paper in his other hand. Beside him, a young woman with short black hair, wearing magnifying goggles, works with a pair of tweezers."
+after = "leafing quickly through the stack of photostats."
+
+[[source.illustration]]
+file = "omnilingual-4.png"
+alt = "A tall, ornate tower rises above the fronts of ruined buildings, with rubble heaped against them. At the lower right, a group of figures in pressure suits and helmets work with tools while one stands watching."
+after = "each had a number and a single word, Darfhulva, over it."
+
+[[source.illustration]]
+file = "omnilingual-5.png"
+alt = "A row of tall, round-topped arches, each opening onto a dark room full of boxy machines and cabinets, with round shapes and symbols on the walls."
+after = "and the oxygen generators set up."
+
+[[source.illustration]]
+file = "omnilingual-6.png"
+alt = "Two men face each other. On the left, a man with a crew cut holds a sheet of paper and a pencil; on the right, an older man with a mustache and bushy eyebrows holds out his open hand. Behind them are sketches of a round table and other furniture."
+after = "Tranter was pointing at the diagram on the right."

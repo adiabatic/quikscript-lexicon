@@ -1,10 +1,10 @@
 @charset "utf-8";
 /*
-The EPUB layer of the books, loaded after core.css and before a book's local.css, as web.css is on the web pages: the fonts and their sizes, the titlepage, and the front and back matter. qslex.books.epub fills in the font URLs, and writes each selector on data-epub-type as a selector on epub:type, as it does in core.css and local.css.
+The EPUB layer of the books, loaded after core.css and before a book's local.css, as web.css is on the web pages: the fonts and their sizes, illustrations and note references, the titlepage, and the front and back matter. qslex.books.epub fills in the font URLs, and writes each selector on data-epub-type as a selector on epub:type, as it does in core.css and local.css.
 
 Abbots Morton Spaceport is a pixel font. Every font size on Quikscript text is a multiple of 11px and font smoothing is off, or its pixels blur; Bold is used only at 22px or larger (data/abbots-morton-spaceport/README.md). A reading system can scale the text to another size, which blurs the glyphs.
 
-The rules are web.css's, without the web pages' reading column, dark mode, Latin text around the book, contents pages, index and popover: a reading system sets its own margins and colors, and the EPUB has none of those pages. Two rules differ from web.css. The imprint's paragraph in Latin letters is selected by its translate attribute, because the EPUB's XHTML writes its language as xml:lang, which a [lang] selector does not match. The titlepage, which the web edition does not show, is centered, with the author's name at 33px; Standard Ebooks' se.css hides the titlepage's title and author because its titlepage shows them in an image, and here they are the titlepage's text.
+The rules are web.css's, without the web pages' reading column, dark mode, Latin text around the book, contents pages, index and popover: a reading system sets its own margins and colors, and the EPUB has none of those pages. So an illustration is not dimmed in a reading system's dark mode, as it is on the web pages. Two rules differ from web.css. The imprint's paragraph in Latin letters is selected by its translate attribute, because the EPUB's XHTML writes its language as xml:lang, which a [lang] selector does not match. The titlepage, which the web edition does not show, is centered, with the author's name at 33px; Standard Ebooks' se.css hides the titlepage's title and author because its titlepage shows them in an image, and here they are the titlepage's text.
 */
 
 @font-face{
@@ -66,6 +66,24 @@ small,
 sub,
 sup{
 	font-size: 11px;
+}
+
+/* An illustration is centered on the page at its own size, and is made smaller to fit a page narrower than it. */
+figure{
+	break-inside: avoid;
+	margin: 33px 0;
+}
+
+figure > img{
+	display: block;
+	height: auto;
+	margin: 0 auto;
+	max-width: 100%;
+}
+
+/* core.css raises a note reference and sets it at 11px. With the text's line height it would make its line taller than the others, so it takes up no height of its own. */
+a[data-epub-type~="noteref"]{
+	line-height: 0;
 }
 
 [data-epub-type~="titlepage"]{

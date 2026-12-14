@@ -1,6 +1,6 @@
 @charset "utf-8";
 /*
-The web layer of the books' pages, loaded after core.css and before a book's local.css: the font and its sizes, the reading column, dark mode, the Latin text around the book, the contents pages with their cover and front and back matter, the index, and the gloss popover.
+The web layer of the books' pages, loaded after core.css and before a book's local.css: the font and its sizes, the reading column, illustrations and note references, dark mode, the Latin text around the book, the contents pages with their cover and front and back matter, the index, and the gloss popover.
 
 Abbots Morton Spaceport is a pixel font. Every font size on Quikscript text is a multiple of 11px and font smoothing is off, or its pixels blur; Bold is used only at 22px or larger (data/abbots-morton-spaceport/README.md). The site command (qslex.books.site) writes each font URL with a query made from the file's SHA-256, because Safari keeps a cached font after the file changes.
 */
@@ -72,6 +72,24 @@ small,
 sub,
 sup{
 	font-size: 11px;
+}
+
+/* An illustration is centered in the column at its own size, and is made smaller to fit a column narrower than it. */
+figure{
+	break-inside: avoid;
+	margin: 33px 0;
+}
+
+figure > img{
+	display: block;
+	height: auto;
+	margin: 0 auto;
+	max-width: 100%;
+}
+
+/* core.css raises a note reference and sets it at 11px. With the text's line height it would make its line taller than the others, so it takes up no height of its own. */
+a[data-epub-type~="noteref"]{
+	line-height: 0;
 }
 
 /* The Latin text around the book: the title and author at the top of a page, the links between pages at the bottom, and the footer of a contents page. */
@@ -306,6 +324,11 @@ The front and back matter on a contents page, adapted from Standard Ebooks' se.c
 	body{
 		background: #1c1b19;
 		color: #dcd7ce;
+	}
+
+	/* An illustration is black ink on white paper. Inverting it would make a negative, so it is only dimmed, to be less bright than the page around it. */
+	img[data-epub-type~="z3998:illustration"]{
+		filter: brightness(0.85);
 	}
 
 	a:link{

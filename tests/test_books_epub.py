@@ -19,7 +19,10 @@ import pytest
 from test_books_site import (
     BLOCKED,
     EDITION,
+    PNG,
     REPO,
+    add_endnotes,
+    add_illustration,
     built,
     layout,
     page,
@@ -133,12 +136,12 @@ def test_the_revision_changes_only_the_modified_date_and_the_timestamps(
 ) -> None:
     books = layout(tmp_path)
     book = load_book(books / "b-author_stories")
-    texts, cover = epub.committed(book)
+    texts, images = epub.committed(book)
     one = epub.epub_files(
-        book, texts, cover, books, REPO, datetime(2026, 1, 2, tzinfo=UTC)
+        book, texts, images, books, REPO, datetime(2026, 1, 2, tzinfo=UTC)
     )
     two = epub.epub_files(
-        book, texts, cover, books, REPO, datetime(2027, 3, 4, 5, 6, 7, tzinfo=UTC)
+        book, texts, images, books, REPO, datetime(2027, 3, 4, 5, 6, 7, tzinfo=UTC)
     )
     assert [name for name in one if one[name] != two[name]] == ["epub/content.opf"]
     assert (
@@ -175,7 +178,7 @@ def test_the_epub_has_the_quikscript_text_without_the_glosses(tmp_path: Path) ->
     for name in discover(books):
         book = load_book(books / name)
         files = unzipped(epub.build_epub(book, books, REPO))
-        for text in book.texts:
+        for text in book.reading_order(epub.has_endnotes(book)):
             committed = (books / name / TEXT / f"{text}.xhtml").read_text(
                 encoding="utf-8"
             )
@@ -342,6 +345,89 @@ def test_the_repositorys_navigation_has_each_storys_chapters(tmp_path: Path) -> 
     assert "III: The Madness from the Sea" in labels
 
 
+# --- endnotes and illustrations ------------------------------------------------
+
+
+def ids(xhtml: bytes) -> set[str | None]:
+    return {element.get("id") for element in ET.fromstring(xhtml).iter()}
+
+
+def test_the_endnotes_come_before_the_back_matter_with_links_both_ways(
+    tmp_path: Path,
+) -> None:
+    books = layout(tmp_path)
+    add_endnotes(books)
+    files = unzipped(built(books, tmp_path / "out")[STORIES_EPUB])
+    spine = [
+        item.get("idref")
+        for item in ET.fromstring(files["epub/content.opf"]).iter(f"{OPF}itemref")
+    ]
+    assert spine[-4:] == [
+        "text-the-bird.xhtml",
+        "text-endnotes.xhtml",
+        "text-colophon.xhtml",
+        "text-uncopyright.xhtml",
+    ]
+    root = ET.fromstring(files["epub/toc.xhtml"])
+    toc, landmarks = [element for element in root.iter(f"{XHTML}nav")]
+    entries = [(a.get("href"), "".join(a.itertext())) for a in toc.iter(f"{XHTML}a")]
+    assert ("text/endnotes.xhtml", "Endnotes") in entries
+    marks = [
+        (a.get("href"), a.get(EPUB_TYPE), a.text) for a in landmarks.iter(f"{XHTML}a")
+    ]
+    assert marks == [
+        ("text/the-dog.xhtml", "bodymatter", "Stories"),
+        ("text/endnotes.xhtml", "backmatter endnotes", "Endnotes"),
+    ]
+    dog = files["epub/text/the-dog.xhtml"]
+    notes = files["epub/text/endnotes.xhtml"]
+    reference = next(
+        a for a in ET.fromstring(dog).iter(f"{XHTML}a") if a.get(EPUB_TYPE) == "noteref"
+    )
+    file, _, fragment = str(reference.get("href")).partition("#")
+    assert file == "endnotes.xhtml" and fragment in ids(notes)
+    backlink = next(
+        a
+        for a in ET.fromstring(notes).iter(f"{XHTML}a")
+        if a.get(EPUB_TYPE) == "backlink"
+    )
+    file, _, fragment = str(backlink.get("href")).partition("#")
+    assert file == "the-dog.xhtml" and fragment in ids(dog)
+    # Standard Ebooks' markup is kept, so a reading system can show the note as a pop-up.
+    assert b'<section id="endnotes" epub:type="endnotes">' in notes
+    assert b'<li id="note-1" epub:type="endnote">' in notes
+    assert b"<span title=" not in notes
+
+
+def test_a_book_without_notes_has_no_endnotes_in_its_epub(tmp_path: Path) -> None:
+    files = unzipped(built(layout(tmp_path), tmp_path / "out")[STORIES_EPUB])
+    assert "epub/text/endnotes.xhtml" not in files
+    assert b"endnotes" not in files["epub/toc.xhtml"]
+    assert b"endnotes" not in files["epub/content.opf"]
+
+
+def test_the_pictures_are_in_the_package_and_its_manifest(tmp_path: Path) -> None:
+    books = layout(tmp_path)
+    add_illustration(books)
+    files = unzipped(built(books, tmp_path / "out")[CAT_EPUB])
+    assert files["epub/images/cat.png"] == PNG
+    items = {
+        item.get("href"): item.get("media-type")
+        for item in ET.fromstring(files["epub/content.opf"]).iter(f"{OPF}item")
+    }
+    assert items["images/cat.png"] == "image/png"
+    text = files["epub/text/the-cat.xhtml"].decode("utf-8")
+    assert (
+        '<img alt="A cat on a mat." src="../images/cat.png" xml:lang="en-US" '
+        'epub:type="z3998:illustration"/>'
+    ) in text
+    # The Stories book has no illustrations, so its package has only the cover.
+    stories = unzipped(built(layout(tmp_path / "2"), tmp_path / "out-2")[STORIES_EPUB])
+    assert [name for name in stories if name.startswith("epub/images/")] == [
+        "epub/images/cover.svg"
+    ]
+
+
 # --- the sentences for each edition ---------------------------------------------
 
 
@@ -430,9 +516,9 @@ def test_a_stale_or_missing_record_stops_the_site_and_epub_commands(
 def test_the_record_digest_leaves_out_the_revision(tmp_path: Path) -> None:
     books = layout(tmp_path)
     book = load_book(books / "b-author_stories")
-    texts, cover = epub.committed(book)
-    digest = epub.contents(book, texts, cover, books, REPO)
-    files = epub.epub_files(book, texts, cover, books, REPO, epub.PLACEHOLDER)
+    texts, images = epub.committed(book)
+    digest = epub.contents(book, texts, images, books, REPO)
+    files = epub.epub_files(book, texts, images, books, REPO, epub.PLACEHOLDER)
     assert digest == epub.digest(files)
     assert b"1980-01-01T00:00:00Z" in files["epub/content.opf"]
     toml = books / "b-author_stories" / "book.toml"
@@ -441,7 +527,7 @@ def test_the_record_digest_leaves_out_the_revision(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     assert (
-        epub.contents(load_book(books / "b-author_stories"), texts, cover, books, REPO)
+        epub.contents(load_book(books / "b-author_stories"), texts, images, books, REPO)
         == digest
     )
 

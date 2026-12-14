@@ -1,0 +1,22 @@
+word	phrase	ipa	note
+axes	ice axes	ˈæksƏz	the plural of axe, not of axis
+bows	with bows and spears	bəʊz	weapons
+bows	swords and bows	bəʊz	weapons
+deserts	the high deserts	ˈdezəRts	
+deserts	barren deserts	ˈdezəRts	
+evening	the evening telecast	ˈiːvnɪŋ	
+evening	the next evening	ˈiːvnɪŋ	
+evening	that evening	ˈiːvnɪŋ	
+lead	in the lead	liːd	
+minute	minute delicacy	maɪˈnjuːt	tiny; spaCy tags it a noun
+minute	the minute life	maɪˈnjuːt	tiny
+putting	start putting in	ˈpʊtɪŋ	
+putting	not putting the thought	ˈpʊtɪŋ	
+reading	Reading Room	ˈriːdɪŋ	spaCy tags it a proper noun, which is the town
+represented	elements they represented	ˌreprɪˈzentƏd	
+swinging	swinging the portable floodlight	ˈswɪŋɪŋ	
+tinged	purple-tinged	tɪndʒd	from tinge
+used	people used to keep	juːzd	employed; the converter writes every “used to” as the habitual one
+wind	The wind had shifted	wɪnd	
+wind	where wind and dust	wɪnd	
+wind	wind-rotor	wɪnd	

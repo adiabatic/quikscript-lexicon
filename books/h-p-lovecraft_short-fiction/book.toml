@@ -10,7 +10,7 @@ description = "a collection of short stories and novellas"
 
 # The EPUB's first release date, its dc:date, and the date and time of its current revision in UTC, its dcterms:modified and the timestamp of every file in it. `make books` fails when the EPUB changes and revised is not later than the revision in revision.toml (docs/books.md#the-revision-record).
 released = 2026-12-14
-revised = 2026-12-14T20:00:00Z
+revised = 2026-12-14T20:01:00Z
 
 # Lovecraft's invented language and the two Greenlandic (kl) words are written in Quikscript, from fix-up rows. Lovecraft does not write other languages in their own scripts, so by the conventions in books/README.md his foreign words are converted.
 convert-languages = ["x-chthonic", "kl"]
