@@ -1,6 +1,6 @@
 # Fix-ups
 
-This is the spec for [`src/qslex/fixups.py`](../src/qslex/fixups.py) and for the parts of [`src/qslex/latin2qs.py`](../src/qslex/latin2qs.py) that apply fix-ups. A fix-up is a correction to the [transliterator](latin2qs.md)’s output for one text or one collection of texts, written as a row in a TSV file instead of as code. Fix-ups can spell words the lexicon lacks, choose between a heteronym’s spellings in context, and say which words are names or titles.
+This is the spec for [`src/qslex/fixups.py`](../src/qslex/fixups.py) and for the parts of [`src/qslex/latin2qs.py`](../src/qslex/latin2qs.py) that apply fix-ups. A fix-up is a correction to the [transliterator](latin2qs.md)’s output for one text or one collection of texts, written as a row in a TSV file instead of as code. Fix-ups can spell words the lexicon lacks, choose between a heteronym’s spellings in context, read a word as another word in context, say which words are names or titles, and set the namer dot of a word in context.
 
 Fix-ups are kept in tiers. Each tier is a directory of TSV files. A collection of books might keep a collection-wide tier in `books/fixups/` and a tier for each book in `books/<slug>/fixups/`, so that the book’s rows take precedence. The lexicon’s own tables in `src/qslex/data/` are a separate layer that fix-ups do not change.
 
@@ -32,12 +32,12 @@ The fix-ups apply only to the calls they are passed to. They change nothing in t
 
 ## Tiers
 
-`load_fixups(directories)` reads the directories in the order given. Every file is optional. A directory that does not exist is read as an empty tier, so a directory’s index in the list is always its tier, counted from 0. A `.tsv` file in a directory that is not one of the eight files below is an error, so a misspelled file name is not ignored.
+`load_fixups(directories)` reads the directories in the order given. Every file is optional. A directory that does not exist is read as an empty tier, so a directory’s index in the list is always its tier, counted from 0. A `.tsv` file in a directory that is not one of the ten files below is an error, so a misspelled file name is not ignored.
 
 Each rule has a key. A row whose key is already in an earlier tier replaces the earlier row, and a key that appears twice in one tier is an error. The replaced rows are in `Fixups.overridden` and are never applied.
 
 - **Words.** pronunciations.tsv, aliases.tsv, spellings.tsv and clitics.tsv say how a word the lexicon lacks is written, and they share their keys: the word. So a word can be in only one of these four files in a tier. A word can have several pronunciation rows with different `pos` in one tier, and a later tier’s pronunciation rows for a word replace all of the earlier tier’s rows for it, whichever of the four files the earlier rows were in.
-- **Respellings** are keyed by the word and the phrase, as the phrase is matched: normalized and in lowercase. Respellings with different phrases in different tiers can apply to the same word. [Respellings](#respellingstsv) says which one decides it.
+- **Respellings**, **readings** and **dots** are keyed by the word and the phrase, as the phrase is matched: normalized and in lowercase. Respellings and readings share their keys, so a word and phrase can be in only one of those two files in a tier, and a reading replaces an earlier tier’s respelling with the same key, or the other way round. Rows with different phrases can apply to the same word. [Respellings](#respellingstsv), [readings](#readingstsv) and [dots](#dotstsv) say which one decides it.
 - **Names** and **titles** are keyed by the word, and **initials** by the initial and the name.
 
 ## The files
@@ -113,7 +113,33 @@ The IPA must match the `ipa` of at least one of the word’s rows in the lexicon
 
 A respelling is applied before the §III contraction layer and the forms before “to”, because it names the row that the occurrence means. “people used to keep” with /juːzd/ is written ·Ye·Ooze·Zoo·Day, where the converter otherwise writes every “used to” as the habitual ·Ye·Ooze·See·Tea.
 
-When several respellings apply to one word, the converter keeps the ones from the latest tier, and of those, the ones with a phrase if there are any. If the ones it keeps choose different spellings, the conversion raises `FixupError` naming both rows.
+When several respellings apply to one word, the converter keeps the ones from the latest tier, and of those, the ones with a phrase if there are any. If the ones it keeps choose different spellings, the conversion raises `FixupError` naming both rows. Readings take part in the same choice ([readings.tsv](#readingstsv)).
+
+### readings.tsv
+
+| Column     | Meaning                                                                      |
+| ---------- | ---------------------------------------------------------------------------- |
+| `word`     | a word that means another word in some places                                 |
+| `phrase`   | the text it occurs in, or empty for every occurrence                          |
+| `headword` | the word it is read as, which the lexicon or a pronunciation row spells       |
+| `note`     |                                                                              |
+
+```tsv
+word	phrase	headword	note
+st.	Thomas St.	street	the lexicon reads St. as Saint, which is right in “St. Louis”
+la	New Orleans, LA	louisiana	the state’s abbreviation in an address
+w.	W. Longitude	west	a compass point; spaCy splits W. into W and a period
+```
+
+A reading writes each occurrence of its word inside an occurrence of its phrase as its headword is written, with the headword’s rows and the token’s tag, as an alias does. The piece’s `key` is the headword. Unlike an alias, a reading applies to a word the lexicon spells, and only inside its phrase. Unlike a respelling, the spelling it writes does not have to be one of the word’s own rows. The phrase is matched as a respelling’s is, and an empty phrase applies to every occurrence.
+
+A reading’s key can be a word that spaCy splits into several tokens, such as w., which spaCy splits into W and a period. The tokens are merged only inside an occurrence of one of the key’s phrases, or everywhere when one of its readings has an empty phrase, so in “W. Scott-Eliott” the initial W is not merged and is written as before.
+
+A reading is applied where a respelling is, before the §III contraction layer and the forms before “to” ([Where fix-ups apply](#where-fix-ups-apply)). The namer dot of the word it writes is decided by the [usual rules](latin2qs.md#the-namer-dot), with the headword in place of the word: the headword’s names.tsv row or `NP0` pronunciation makes it a fix-up name, the headword is what is checked against the titles, and the initialism test compares the word’s letters with the headword’s spelling. So LA read as Louisiana is not an initialism, and takes the dot when spaCy marks it as a place, and St. read as Street is not a title.
+
+Readings and respellings that apply to one word are chosen between together. The converter keeps the rules from the latest tier, and of those, the ones with a phrase if there are any. So a reading in a later tier decides a word that an earlier tier respells, and a reading with a phrase decides a word that a respelling in the same tier gives no phrase. If the rules it keeps are a respelling and a reading, readings with different headwords, or respellings that choose different spellings, the conversion raises `FixupError` naming two of them. A respelling and a reading with the same word and phrase cannot be in one tier, because they share a key.
+
+A reading whose headword nothing spells is an error when the fix-ups are compiled. A headword that is the word itself, or a phrase that does not contain the word as a whole word, is an error when the file is loaded.
 
 ### spellings.tsv
 
@@ -190,18 +216,49 @@ initial	name	spelling	note
 H	beam	·He	H. Beam Piper’s H is Henry
 ```
 
-An initial followed by a period and then by the name is written with the namer dot and the row’s spelling, instead of as the name of the Latin letter. The name after it takes no dot. spaCy makes the period after a single capital letter a token of its own, and the period is copied as written. Whitespace tokens between the initial, the period and the name are skipped. An initial inside an element kept in Latin letters, or one that a respelling applies to, is not written by the row, and the row does not apply to the name after it either. The spelling cannot contain `&`, `<` or `>`, as in [spellings.tsv](#spellingstsv).
+An initial followed by a period and then by the name is written with the row’s spelling, instead of as the name of the Latin letter. spaCy makes the period after a single capital letter a token of its own, and the period is copied as written. Whitespace tokens between the initial, the period and the name are skipped. An initial inside an element kept in Latin letters, or one that a respelling or reading applies to, is not written by the row, and the row does not apply to the name after it either. The spelling cannot contain `&`, `<` or `>`, as in [spellings.tsv](#spellingstsv).
+
+An initial that a row writes begins a name, and follows the [namer-dot rules](latin2qs.md#the-namer-dot) as any word that begins a name does: it takes the dot only when it does not continue the name before it, because one name takes one dot. The name after it continues its name and takes no dot. So with rows for H before A and for A before Wilcox, “H. A. Wilcox” is written with one namer dot, before the initial H: A is the name after the initial H, and Wilcox is the name after the initial A. In “Inspector John R. Legrasse”, with inspector a title, the dot is on the title, and John, the initial R and Legrasse take none, because R follows John, which spaCy marks as part of a person’s name.
+
+### dots.tsv
+
+| Column   | Meaning                                                  |
+| -------- | -------------------------------------------------------- |
+| `word`   | a word whose namer dot the rules get wrong in some places |
+| `phrase` | the text it occurs in, or empty for every occurrence      |
+| `dot`    | `yes` or `no`                                            |
+| `note`   |                                                          |
+
+```tsv
+word	phrase	dot	note
+tale	The Tale of Inspector Legrasse	no	the first word of a chapter title
+inspector	The Tale of Inspector Legrasse	yes	the title before Legrasse
+eskimos		no	a nationality word, which spaCy marked as an entity
+```
+
+Inside an occurrence of its phrase, a `yes` row gives its word the namer dot and a `no` row gives it none, whatever spaCy’s entities and the [namer-dot rules](latin2qs.md#the-namer-dot) would decide. The phrase is matched as a respelling’s is, and an empty phrase applies to every occurrence. The word is matched against the tokens as the converter has them after it merges the lexicon’s phrases and the fix-up keys that spaCy splits. A dots row does not merge tokens, because it does not change how a word is spelled.
+
+A row also decides how the word after its word is dotted:
+
+- A `no` row means the word is not part of a name for the word after it. A title with `no` does not make the name after it continue its name, and a word with `no` does not make a name word after it continue a name. A word after it that begins a name takes the dot, unless another rule makes it continue a name. A word after it that spaCy puts in the same entity does not begin a name, because it is not the entity’s first capitalized word, so it takes no dot either: a `no` row on the Mr of “Mr Harold Jones” leaves the name with no dot, and the Harold needs a `yes` row of its own.
+- A `yes` row means the word begins a name. A word directly after it that begins a name continues that name and takes no dot, even when spaCy marks it as the start of an entity of its own. So in the chant “Ph’nglui mglw’nafh Cthulhu R’lyeh”, a `yes` row for Cthulhu needs a `yes` row for R’lyeh too, or R’lyeh would take no dot.
+
+A row applies only to a word written in Quikscript. A `yes` row whose word is written in Latin letters, kept or unmatched, raises `FixupError` naming the row when the text is converted. A `no` row on such a word does nothing, for the word or for the word after it. A `yes` row applies only to a capitalized occurrence of its word, because a lowercase word never begins a name. The phrase is matched in any case, so the row for Old in “Old Ones” also matches “old ones”, where it does nothing.
+
+When several rows apply to one word, the converter keeps the ones from the latest tier, and of those, the ones with the longest phrase, counted in characters of the normalized phrase. An empty phrase is the shortest. So a row for a word inside a longer phrase decides it there: with rows for Old in “Old Ones” (`yes`) and in “Great Old Ones” (`no`), Old takes the dot in “the Old Ones” and none in “the Great Old Ones”. If the rows it keeps disagree, the conversion raises `FixupError` naming two of them. This is not the rule for respellings and readings, where rows with different phrases in one tier that choose differently are an error: a dot for a word inside a longer name is the usual case, and a respelling inside a longer phrase is not.
+
+A `dot` that is not `yes` or `no`, or a phrase that does not contain the word as a whole word, is an error when the file is loaded.
 
 ## Keys that spaCy splits
 
-A word key that spaCy splits into several tokens, such as f.s. (f. and s.) or Ph. D., is merged into one token before the pieces are written, as the lexicon’s phrases are. The key is tokenized as written and in its capitalized forms, because spaCy’s tokenizer exceptions are case-sensitive: it keeps Ph.D. as one token and splits ph.d. into three. A match is merged only when it is spaced as the key is spaced.
+A word key that spaCy splits into several tokens, such as f.s. (f. and s.) or Ph. D., is merged into one token before the pieces are written, as the lexicon’s phrases are. A reading’s key is merged in the same way, but only inside an occurrence of one of its phrases ([readings.tsv](#readingstsv)). The key is tokenized as written and in its capitalized forms, because spaCy’s tokenizer exceptions are case-sensitive: it keeps Ph.D. as one token and splits ph.d. into three. A match is merged only when it is spaced as the key is spaced.
 
 ## Where fix-ups apply
 
 For each token, the converter takes the first of these that applies:
 
 1. A token inside an element kept in Latin letters is kept. No fix-up changes it.
-2. A respelling that applies to the token.
+2. A respelling or a reading that applies to the token ([readings.tsv](#readingstsv) says which one decides it).
 3. An initials row whose initial the token is.
 4. The §III contraction layer, the halves of a contraction written apart, the possessive, the forms before “to” and ordinals, as without fix-ups.
 5. A standalone letter.
@@ -211,7 +268,7 @@ For each token, the converter takes the first of these that applies:
 9. The affix fallback, which builds a word from a root the lexicon or a word fix-up spells. A word built with a prefix or a suffix is constructed, whichever kind of root it has. A fix-up root with -s added is matched, because the letter the -s takes follows from the root’s last letter alone: with a pronunciation row for hittite, Hittites needs no row of its own. A lexicon root with -s added stays constructed. The -s form of a fix-up name is a name too.
 10. Unmatched, for a token with a letter in it, and copied otherwise.
 
-The namer dot of every word written in Quikscript is then decided by the rules in [The namer dot](latin2qs.md#the-namer-dot), which use names.tsv, titles.tsv, initials.tsv and the `NP0` pronunciation rows.
+The namer dot of every word written in Quikscript is then decided by the rules in [The namer dot](latin2qs.md#the-namer-dot), which use names.tsv, titles.tsv, initials.tsv, the `NP0` pronunciation rows, the headwords of readings, and the dots rows of the words before it. Last, a dots row that applies to the word replaces that decision.
 
 ## What counts as used
 
@@ -222,11 +279,13 @@ Each piece lists the rules that decided it in `Piece.fixups`, and `Transliterati
 | pronunciation | a piece is spelled from the word’s rows (every row of the word counts), or an `NP0` row is used as a name row is |
 | alias         | a piece is spelled from it. The headword’s pronunciation rows count too, when they spell it                    |
 | respelling    | its phrase matched and it chose the row, even when the tag would have chosen the same row                      |
+| reading       | its phrase matched and it decided the word. The headword’s pronunciation rows count too, when they spell it    |
 | spelling      | a piece is spelled from it                                                                                     |
 | clitic        | a piece is spelled from it. The stem’s pronunciation rows count too, when they spell it                        |
 | name          | one of the namer-dot decisions below uses it                                                                   |
 | title         | one of the namer-dot decisions below uses it                                                                   |
-| initial       | it writes the initial: the initial is not kept in Latin letters and no respelling applies to it                |
+| initial       | it writes the initial: the initial is not kept in Latin letters and no respelling or reading applies to it     |
+| dot           | its phrase matched and it set the dot of a word written in Quikscript, even when the namer-dot rules would have set the same dot |
 
 A pronunciation, alias, spelling or clitic row is also used when its word is the root of a word the affix fallback builds, such as the hittite of Hittites or of unhittite.
 
@@ -234,9 +293,12 @@ A name, title or initial row is used for a namer dot only when the word’s dot 
 
 - **The word takes the dot.** If it is marked (the first capitalized word of a named entity of a kind that takes the dot, or an initialism), no row is used. Otherwise the rows that make it begin a name are used: its own name row, when it begins a name as a fix-up name; or, when it begins a name as a title or as von before a name, its title row if it has one, and the next word’s name row if spaCy does not tag the next word as a proper noun.
 - **The word takes no dot because it is the name after an initial.** The initial row is used. It is also used for writing the initial.
+- **The word takes no dot because the word before it has a `yes` dots row.** That row is used, and it is also used for setting the dot of its own word.
 - **The word takes no dot because it is a name after a title.** The title’s title row is used, if it has one. The word’s own name row is used too when the word is marked and spaCy does not tag it as a proper noun. When the word is not marked, its name row is not used: without the row it would take no dot either.
 - **The word takes no dot because it follows von, or a hyphen that follows part of a name.** After a hyphen, the row that makes the word before the hyphen part of a name is used: its title row, or its name row. No row is used after von, or when the word before the hyphen is in a named entity of a kind that takes the dot or is in `TITLES`.
 - **The word takes no dot because the word before it is part of a name.** This applies only to a word that is not marked. The row that makes the word before it part of a name is used, as after a hyphen. The word’s own name row is not used, because without it the word would take no dot either.
+
+An initial that an initials row writes begins a name because of that row, which is used for writing it in any case. When the initial continues the name before it and takes no dot, the rows used are those of the rule that makes it continue the name, as for any word. When a dots row applies to a word, it is the only rule used for the word’s dot.
 
 So in `<i xml:lang="x-martian">Kukan</i> Sid`, with names.tsv rows for kukan and sid, Sid takes no dot and the kukan row is used, while the sid row is not: without it, Sid would take no dot either. A name that spaCy already dots everywhere is never used, and a title before a hyphen and a lowercase word (Major-general) is not used, because the lowercase word does not begin a name.
 
@@ -251,12 +313,14 @@ books/fixups/aliases.tsv:6: unused alias “vise”
 books/omnilingual/fixups/respellings.tsv:4: unused respelling “bows” in “swords and bows”
 ```
 
-It exits with status 1 if any word is unresolved, or if any unused rule is from the last `--fixups` directory given. An unused rule from an earlier directory is listed but does not change the exit status. An error in a fix-up file, or two respellings that disagree, ends the run with status 2 and a message that names the file and line. `--fixups` with a path that is not a directory is a usage error.
+It exits with status 1 if any word is unresolved, or if any unused rule is from the last `--fixups` directory given. An unused rule from an earlier directory is listed but does not change the exit status. An error in a fix-up file, rules that disagree about one word, or a `yes` dots row on a word written in Latin letters, ends the run with status 2 and a message that names the file and line. `--fixups` with a path that is not a directory is a usage error.
 
 ## Errors
 
 `FixupError` is a `ValueError`. Its message begins with the file and line of the row at fault, or with the file when the whole file is at fault.
 
-`load_fixups()` raises it for a file that is not one of the eight, a file that is not UTF-8, a bad header, a row with the wrong number of fields, a key repeated within a tier, an empty or malformed column, a word key that is not lowercase or has a curly apostrophe, a spelling with an unknown letter name or with `&`, `<` or `>`, an IPA string the segment mapping cannot tokenize or that spells no Quikscript letter, and pronunciation rows for one word that the converter table cannot combine. The message names the row at fault: for a key repeated within a tier, the later row, and the earlier row it repeats; for rows that cannot be combined, the row with a C5 tag that `c5-to-penn.tsv` lacks, or the row whose Junior or X-letter spelling differs from an earlier row’s with the same spelling. For a file that is not UTF-8 it names the line of the first byte that cannot be decoded.
+`load_fixups()` raises it for a file that is not one of the ten, a file that is not UTF-8, a bad header, a row with the wrong number of fields, a key repeated within a tier, an empty or malformed column, a phrase that does not contain its word, a reading whose headword is its word, a dot that is not `yes` or `no`, a word key that is not lowercase or has a curly apostrophe, a spelling with an unknown letter name or with `&`, `<` or `>`, an IPA string the segment mapping cannot tokenize or that spells no Quikscript letter, and pronunciation rows for one word that the converter table cannot combine. The message names the row at fault: for a key repeated within a tier, the later row, and the earlier row it repeats; for rows that cannot be combined, the row with a C5 tag that `c5-to-penn.tsv` lacks, or the row whose Junior or X-letter spelling differs from an earlier row’s with the same spelling. For a file that is not UTF-8 it names the line of the first byte that cannot be decoded.
 
-`Transliterator.compile()` raises it for rows that do not fit the lexicon: a word row for a word the lexicon spells, an alias’s headword or a clitic’s stem that nothing spells, a respelling whose IPA matches no row or matches rows spelled differently, and a title the converter already has.
+`Transliterator.compile()` raises it for rows that do not fit the lexicon: a word row for a word the lexicon spells, an alias’s or reading’s headword or a clitic’s stem that nothing spells, a respelling whose IPA matches no row or matches rows spelled differently, and a title the converter already has.
+
+The conversion raises it for rules that disagree about one word: respellings and readings that the converter keeps and that choose differently, and dots rows that it keeps and that disagree. It also raises it for a `yes` dots row on a word written in Latin letters.

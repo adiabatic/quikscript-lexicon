@@ -263,6 +263,275 @@ def test_an_initial_is_written_as_its_rows_letter(
     assert other.spelling == t.letter_spellings["h"]
 
 
+def dots_of(got: list[Piece], *words: str) -> list[tuple[str, str]]:
+    return [(p.text, p.dot) for p in got if p.text in words]
+
+
+def test_an_initial_inside_a_name_takes_no_second_dot(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    fx = compiled(
+        t,
+        tmp_path,
+        initial=[
+            ["H", "a", "·He", ""],
+            ["A", "wilcox", "·At", ""],
+            ["R", "legrasse", "·Roe", ""],
+        ],
+        title=[["inspector", ""]],
+        pronunciation=[
+            ["wilcox", "NP0", "ˈwɪlkɒks", ""],
+            ["legrasse", "NP0", "ləˈɡræs", ""],
+        ],
+    )
+    # The first initial begins the name and takes its one dot. The second initial is the name after the first, and the surname is the name after the second.
+    got = pieces(t, "Dream Work of H. A. Wilcox, 7 Thomas St.", fx)
+    assert dots_of(got, "H", "A", "Wilcox") == [("H", "·"), ("A", ""), ("Wilcox", "")]
+    assert next(p for p in got if p.text == "A").spelling == qs("·At")
+    # An initial after a word that is part of a name continues that name.
+    got = pieces(t, "Narrative of Inspector John R. Legrasse, 121 Bienville St.", fx)
+    assert dots_of(got, "Inspector", "John", "R", "Legrasse") == [
+        ("Inspector", "·"),
+        ("John", ""),
+        ("R", ""),
+        ("Legrasse", ""),
+    ]
+
+
+# --- readings -----------------------------------------------------------------
+
+
+STREET = "street"
+
+
+def test_a_reading_applies_inside_its_phrase_and_nowhere_else(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    fx = compiled(t, tmp_path, reading=[["st.", "Thomas St.", STREET, "an address"]])
+    text = "He lived at 7 Thomas St., near St. Louis."
+    first, second = [p for p in pieces(t, text, fx) if p.text == "St."]
+    assert (first.status, first.key, first.spelling) == (
+        Status.MATCHED,
+        STREET,
+        t.rows_of[STREET][-1]["qs"],
+    )
+    assert kinds(first) == {Kind.READING}
+    without = [p for p in pieces(t, text, None) if p.text == "St."][1]
+    assert (second.key, second.spelling, second.fixups) == (
+        "st.",
+        without.spelling,
+        (),
+    )
+
+
+def test_a_reading_merges_a_key_spacy_splits_only_inside_its_phrase(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    fx = compiled(t, tmp_path, reading=[["w.", "W. Longitude", "west", ""]])
+    text = "W. Scott sailed to 52° W. Longitude."
+    assert [p.text for p in pieces(t, text, None) if p.text in ("W", "W.")] == [
+        "W",
+        "W",
+    ]
+    got = pieces(t, text, fx)
+    assert [p.text for p in got][:2] == ["W", "."]
+    assert (got[0].spelling, got[0].dot) == (t.letter_spellings["w"], "·")
+    (west,) = [p for p in got if p.text == "W."]
+    assert (west.key, west.spelling, west.dot) == (
+        "west",
+        t.rows_of["west"][-1]["qs"],
+        "",
+    )
+
+
+def test_a_readings_namer_dot_follows_its_headword(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    text = "We drove to New Orleans, LA, that day."
+    # Without the reading, LA is the lexicon's ambiguous la.
+    assert piece(t, text, "LA", None).status is Status.AMBIGUOUS
+    fx = compiled(t, tmp_path, reading=[["la", "New Orleans, LA", "louisiana", ""]])
+    got = piece(t, text, "LA", fx)
+    # The initialism test compares the letters L and A with the headword's spelling, so LA is not read as an initialism. It takes the dot because spaCy marks it as a place.
+    assert (got.status, got.key, got.dot) == (Status.MATCHED, "louisiana", "·")
+    # A headword that a fix-up makes a name makes the word a name.
+    zorbia = compiled(
+        t,
+        tmp_path / "name",
+        reading=[["mo", "", "zorbia", ""]],
+        pronunciation=[["zorbia", "NP0", "ˈzɔːbiə", ""]],
+    )
+    assert piece(t, "We saw Mo there.", "Mo", None).dot == ""
+    assert piece(t, "We saw Mo there.", "Mo", zorbia).dot == "·"
+
+
+def test_a_reading_needs_a_headword_something_spells(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    fixups = load_fixups([tier(tmp_path, reading=[["la", "", "xyzzy", ""]])])
+    with pytest.raises(FixupError, match="neither the lexicon nor a pronunciation"):
+        t.compile(fixups)
+    fx = compiled(
+        t,
+        tmp_path / "pronounced",
+        reading=[["mo", "", "zorbia", ""]],
+        pronunciation=[["zorbia", "NP0", "ˈzɔːbiə", ""]],
+    )
+    got = piece(t, "We saw Mo there.", "Mo", fx)
+    assert (got.key, got.spelling) == ("zorbia", qs("·Zoo·Awe·Bay·It·Utter"))
+    assert kinds(got) == {Kind.READING, Kind.PRONUNCIATION}
+
+
+def test_the_latest_tiers_reading_or_respelling_decides_a_word(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    text = "The wind had shifted."
+    breeze = t.rows_of["breeze"][-1]["qs"]
+    collection = tier(tmp_path / "c1", respelling=[["wind", "", "wɪnd", ""]])
+    book = tier(tmp_path / "b1", reading=[["wind", "the wind had", "breeze", ""]])
+    got = piece(t, text, "wind", t.compile(load_fixups([collection, book])))
+    assert (got.spelling, kinds(got)) == (breeze, {Kind.READING})
+    collection = tier(tmp_path / "c2", reading=[["wind", "the wind had", "breeze", ""]])
+    book = tier(tmp_path / "b2", respelling=[["wind", "", "wɪnd", ""]])
+    got = piece(t, text, "wind", t.compile(load_fixups([collection, book])))
+    assert (got.spelling, kinds(got)) == (WIND, {Kind.RESPELLING})
+    # In one tier, a rule with a phrase decides before one without.
+    one = compiled(
+        t,
+        tmp_path / "one",
+        respelling=[["wind", "", "wɪnd", ""]],
+        reading=[["wind", "the wind had", "breeze", ""]],
+    )
+    assert piece(t, text, "wind", one).spelling == breeze
+
+
+def test_a_reading_and_a_respelling_that_both_decide_a_word_are_an_error(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    fx = compiled(
+        t,
+        tmp_path,
+        respelling=[["wind", "wind had shifted", "wɪnd", ""]],
+        reading=[["wind", "the wind had", "breeze", ""]],
+    )
+    with pytest.raises(FixupError, match="a respelling and a reading cannot both"):
+        t.transliterate("The wind had shifted.", fixups=fx)
+    # With the same word and phrase, they share a key, so one tier cannot hold both.
+    directory = tier(
+        tmp_path / "same",
+        respelling=[["wind", "the wind had", "wɪnd", ""]],
+        reading=[["wind", "the wind had", "breeze", ""]],
+    )
+    assert error_of(directory) == (
+        f"{directory / 'readings.tsv'}:2: reading “wind” in “the wind had” is "
+        f"already in this tier at {directory / 'respellings.tsv'}:2"
+    )
+
+
+# --- dots ---------------------------------------------------------------------
+
+KUKAN = ["kukan", "NP0", "ˈkuːkæn", "a name"]
+
+
+def test_a_dot_row_sets_the_dot_whatever_the_rules_decide(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    text = "At Rome, Jack met Mr Harold Jones."
+    assert dots_of(pieces(t, text, None), "Rome", "Jack") == [
+        ("Rome", "·"),
+        ("Jack", "·"),
+    ]
+    fx = compiled(
+        t,
+        tmp_path,
+        dot=[["rome", "At Rome", "no", ""], ["met", "Jack met", "yes", ""]],
+    )
+    got = pieces(t, text, fx)
+    assert dots_of(got, "Rome", "met") == [("Rome", ""), ("met", "")]
+    assert kinds(next(p for p in got if p.text == "Rome")) == {Kind.DOT}
+    # A yes row applies only to a capitalized word, so the row for met did nothing.
+    assert [
+        str(r) for r in fx.unused(t.transliteration(text, fixups=fx).used_fixups())
+    ] == [f"{tmp_path / 'dots.tsv'}:3: dot “met” in “Jack met”"]
+    # A row is used whenever it sets the dot, even to the dot the rules would set.
+    same = compiled(t, tmp_path / "same", dot=[["jack", "", "yes", ""]])
+    jack = piece(t, text, "Jack", same)
+    assert (jack.dot, kinds(jack)) == ("·", {Kind.DOT})
+
+
+def test_a_dot_row_decides_whether_the_next_word_continues_a_name(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    text = "We saw Kukan Sid there."
+
+    def dots(directory: str, **files: list[list[str]]) -> list[tuple[str, str]]:
+        fx = compiled(t, tmp_path / directory, pronunciation=[KUKAN], **files)
+        return dots_of(pieces(t, text, fx), "Kukan", "Sid")
+
+    assert dots("plain", name=[["sid", ""]]) == [("Kukan", "·"), ("Sid", "")]
+    # A word with no dot is not part of a name, so the name after it takes the dot.
+    no = [["kukan", "Kukan Sid", "no", ""]]
+    assert dots("no", name=[["sid", ""]], dot=no) == [("Kukan", ""), ("Sid", "·")]
+    # A word given the dot begins a name, which the name after it continues.
+    yes = [["kukan", "Kukan Sid", "yes", ""], ["sid", "Kukan Sid", "yes", ""]]
+    assert dots("yes", dot=yes[:1], name=[["sid", ""]]) == [
+        ("Kukan", "·"),
+        ("Sid", ""),
+    ]
+    assert dots("both", dot=yes) == [("Kukan", "·"), ("Sid", "·")]
+
+
+def test_a_dot_row_with_a_longer_phrase_decides_a_word_inside_it(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    rows = [
+        ["great", "Great Old Ones", "yes", ""],
+        ["old", "Great Old Ones", "no", ""],
+        ["old", "Old Ones", "yes", ""],
+    ]
+    fx = compiled(t, tmp_path, dot=rows)
+    got = pieces(t, "The Great Old Ones and the Old Ones and the old ones slept.", fx)
+    assert [(p.text, p.dot) for p in got if p.key in ("great", "old", "ones")] == [
+        ("Great", "·"),
+        ("Old", ""),
+        ("Ones", ""),
+        ("Old", "·"),
+        ("Ones", ""),
+        ("old", ""),
+        ("ones", ""),
+    ]
+    disagree = compiled(
+        t,
+        tmp_path / "disagree",
+        dot=[["old", "Old Ones", "yes", ""], ["old", "sees Old", "no", ""]],
+    )
+    with pytest.raises(FixupError, match="disagree about its namer dot"):
+        t.transliterate("He sees Old Ones.", fixups=disagree)
+    # A later tier decides before a longer phrase.
+    collection = tier(tmp_path / "c", dot=[["old", "Great Old Ones", "no", ""]])
+    book = tier(tmp_path / "b", dot=[["old", "", "yes", ""]])
+    later = t.compile(load_fixups([collection, book]))
+    assert piece(t, "The Great Old Ones slept.", "Old", later).dot == "·"
+
+
+def test_a_yes_dot_on_a_word_in_latin_letters_is_an_error(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    text = '<p>We saw <i xml:lang="x-martian">Kukan</i> Sid there.</p>'
+    fx = compiled(t, tmp_path, dot=[["kukan", "", "yes", "a name"]])
+    with pytest.raises(FixupError) as raised:
+        t.transliterate(text, markup=True, fixups=fx)
+    assert str(raised.value).startswith(
+        f"{tmp_path / 'dots.tsv'}:2: dot “kukan”: “Kukan” in "
+    )
+    assert "is written in Latin letters" in str(raised.value)
+    # A no row on such a word does nothing, and is reported as unused.
+    fx = compiled(t, tmp_path / "no", dot=[["kukan", "", "no", ""]])
+    result = t.transliteration(text, markup=True, fixups=fx)
+    assert result.text == t.transliterate(text, markup=True)
+    assert result.used_fixups() == frozenset()
+
+
 # --- respellings --------------------------------------------------------------
 
 WIND = qs("·Way·It·No·Day")
@@ -501,6 +770,23 @@ def test_two_pronunciations_need_different_parts_of_speech(tmp_path: Path) -> No
             ":2: initial must be one capital letter",
         ),
         ("name", [["sid"]], ":2: expected 2 fields, got 1"),
+        (
+            "reading",
+            [["la", "", "la", ""]],
+            ":2: a reading's headword must differ from its word",
+        ),
+        (
+            "reading",
+            [["la", "New Orleans, LA", "Louisiana", ""]],
+            ":2: headword 'Louisiana' must be lowercase",
+        ),
+        (
+            "reading",
+            [["la", "New Orleans", "louisiana", ""]],
+            ":2: the phrase 'New Orleans' does not contain",
+        ),
+        ("dot", [["old", "Old Ones", "maybe", ""]], ":2: dot must be yes or no"),
+        ("dot", [["old", "Great Ones", "yes", ""]], ":2: the phrase 'Great Ones'"),
     ],
 )
 def test_a_bad_row_is_an_error_naming_its_file_and_line(
@@ -717,7 +1003,9 @@ def test_text_kept_in_latin_is_not_touched(t: Transliterator, tmp_path: Path) ->
         t,
         tmp_path,
         alias=[["odor", "odour", ""]],
-        respelling=[["wind", "", "wɪnd", ""]],
+        respelling=[["wind", "wind", "wɪnd", ""]],
+        # This reading and the respelling both apply to the kept wind and would be an error on a word written in Quikscript.
+        reading=[["odor", "", "smell", ""], ["wind", "odor wind", "breeze", ""]],
     )
     text = '<p><i xml:lang="x-martian">odor wind</i> odor</p>'
     kept_odor, kept_wind, odor = pieces(t, text, fx, markup=True)
@@ -891,6 +1179,8 @@ def determinism_tier(directory: Path) -> Path:
         name=[["sid", ""]],
         title=[["major", ""]],
         initial=[["H", "beam", "·He", ""]],
+        reading=[["odor", "left an odor", "smell", ""]],
+        dot=[["sid", "Sid and Major", "no", ""], ["smith", "Major Smith", "yes", ""]],
     )
 
 

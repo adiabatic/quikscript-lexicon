@@ -17,15 +17,18 @@ from qslex.latin2qs import (  # noqa: E402
     SUFFIXES,
     MarkupRules,
     Options,
+    PhraseWord,
     Piece,
     Run,
     Status,
     Transliterator,
     Verbatim,
+    excerpt,
     fold_accents,
     is_markup,
     main,
     render,
+    strict_report,
     unresolved,
 )
 from qslex.letters import parse, render_qs  # noqa: E402
@@ -767,6 +770,24 @@ def test_a_phrase_is_written_word_by_word_with_the_input_between_its_words(
     assert utter + "\u00a0" + little in plain.text
 
 
+def test_a_phrase_written_word_by_word_lists_its_words(t: Transliterator) -> None:
+    utter, little = A_LITTLE.split(" ")
+    result = t.transliteration("<p>He ate a&#160;<b>little</b> bread.</p>", markup=True)
+    (phrase,) = [p for p in result.pieces() if p.key == "a little"]
+    assert phrase.words == (
+        PhraseWord("a", (utter,), "&#160;<b>"),
+        PhraseWord("little", (little,), ""),
+    )
+    assert (phrase.markup, phrase.after) == ("", "</b> ")
+    assert (
+        "".join(w.alternatives[0] + w.after for w in phrase.words)
+        == (phrase.alternatives[0])
+    )
+    # A phrase spelled as one word, and a piece of one word, list no words.
+    assert t.transliteration("Uh huh, he said.").pieces()[0].words == ()
+    assert t.transliteration("He ate.").pieces()[0].words == ()
+
+
 def test_a_phrase_spelled_as_one_word_is_listed_as_rewritten(
     t: Transliterator,
 ) -> None:
@@ -1153,6 +1174,21 @@ def test_strict_reports_an_html_run_by_its_input_line(
     assert err.splitlines() == [
         "line 2: unmatched “xyzzy” in “one xyzzy & two”",
     ]
+
+
+def test_strict_report_and_excerpt_are_public(t: Transliterator) -> None:
+    text = "<p>one <b>xyzzy</b> &amp; two</p>"
+    result = t.transliteration(text, markup=True)
+    (run,) = result.runs
+    (piece,) = result.unresolved()
+    assert strict_report(result, run, piece) == (
+        "line 1: unmatched “xyzzy” in “one xyzzy & two”"
+    )
+    assert excerpt("<b>one</b> ", "xyzzy", " &amp; two", markup=True) == (
+        "one xyzzy & two"
+    )
+    assert excerpt("<b>", "x", "", markup=False) == "<b>x"
+    assert excerpt("a" * 31, "x", "b" * 31) == f"…{'a' * 30}x{'b' * 30}…"
 
 
 def test_strict_passes_when_every_word_is_resolved(
