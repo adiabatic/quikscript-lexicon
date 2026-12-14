@@ -4,7 +4,7 @@ title = "The Call of Cthulhu"
 author = "H. P. Lovecraft"
 upstream = "h-p-lovecraft_short-fiction"
 
-# Lovecraft's invented language and the two Greenlandic (kl) words are written in Quikscript, from fix-up rows.
+# Lovecraft's invented language and the two Greenlandic (kl) words are written in Quikscript, from fix-up rows. Lovecraft does not write other languages in their own scripts, so by the conventions in books/README.md his foreign words are converted.
 convert-languages = ["x-chthonic", "kl"]
 
 [[source]]
