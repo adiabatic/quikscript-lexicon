@@ -1,6 +1,6 @@
 # Books
 
-This is the spec for [`src/qslex/books/`](../src/qslex/books), which builds the Quikscript text of the books under [`books/`](../books). Each book is made from a [Standard Ebooks](https://standardebooks.org/) source repository: either the whole of a collection, whose stories are added to the book one at a time, or one story taken out of a collection. Each story is converted by the [transliterator](latin2qs.md) with [fix-ups](fixups.md). The build also writes the book's front and back matter from shared templates ([The front and back matter](#the-front-and-back-matter)) and copies Standard Ebooks' cover ([The cover](#the-cover)). A second command, `site`, makes web pages from those files ([the web edition](#the-web-edition)). Neither writes EPUB packages.
+This is the spec for [`src/qslex/books/`](../src/qslex/books), which builds the Quikscript text of the books under [`books/`](../books). Each book is made from a [Standard Ebooks](https://standardebooks.org/) source repository: either the whole of a collection, whose stories are added to the book one at a time, or one story taken out of a collection. Each story is converted by the [transliterator](latin2qs.md) with [fix-ups](fixups.md). The build also writes the book's front and back matter from shared templates ([The front and back matter](#the-front-and-back-matter)) and copies Standard Ebooks' cover ([The cover](#the-cover)). A second command, `site`, makes web pages from those files ([the web edition](#the-web-edition)), and a third, `epub`, makes an EPUB of each book from the same files ([the EPUB edition](#the-epub-edition)). The build records a digest of each book's EPUB with the book's revision, so the EPUB cannot change without a new revision ([the revision record](#the-revision-record)).
 
 The package calls only the public API of `qslex.latin2qs` and `qslex.fixups`: for example, it takes the words of a phrase from `Piece.words`, and its excerpts from `excerpt()`, which strict mode uses too. `tests/test_books.py` fails when it imports a name that begins with an underscore from either module, or reads such an attribute.
 
@@ -13,13 +13,15 @@ books/
   upstream/<se-repository>/     a Standard Ebooks source repository, as a git submodule
   templates/                    the web edition’s page templates, shared stylesheets and script
   templates/matter/*.xhtml      the templates of the front and back matter, shared by every book
+  templates/epub/               the templates of the EPUB’s package and navigation documents, and its stylesheet
   <author_title>/               one book, named with Standard Ebooks’ author_title slug
     book.toml                   the manifest
     fixups/*.tsv                the book tier of fix-ups, for every file of the book
     fixups/<name>/*.tsv         a story tier of fix-ups, for the file <name>.xhtml only
-    local.css                   the book’s stylesheet for the web edition, if it needs one
+    local.css                   the book’s stylesheet for the web edition and the EPUB, if it needs one
     text/<name>.xhtml           the generated Quikscript text, committed
     images/cover.svg            the cover, copied from the upstream repository, committed
+    revision.toml               the record of the EPUB’s revision, generated and committed
 ```
 
 The upstream repositories are read and never edited. Git’s submodule pin records which commit of each one a book is built from, so the manifest does not record it. [`books/README.md`](../books/README.md) says how to add a book and how to move a submodule to a newer commit.
@@ -36,15 +38,15 @@ uv run python -m qslex.books --draft h-p-lovecraft_short-fiction
 ```
 
 - `BOOK …` names books by their directory under `books/`. With none, every directory there that has a `book.toml` is built, in name order.
-- `--check` builds in memory and writes nothing. It fails when a book fails one of [the checks](#the-checks), or when a file in a book’s `text/` or `images/` directory is missing, differs from a fresh build, or is not produced by the build. Hidden files, whose names begin with a dot, are not checked.
-- `--draft` writes each book’s text and cover even when the book fails a check, with the proofreading marks ⬌, ⚠️ and ✢ left on the unresolved words, and still exits with status 1. A book that passes every check is written as without `--draft`. This is the way to write fix-ups: build a draft, search it for the marks, add rows, and build again.
-- `--out DIR` writes each book’s text and cover to `DIR/<book>/text/` and `DIR/<book>/images/` instead of the book’s own directory, and `--check` compares them there.
+- `--check` builds in memory and writes nothing. It fails when a book fails one of [the checks](#the-checks), when a file in a book’s `text/` or `images/` directory is missing, differs from a fresh build, or is not produced by the build, or when the book’s `revision.toml` is missing or does not hold the book’s `revised` and the digest of the EPUB made from the fresh build ([the revision record](#the-revision-record)). Hidden files, whose names begin with a dot, are not checked.
+- `--draft` writes each book’s text and cover even when the book fails a check, with the proofreading marks ⬌, ⚠️ and ✢ left on the unresolved words, and still exits with status 1. It also writes them when the book’s EPUB has changed and `revised` is not later than the recorded revision, but it does not write the record then. A book that passes every check is written as without `--draft`. This is the way to write fix-ups: build a draft, search it for the marks, add rows, and build again.
+- `--out DIR` writes each book’s text, cover and revision record to `DIR/<book>/text/`, `DIR/<book>/images/` and `DIR/<book>/revision.toml` instead of the book’s own directory, and `--check` compares them there.
 - `--books-dir DIR` reads the books, `upstream/`, `fixups/` and `templates/matter/` from `DIR` instead of `books/`.
 - `--lexicon DIR` names the directory with `quikscript-lexicon.json`, as for the transliterator.
 
-Without `--check`, a book that passes every check has its text and cover written, and any other file in its `text/` and `images/` directories is removed, except hidden files. A book that fails a check has nothing written, unless `--draft` is given.
+Without `--check`, a book that passes every check has its text and cover written, and any other file in its `text/` and `images/` directories is removed, except hidden files. Its revision record is checked and written as [the revision record](#the-revision-record) describes. A book that fails a check, or whose EPUB has changed without a later revision, has nothing written, unless `--draft` is given.
 
-The exit status is 0 when every book passes, 1 when a book fails a check or a file differs from a fresh build, and 2 when a book cannot be built at all: its `book.toml` is not valid; its `edition-url` is not the upstream edition’s; its upstream repository is not checked out; a source file, a template, or the upstream `content.opf`, colophon or cover is missing or cannot be used; a fix-up file has an error; or a fix-up directory is where no tier can be ([The fix-up tiers](#the-fix-up-tiers)). The messages name the file at fault. An upstream repository that is not checked out is reported with the command that checks it out, before spaCy is loaded:
+The exit status is 0 when every book passes, 1 when a book fails a check, its EPUB has changed without a later revision, or a file differs from a fresh build, and 2 when a book cannot be built at all: its `book.toml` is not valid; its `edition-url` is not the upstream edition’s; its upstream repository is not checked out; a source file, a template, or the upstream `content.opf`, colophon or cover is missing or cannot be used; a fix-up file has an error; a fix-up directory is where no tier can be ([The fix-up tiers](#the-fix-up-tiers)); its EPUB cannot be made; or its `revision.toml` is not a record as the build writes it. The messages name the file at fault. An upstream repository that is not checked out is reported with the command that checks it out, before spaCy is loaded:
 
 ```text
 h-p-lovecraft_short-fiction cannot be built: books/upstream/h-p-lovecraft_short-fiction is not checked out. Check it out with:
@@ -61,6 +63,8 @@ author = "H. P. Lovecraft"
 upstream = "h-p-lovecraft_short-fiction"
 edition-url = "https://standardebooks.org/ebooks/h-p-lovecraft/short-fiction"
 description = "a collection of short stories and novellas"
+released = 2026-12-14
+revised = 2026-12-14T20:00:00Z
 convert-languages = ["x-chthonic", "kl"]
 
 [[source]]
@@ -74,12 +78,14 @@ file = "src/epub/text/the-call-of-cthulhu.xhtml"
 | `upstream`          | yes      | the name of the upstream repository’s directory under `books/upstream/`                                    |
 | `edition-url`       | yes      | the URL of the Standard Ebooks edition; the build checks that it is the `<dc:identifier>` of the upstream `content.opf`, and the imprint and colophon link to it |
 | `description`       | yes      | what the book is, as the colophon’s first sentence says it: “*title* is *description* by *author*.”         |
+| `released`          | yes      | the date the book’s EPUB was first released, a TOML date without a time, such as `2026-12-14`; the EPUB’s `dc:date` |
+| `revised`           | yes      | the date and time of the EPUB’s current revision, a TOML date-time in UTC to the second, such as `2026-12-14T20:00:00Z`; the EPUB’s `dcterms:modified` and the timestamp of every file in it ([the revision record](#the-revision-record)) |
 | `convert-languages` | no       | the `xml:lang` tags whose text is converted to Quikscript instead of being kept in Latin letters; empty by default |
 | `[[source]]`        | yes      | one table for each upstream file the book is built from, in reading order                                  |
 | `source.file`       | yes      | the file’s path inside the upstream repository, with forward slashes                                       |
 | `source.extract`    | no       | the `id` of the element that holds the story, for a book of one story taken out of a collection file       |
 
-Each source is written to the book’s `text/` directory under the source file’s own name, beside the four files of the front and back matter. The build checks the manifest and fails, naming the file, on an unknown or missing key, on an empty or mistyped value, on an `upstream` that is not a single directory name, on an `edition-url` that does not begin with `https://standardebooks.org/ebooks/`, on a `file` that is not a relative `.xhtml` path without `.` or `..` parts, on an `extract` with whitespace, on a `convert-languages` entry that is English (an English element is always converted), has whitespace or is repeated, on two sources whose files have the same name, and on a source with the name of a file of the front or back matter (`titlepage.xhtml`, `imprint.xhtml`, `colophon.xhtml`, `uncopyright.xhtml`). Language tags are compared without regard to case.
+Each source is written to the book’s `text/` directory under the source file’s own name, beside the four files of the front and back matter. Both dates are set by hand, and nothing reads them from git or the clock. The build checks the manifest and fails, naming the file, on an unknown or missing key, on an empty or mistyped value, on a `title` or `author` without an ASCII letter or digit, from which the book’s URL is made, on a `released` with a time, on a `revised` without a time or in another time zone than UTC or with a fraction of a second, on a `revised` earlier than `released`, on an `upstream` that is not a single directory name, on an `edition-url` that does not begin with `https://standardebooks.org/ebooks/`, on a `file` that is not a relative `.xhtml` path without `.` or `..` parts, on an `extract` with whitespace, on a `convert-languages` entry that is English (an English element is always converted), has whitespace or is repeated, on two sources whose files have the same name, and on a source with the name of a file of the front or back matter (`titlepage.xhtml`, `imprint.xhtml`, `colophon.xhtml`, `uncopyright.xhtml`). Language tags are compared without regard to case.
 
 When the build runs, it reads the `<dc:identifier>` that the `unique-identifier` of the `<package>` in the upstream `src/epub/content.opf` names, and stops with status 2 when `edition-url` is not that URL:
 
@@ -131,6 +137,7 @@ Every book has four files of front and back matter, written to its `text/` direc
 | `__QS_AUTHOR__`       | the manifest’s `author`                                                                   |
 | `__QS_DESCRIPTION__`  | the manifest’s `description`                                                              |
 | `__QS_EDITION_URL__`  | the manifest’s `edition-url`                                                              |
+| `__QS_WEB_PATH__`     | the book’s path on the site under `books/`, such as `h-p-lovecraft/short-fiction` ([the web edition](#the-web-edition)) |
 | `__QS_PRODUCERS__`    | the producers of the Standard Ebooks edition, from its colophon                           |
 | `__QS_SOURCES__`      | what the Standard Ebooks edition is based on, from its colophon                           |
 | `__QS_PAINTING__`     | the title of the painting the cover is adapted from, from its colophon                    |
@@ -140,9 +147,21 @@ Every book has four files of front and back matter, written to its `text/` direc
 The manifest’s values are escaped for XML. Each value is put on one line, so each line of the filled template is a line of the template. A placeholder the build does not know is an error with status 2.
 
 - **The titlepage** has the title as its title heading and the author’s name in `<b epub:type="z3998:author z3998:personal-name">`, as Standard Ebooks’ titlepages mark it. The web edition takes the book’s title and author in Quikscript from it.
-- **The imprint** says, in a paragraph kept in Latin letters, what a Quikscript edition is; then that the edition is published by Quikscript Library and is the Standard Ebooks edition written in Quikscript; then Standard Ebooks’ public-domain paragraph, adapted.
+- **The imprint** says, in a paragraph kept in Latin letters, what a Quikscript edition is and how to see a word in ordinary spelling, which is different for each edition ([sentences for one edition](#sentences-for-one-edition)); then that the edition is published by Quikscript Library and is the Standard Ebooks edition written in Quikscript; then Standard Ebooks’ public-domain paragraph, adapted.
 - **The colophon** says what the book is, which Standard Ebooks edition it was made from, who produced that edition and what it is based on, where its cover comes from, and how it was put into Quikscript, and asks readers to report wrong spellings.
 - **The Uncopyright** is Standard Ebooks’ Uncopyright, which is the same in every Standard Ebooks book, with “this ebook” written as “this edition” and the Quikscript spellings added to the work its contributors dedicate to the public domain. The template’s comment lists the changes.
+
+### Sentences for one edition
+
+A sentence that is true of only one edition is written in the template once for each edition, each in an element with the attribute `data-edition`, whose value is `web` or `epub`. The book build converts both, and the committed file has both. The web edition removes each element whose `data-edition` is `epub`, with its content, and replaces each whose `data-edition` is `web` by its content; the EPUB does the opposite (`qslex.books.markup.for_edition`). The attribute on a self-closing tag, or with another value, fails the site and `epub` commands. Each element holds the space before its sentence, so the sentences around it are spaced the same in both editions.
+
+The imprint’s paragraph in Latin letters is the only place that has such sentences. The web edition’s sentence tells the reader to hover over or tap a word to see it in ordinary spelling. The EPUB has no glosses, so its sentence gives the address of the book’s page in the web edition and tells the reader to hover over or tap a word there:
+
+```xml
+<p translate="no" xml:lang="en-US">This is a Quikscript edition. Quikscript is Kingsley Read’s phonetic alphabet for English.<span data-edition="web"> Hover over or tap a word to see it in ordinary spelling.</span><span data-edition="epub"> In the web edition of this book, at <a href="https://library.quikscript.net/books/__QS_WEB_PATH__/">library.quikscript.net/books/__QS_WEB_PATH__</a>, hover over or tap a word to see it in ordinary spelling.</span> More at <a href="https://library.quikscript.net/">library.quikscript.net</a>.</p>
+```
+
+The rest of the front and back matter is true of both editions: “this edition” in the colophon and the Uncopyright is the Quikscript edition in either form, and the cover and typeface they credit are in both.
 
 ### Text kept in Latin letters
 
@@ -175,7 +194,7 @@ The cover’s lettering is in Latin letters. A cover lettered in Quikscript will
 
 ## Gloss spans
 
-Every word written in Quikscript is wrapped in a span whose `title` is the word in Latin letters, so that a later step can make a page on which tapping a word shows the English word. Another later step removes the spans for the EPUB.
+Every word written in Quikscript is wrapped in a span whose `title` is the word in Latin letters, so that the web edition can show the English word when a word is tapped. The EPUB has the Quikscript without the spans ([the EPUB edition](#the-text-of-the-epub)).
 
 ```xml
 <p><span title="The"></span> <span title="most"></span> <span title="merciful"></span> …
@@ -217,7 +236,7 @@ When every book is built, a last line gives the number of collection-tier rules 
 
 ## Freshness
 
-The text and the cover are committed, and `make check` runs `python -m qslex.books --check`, which fails when a committed file differs from a fresh build, as `make check` does for the [other generated files](../HACKING.md#checks). The output is the same bytes from the same commit: it depends only on the upstream files, the manifests, the templates, the fix-ups and the lexicon, and the files are written as UTF-8 bytes with the upstream file’s line endings. `tests/test_books.py` builds a book twice in one process, and once each under two `PYTHONHASHSEED` values, and compares the bytes.
+The text, the cover and the revision record are committed, and `make check` runs `python -m qslex.books --check`, which fails when a committed file differs from a fresh build, as `make check` does for the [other generated files](../HACKING.md#checks). The output is the same bytes from the same commit: it depends only on the upstream files, the manifests, the templates, the fix-ups and the lexicon, and the files are written as UTF-8 bytes with the upstream file’s line endings. `tests/test_books.py` builds a book twice in one process, and once each under two `PYTHONHASHSEED` values, and compares the bytes.
 
 CI checks out the submodules before it runs `make check`.
 
@@ -232,21 +251,22 @@ DIR/books/
   <author>/<title>/<file>/index.html  one page for each story, named after its file without .xhtml
   <author>/<title>/cover.svg          the book’s cover
   <author>/<title>/local.css          the book’s local.css, when it has one
+  <author>/<title>/<author>_<title>.epub  the book’s EPUB (the EPUB edition, below)
   assets/core.css                     the stylesheets and script that every page uses
   assets/web.css
   assets/gloss.js
   assets/fonts/                       Abbots Morton Spaceport Sans Senior Regular and Bold, Mono Regular, and their license
 ```
 
-- `<author>` and `<title>` are the manifest’s `author` and `title` written as Standard Ebooks writes them in its URLs: lowercase ASCII letters and digits, a hyphen for each run of other characters, accents removed and apostrophes dropped. “H. G. Wells” gives `h-g-wells`.
+- `<author>` and `<title>` are the manifest’s `author` and `title` written as Standard Ebooks writes them in its URLs: lowercase ASCII letters and digits, a hyphen for each run of other characters, accents removed and apostrophes dropped. “H. G. Wells” gives `h-g-wells`. `https://library.quikscript.net/books/<author>/<title>/` is the book’s URL, which is also its EPUB’s identifier.
 - `--books-dir DIR` reads the books and `templates/` from `DIR` instead of `books/`.
 - `DIR/books` must not exist yet. Writing into an earlier build could leave the files of a removed book in it.
 
 Each story gets a page of its own, because a book can have many: a story of a collection is one file, and one long story’s glossed text is several hundred kilobytes. The front and back matter get no pages of their own: they are on the contents page.
 
-The exit status is 0 when the site is written, and 2 when it cannot be built: `DIR/books` exists, there are no books, a manifest is not valid, a story the manifest names, a file of the front or back matter, or the cover is missing, a story’s file has a name that cannot be a URL segment, a template is missing, two books would have the same URL, an author’s URL segment is `assets`, a vendored font does not match its SHA-256, or a text file has markup a page cannot hold (described below). The message names the file at fault, and nothing is written.
+The exit status is 0 when the site is written, and 2 when it cannot be built: `DIR/books` exists, there are no books, a manifest is not valid, a story the manifest names, a file of the front or back matter, or the cover is missing, a story’s file has a name that cannot be a URL segment, a template is missing, two books would have the same URL, an author’s URL segment is `assets`, a vendored font does not match its SHA-256, a text file has markup a page cannot hold (described below), or a book’s EPUB cannot be made or does not match the book’s `revision.toml` ([the revision record](#the-revision-record)). The message names the file at fault, and nothing is written.
 
-The command reads committed files only: each book’s `book.toml`, the files in its `text/` that the manifest names, its front and back matter, its `images/cover.svg`, its `local.css`, the files in `books/templates/`, and the vendored fonts, whose SHA-256s it checks against the digests in `src/qslex/desk.py`. It imports nothing that imports `qslex.latin2qs` or spaCy, and no third-party package: `qslex/books/__main__.py` runs `qslex.books.site` for `site` before it imports the build command’s modules. So it runs without the submodules and on a Python with no packages installed, as the Pages workflow runs it. `tests/test_books_site.py` runs it with `python -S`, which leaves site-packages off the module path, with spaCy and the build command’s modules made to fail on import, and runs it on a copy of `books/` without `upstream/`.
+The command reads committed files only: each book’s `book.toml`, the files in its `text/` that the manifest names, its front and back matter, its `images/cover.svg`, its `local.css`, its `revision.toml`, the files in `books/templates/`, and the vendored fonts, whose SHA-256s it checks against the digests in `src/qslex/desk.py`. It imports nothing that imports `qslex.latin2qs` or spaCy, and no third-party package: `qslex/books/__main__.py` runs `qslex.books.site` for `site`, and `qslex.books.epub` for `epub`, before it imports the build command’s modules. So both run without the submodules and on a Python with no packages installed, as the Pages workflow runs them. `tests/test_books_site.py` and `tests/test_books_epub.py` run them with `python -S`, which leaves site-packages off the module path, with spaCy and the build command’s modules made to fail on import, and run them on a copy of `books/` without `upstream/`.
 
 ### Titles
 
@@ -275,7 +295,7 @@ A **text page** holds one story:
 A book’s **contents page** has, in `<main>`, in this order:
 
 1. The cover, as an `<img>` with alt text in Latin letters (“The cover of *title*, by *author*”), and with the width and height of the SVG’s `viewBox`, so the browser keeps its place before it loads.
-2. A `<header>` with the book’s Quikscript title, the author’s name in Quikscript, and the Latin title and author in 11px type.
+2. A `<header>` with the book’s Quikscript title, the author’s name in Quikscript, the Latin title and author in 11px type, and a link to the book’s EPUB, “EPUB edition”, in 11px type, as the page’s other links in Latin letters are.
 3. The imprint: the content of `imprint.xhtml`’s `<body>`, written as a story’s content is.
 4. A list of the stories in manifest order: each one’s Quikscript title, linked to its page, with its Latin title in 11px type. A story without a title heading is listed by its Latin title.
 5. The colophon and the Uncopyright, as the imprint is.
@@ -309,10 +329,136 @@ The reading column is at most 770px wide, 726px of text with 22px on each side. 
 ### Building and serving the site
 
 ```sh
-make pages          # write tmp/site: the committed site/ plus the books’ web pages, laid out as GitHub Pages serves them
+make pages          # write tmp/site: the committed site/ plus the books’ web pages and EPUBs, laid out as GitHub Pages serves them
+make validate-epub  # check every EPUB in tmp/site with epubveri
 make serve-locally  # make pages, then serve tmp/site at http://localhost:8000/ on every interface
 ```
 
 `make serve-locally` serves only `tmp/site`, so a phone on the same network can load the pages without the server exposing the repository. `PORT` sets another port.
 
-The books’ web pages are not committed. On every push to `master`, the Pages workflow runs `make pages` with `PAGES_PYTHON=python`, a Python from `actions/setup-python` with no packages installed, and publishes `tmp/site`. It does not check out the submodules.
+The books’ web pages and EPUBs are not committed. On every push to `master`, the Pages workflow runs `make pages` with `PAGES_PYTHON=python`, a Python from `actions/setup-python` with no packages installed, then `make validate-epub` with the same Python, and publishes `tmp/site`. It does not check out the submodules. An EPUB that epubveri finds an error or a warning in, or a book whose EPUB does not match its revision record, stops the deploy.
+
+## The EPUB edition
+
+`python -m qslex.books epub --out DIR` writes each book’s EPUB to `DIR/<author>_<title>.epub`, and the `site` command writes the same file beside the book’s contents page, which links to it. `<author>` and `<title>` are the book’s URL segments ([the web edition](#the-web-edition)), so *Short Fiction* is `h-p-lovecraft_short-fiction.epub`, the name Standard Ebooks gives its own EPUB of the book. `--books-dir DIR` reads the books and `templates/` from `DIR` instead of `books/`. `DIR` is made if it does not exist, and an EPUB already in it is replaced.
+
+The EPUB is made by `qslex/books/epub.py` from the same committed files as the web pages, so it needs no submodules and no packages. The exit status is 0 when every book’s EPUB is written, and 2 when one cannot be made: a manifest is not valid, a file the EPUB is made from is missing or cannot be used, a text file links to a file that is not in the book, two books would have EPUBs with the same name, a vendored font does not match its SHA-256, or a book’s `revision.toml` is missing or does not match the EPUB ([the revision record](#the-revision-record)). The message names the file at fault, and nothing is written.
+
+### The package
+
+The EPUB has the layout of Standard Ebooks’ EPUBs, without `toc.ncx`, which only EPUB 2 reading systems read, and without Standard Ebooks’ logo and titlepage image:
+
+```text
+mimetype                      application/epub+zip
+META-INF/container.xml        names epub/content.opf
+epub/content.opf              the package document
+epub/toc.xhtml                the navigation document
+epub/css/core.css             templates/core.css
+epub/css/epub.css             templates/epub/epub.css
+epub/css/local.css            the book’s local.css, when it has one
+epub/fonts/                   Abbots Morton Spaceport Sans Senior Regular and Bold, Mono Regular, and their license
+epub/images/cover.svg         the book’s images/cover.svg
+epub/text/<name>.xhtml        each file of the book’s text
+```
+
+The reading order, which is the package document’s spine, is the titlepage, the imprint, the stories in manifest order, the colophon and the Uncopyright. The package document, the spine and the navigation document are made from the book’s manifest and text each time; none is written by hand.
+
+### The text of the EPUB
+
+Each file of the text is the committed file in `text/`, with these changes:
+
+- The sentences of the web edition are removed, and those of the EPUB kept ([sentences for one edition](#sentences-for-one-edition)).
+- Each gloss span is replaced by the Quikscript it holds, so the EPUB has no glosses and no word’s ordinary spelling.
+- The stylesheet links in `<head>` are replaced by links to `core.css`, `epub.css` and `local.css`, in that order, which is the order of the web edition’s stylesheets.
+
+Everything else is copied as written, `epub:type`, `xml:lang` and `translate="no"` included. The files of the text are in one directory in the EPUB, as in `text/`, so a link from one to another stays as written. A link to anything but a place in the file, an `https:` URL or another file of the book fails the command.
+
+The cover, the titlepage, the headings and the text are as the committed files have them: in Quikscript, but for the text kept in Latin letters and the cover’s lettering ([the cover](#the-cover)). The metadata and the labels of the navigation document are in Latin letters.
+
+### The stylesheets and the fonts
+
+Quikscript’s letters are in the Private Use Area, which no reading system has a font for, so the EPUB embeds the fonts the web edition uses, the vendored files whose SHA-256s `src/qslex/desk.py` records, with the SIL Open Font License beside them, as the license asks.
+
+`core.css` and the book’s `local.css` are the web edition’s files. `epub.css` is the EPUB’s counterpart of `web.css`: the `@font-face` rules, the font sizes, the rules for the front and back matter from `web.css`, and rules for the titlepage, which the web edition does not show. It leaves out the web pages’ reading column, dark mode, Latin text around the book, contents pages, index and popover, because a reading system sets its own margins and colors. The command writes each selector on `data-epub-type` in the three files as a selector on `epub:type`, which the EPUB’s XHTML has, and adds the `@namespace` rule those selectors need. Comments are copied as written.
+
+The font sizes follow the font’s rules, as on the web pages: every size is a multiple of 11px, Bold is used only at 22px and larger, font smoothing is off, there are no small capitals, and italic is the slanted Regular that a reading system draws. A reading system can scale the text to a size the reader chooses, which blurs the glyphs at sizes that are not a multiple of 11px; the EPUB does not prevent it.
+
+### The package document
+
+`templates/epub/content.opf` is filled in with the book’s metadata, and its manifest and spine are written from the files of the package:
+
+| Metadata                        | Value                                                                                                      |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `dc:identifier`                 | the book’s URL in the web edition, `https://library.quikscript.net/books/<author>/<title>/`                 |
+| `dc:title`, `dc:creator`        | the manifest’s `title` and `author`, in Latin letters                                                       |
+| `dc:language`                   | `en-Qaas`, the [tag for Quikscript text](conformance.md#the-language-tag)                                  |
+| `dc:date`                       | the manifest’s `released`                                                                                  |
+| `dcterms:modified`              | the manifest’s `revised`                                                                                   |
+| `dc:publisher`                  | Quikscript Library                                                                                         |
+| `dc:source`                     | the manifest’s `edition-url`                                                                               |
+| `dc:description`                | “*title* by *author*, written in Quikscript.”                                                              |
+| `dc:rights`                     | the imprint’s public-domain paragraph without its last sentence: the text is dedicated under CC0, as the Uncopyright says |
+| accessibility                   | described below                                                                                            |
+
+The package’s `xml:lang` is the language of the text kept in Latin letters, which is the `xml:lang` of the titlepage’s `<title>`. The book’s producers and the people who made the Quikscript edition are not listed as contributors.
+
+The accessibility metadata says what is true of a text in the Private Use Area. Its access modes are textual and visual, and the mode sufficient to read it is visual, because screen readers and braille displays have no reading for Quikscript’s code points: only the embedded font makes the text readable, and only to a reader who sees it. The features listed are the reading order, the structural navigation of the headings and the table of contents, and the hazards are none. The summary says that the text cannot be read aloud and gives the URL of the Standard Ebooks edition, which has the same text in ordinary spelling and is the edition a reader who uses a screen reader needs. The package makes no claim of conformance to EPUB Accessibility.
+
+### The navigation document
+
+`templates/epub/toc.xhtml` is filled in with two lists, in Latin letters:
+
+- The table of contents has an entry for each file of the text in reading order, labeled with the file’s `<title>`, as the web edition’s titles are ([titles](#titles)). Under each story is an entry for each of its `<section>` elements that has an `id` and a heading or `<hgroup>` of its own, nested as the sections are. The label is the heading’s Latin text, read from its gloss spans, with the parts of an `<hgroup>` joined by a colon, as in Standard Ebooks’ tables of contents: “I: The Horror in Clay”.
+- The landmarks have the first story as the start of the body matter, labeled with the book’s title.
+
+### The same bytes from the same commit
+
+Two builds from the same commit write the same bytes on any machine. The zip file has `mimetype` first, then the other files in the order of the UTF-8 bytes of their paths. Every entry is stored uncompressed: deflate’s output differs between zlib implementations, and some Python builds link zlib-ng. Every entry has the manifest’s `revised` in UTC as its timestamp, is marked as made on Unix with the permissions `rw-r--r--`, and has no extra field, and the archive has no comment. Nothing in the EPUB comes from the modification times of files, the working directory, the locale, the time zone or the umask. `tests/test_books_epub.py` runs the command under two time zones, locales, umasks, hash seeds and working directories, and compares the bytes.
+
+### The revision record
+
+A book’s EPUB must not change without its `revised` changing. Each book’s directory has a generated file, `revision.toml`, which the build writes and which is committed:
+
+```toml
+# Written by `make books`; do not edit it by hand. …
+revised = 2026-12-14T20:00:00Z
+contents-sha256 = "…"
+```
+
+`contents-sha256` is the SHA-256 of the EPUB’s entries, each one’s path, length and bytes, made with `revised` replaced by 1980-01-01T00:00:00Z, so the digest changes when anything in the EPUB changes but the revision: the text, the cover, a stylesheet or template, a font, the manifest’s other fields, or the code that makes the EPUB. The digest is computed from the entries rather than the zip file’s bytes, so a change in how `zipfile` writes the same entries does not change it.
+
+The build makes the EPUB of each book that passes every check, from the text as it writes it, and compares it with the record in the book’s directory:
+
+- When there is no record, it writes one.
+- When `revised` in `book.toml` is earlier than the recorded one, the book fails.
+- When the digest differs from the recorded one and `revised` is the recorded one, the book fails with a message that names `revision.toml` and the field to change:
+
+  ```text
+  FAILED: h-p-lovecraft_short-fiction
+    the EPUB has changed since the revision recorded in books/h-p-lovecraft_short-fiction/revision.toml, 2026-12-14T20:00:00Z; set revised in books/h-p-lovecraft_short-fiction/book.toml to the date and time of this revision, which is later
+  ```
+
+- Otherwise, which is when nothing changed or `revised` is later, it writes the record with the book’s `revised` and the digest.
+
+A book that fails this has nothing written, as for a failed check. `--draft` writes its text and cover anyway and leaves the record as it was, so a contributor can read the text before choosing a revision. `--check` fails when the record does not hold the book’s `revised` and the digest of the EPUB made from the fresh build. The `site` and `epub` commands make the same digest from the committed files, and fail when the record does not match, so the Pages workflow does not publish an EPUB that changed without a new revision.
+
+Deleting `revision.toml` makes the next build write a new one without comparing anything, so a pull request that deletes it should be read as one that skips the check.
+
+### Validating the EPUBs
+
+`make validate-epub` runs [epubveri](https://github.com/veripublica/epubveri) on every EPUB in `tmp/site`, which `make pages` writes, and fails when one has an error or a warning. epubveri checks an EPUB against the EPUB specification, as W3C’s epubcheck does, without Java. Its exit status is 0 when no EPUB has an error, whatever its warnings, 1 when one has an error, and 2 when it cannot run; it has no option that fails on warnings. The target therefore runs it twice: once for the report a person reads, and once with `--format json`, whose output `python -m qslex.books.validation` reads. That command fails when the report counts a warning for any EPUB, and also when the report does not have the shape it expects, so a later release that changes the format cannot pass every EPUB. `tools/epubveri.sh` downloads the prebuilt binary of the pinned release for the machine it runs on, Linux or macOS, on x86-64 or ARM, into `tmp/tools/`, checks the archive’s SHA-256 before unpacking it, and runs it with its arguments. The release and the SHA-256s are in that script only. epubveri is licensed under the AGPL: the repository downloads it and runs it, and copies nothing from it.
+
+The CI workflow runs `make pages validate-epub` after `make check`, and the Pages workflow runs `make validate-epub` before it publishes. `make check` does not run it, because it downloads the binary. The tests in `tests/test_books_epub.py` cover what epubveri cannot know: the bytes, the text without glosses, the metadata, the sentences of each edition and the revision record.
+
+epubveri reports these findings of the lowest severity, usage, when it is run with `-u`; none is an error or a warning:
+
+- The cover’s `xlink:href` is deprecated in SVG 2. The cover is Standard Ebooks’ file, copied byte for byte.
+- `epub.css` declares fonts with `@font-face`.
+- No content document refers to `fonts/LICENSE-OFL-1.1.txt` or to the cover, which is the package’s `cover-image`.
+
+### Limitations
+
+- The cover is an SVG. Some reading systems do not show an SVG cover in their library view. A cover lettered in Quikscript will replace Standard Ebooks’ cover; until then it is used as it is, and it is not converted to a raster image.
+- The text is Quikscript in the Private Use Area. A reading system that replaces the book’s font with the reader’s shows boxes, and screen readers and braille displays cannot read it.
+- A reading system can scale the text, and a scale that is not a multiple of 11px blurs the glyphs. A reading system with a smallest font size larger than 11px enlarges the imprint’s paragraph in Latin letters.
+- The navigation document lists the sections of a story that have their own headings. A story whose chapters have no `id` has no entries under it.

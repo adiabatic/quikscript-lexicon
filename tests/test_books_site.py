@@ -15,8 +15,17 @@ from urllib.parse import unquote, urljoin, urlsplit
 
 import pytest
 
-from qslex.books import site
-from qslex.books.manifest import MANIFEST, MATTER, discover, load_book
+from qslex.books import epub, site
+from qslex.books.manifest import (
+    LOCAL_STYLESHEET,
+    MANIFEST,
+    MATTER,
+    TEXT,
+    discover,
+    load_book,
+    slug,
+)
+from qslex.books.markup import plain
 from qslex.books.matter import COVER_NAME, IMAGES
 from qslex.letters import parse, render_qs
 from qslex.readlex import repo_root
@@ -103,12 +112,20 @@ def titlepage(heading: str, author: str) -> str:
 
 KEPT = '<p translate="no" xml:lang="en-US">Kept in Latin letters.</p>'
 
+# A paragraph with a sentence for each edition, as the repository's imprint has.
+EDITIONS = (
+    '<p translate="no" xml:lang="en-US">Read it.<span data-edition="web"> Tap a '
+    'word.</span><span data-edition="epub"> See <a href="https://example.com/">the '
+    "web</a>.</span> Done.</p>"
+)
+
 IMPRINT = (
     HEAD.format(title="Imprint")
     + f"""\t<body epub:type="frontmatter">
 \t\t<section id="imprint" epub:type="imprint">
 \t\t\t<h2 epub:type="title">{gloss("Imprint", "·It·May·Pea·Roe·It·No·Tea")}</h2>
 \t\t\t{KEPT}
+\t\t\t{EDITIONS}
 \t\t\t<p>{THE} <a href="uncopyright.xhtml">{CAT}</a> {SAT}.</p>
 \t\t</section>
 \t</body>
@@ -177,7 +194,9 @@ def manifest(title: str, author: str, files: list[str], extract: bool) -> str:
         f'author = "{author}"\n'
         f'upstream = "a-author_stories"\n'
         f'edition-url = "{EDITION}"\n'
-        f'description = "a book"\n' + sources
+        f'description = "a book"\n'
+        f"released = 2026-01-02\n"
+        f"revised = 2026-01-02T03:04:05Z\n" + sources
     )
 
 
@@ -186,7 +205,7 @@ def add_book(
 ) -> None:
     """Write the book `name` with the stories `texts`, the front and back matter, whose titlepage has the title heading `heading`, and a cover."""
     directory = books / name
-    (directory / site.TEXT).mkdir(parents=True)
+    (directory / TEXT).mkdir(parents=True)
     (directory / MANIFEST).write_text(toml, encoding="utf-8")
     matter = {
         "titlepage.xhtml": titlepage(heading, AUTHOR),
@@ -195,9 +214,23 @@ def add_book(
         "uncopyright.xhtml": UNCOPYRIGHT,
     }
     for file, text in {**texts, **matter}.items():
-        (directory / site.TEXT / file).write_text(text, encoding="utf-8")
+        (directory / TEXT / file).write_text(text, encoding="utf-8")
     (directory / IMAGES).mkdir()
     (directory / IMAGES / COVER_NAME).write_bytes(COVER)
+
+
+def record(books: Path) -> None:
+    """Write the revision record of each book in `books` that has an EPUB, as `make books` would. A book whose EPUB cannot be made, which a test of an error builds, gets none."""
+    for name in discover(books):
+        book = load_book(books / name)
+        try:
+            texts, cover = epub.committed(book)
+            digest = epub.contents(book, texts, cover, books, REPO)
+        except epub.EpubError:
+            continue
+        (books / name / epub.RECORD).write_text(
+            epub.Record(book.revised, digest).text(), encoding="utf-8"
+        )
 
 
 def layout(tmp_path: Path, cat: str = CAT_TEXT) -> Path:
@@ -211,7 +244,7 @@ def layout(tmp_path: Path, cat: str = CAT_TEXT) -> Path:
         {"the-cat.xhtml": cat},
         f"{THE} {CAT}",
     )
-    (books / "a-author_the-cat" / site.LOCAL_STYLESHEET).write_text(
+    (books / "a-author_the-cat" / LOCAL_STYLESHEET).write_text(
         "p{\n\ttext-indent: 0;\n}\n", encoding="utf-8"
     )
     add_book(
@@ -226,6 +259,7 @@ def layout(tmp_path: Path, cat: str = CAT_TEXT) -> Path:
         },
         STORIES,
     )
+    record(books)
     return books
 
 
@@ -234,7 +268,8 @@ DOG_PAGE = "books/b-author/stories/the-dog/index.html"
 
 
 def built(books: Path, out: Path) -> dict[str, bytes]:
-    """Run the site command on `books` and return every file it wrote, by its path under `out`."""
+    """Run the site command on `books` and return every file it wrote, by its path under `out`. The books' revision records are written again first, as `make books` would after a test changes a book."""
+    record(books)
     assert site.main(["--out", str(out), "--books-dir", str(books)]) == 0
     return {
         path.relative_to(out).as_posix(): path.read_bytes()
@@ -299,6 +334,7 @@ def test_each_book_has_a_contents_page_and_a_page_for_each_text_file(
     files = built(layout(tmp_path), tmp_path / "out")
     # The front and back matter are on the contents page, so they have no pages of their own.
     assert sorted(files) == [
+        "books/a-author/the-cat/a-author_the-cat.epub",
         "books/a-author/the-cat/cover.svg",
         "books/a-author/the-cat/index.html",
         "books/a-author/the-cat/local.css",
@@ -310,6 +346,7 @@ def test_each_book_has_a_contents_page_and_a_page_for_each_text_file(
         "books/assets/fonts/LICENSE-OFL-1.1.txt",
         "books/assets/gloss.js",
         "books/assets/web.css",
+        "books/b-author/stories/b-author_stories.epub",
         "books/b-author/stories/cover.svg",
         "books/b-author/stories/index.html",
         "books/b-author/stories/the-bird/index.html",
@@ -390,7 +427,7 @@ def test_the_gloss_spans_are_copied_exactly(tmp_path: Path) -> None:
     matter = [
         "".join(
             SPAN.findall(
-                (books / "b-author_stories" / site.TEXT / f"{name}.xhtml").read_text(
+                (books / "b-author_stories" / TEXT / f"{name}.xhtml").read_text(
                     encoding="utf-8"
                 )
             )
@@ -457,6 +494,8 @@ def test_the_contents_page_of_an_extracted_story(tmp_path: Path) -> None:
         f"\t\t\t\t<h1>{THE} {CAT}</h1>\n"
         f'\t\t\t\t<p class="author">{AUTHOR}</p>\n'
         '\t\t\t\t<p class="latin" lang="en-US"><cite>The Cat</cite> by A. Author</p>\n'
+        '\t\t\t\t<p class="latin" lang="en-US"><a href="a-author_the-cat.epub" '
+        'type="application/epub+zip">EPUB edition</a></p>\n'
         "\t\t\t</header>\n"
         '\t\t\t<section id="imprint" data-epub-type="imprint">'
     ) in html
@@ -522,6 +561,17 @@ def test_the_contents_page_holds_the_cover_title_matter_and_stories_in_order(
     assert f'<a href="#uncopyright">{CAT}</a>' in main
 
 
+def test_the_web_edition_has_its_own_sentences_and_not_the_epubs(
+    tmp_path: Path,
+) -> None:
+    html = page(
+        built(layout(tmp_path), tmp_path / "out"), "books/b-author/stories/index.html"
+    )
+    assert '<p translate="no" lang="en-US">Read it. Tap a word. Done.</p>' in html
+    assert "data-edition" not in html
+    assert 'example.com/">the web' not in html
+
+
 def test_a_titlepage_without_a_heading_gives_a_latin_title(tmp_path: Path) -> None:
     books = layout(tmp_path)
     toml = books / "b-author_stories" / MANIFEST
@@ -529,7 +579,7 @@ def test_a_titlepage_without_a_heading_gives_a_latin_title(tmp_path: Path) -> No
         toml.read_text(encoding="utf-8").replace('"Stories"', '"Tales"'),
         encoding="utf-8",
     )
-    path = books / "b-author_stories" / site.TEXT / "titlepage.xhtml"
+    path = books / "b-author_stories" / TEXT / "titlepage.xhtml"
     path.write_text(
         re.sub(r"\t\t\t<h1.*</h1>\n", "", path.read_text(encoding="utf-8")),
         encoding="utf-8",
@@ -568,17 +618,17 @@ def test_the_title_heading_falls_back_to_the_first_heading() -> None:
 
 
 def test_plain_reads_the_latin_of_a_heading() -> None:
-    assert site.plain(f"{THE} {CAT}") == "The Cat"
+    assert plain(f"{THE} {CAT}") == "The Cat"
     named = f"{gloss('Moreau', '·')} <abbr>{gloss('St.', '·See')}</abbr>"
-    assert site.plain(named) == "Moreau St."
-    assert site.plain(gloss("A&amp;B", "·Utter")) == "A&B"
+    assert plain(named) == "Moreau St."
+    assert plain(gloss("A&amp;B", "·Utter")) == "A&B"
 
 
 def test_slugs_follow_standard_ebooks_urls() -> None:
-    assert site.slug("H. G. Wells") == "h-g-wells"
-    assert site.slug("The Time Machine") == "the-time-machine"
-    assert site.slug("Émile Zola") == "emile-zola"
-    assert site.slug("A Hunter’s Sketches") == "a-hunters-sketches"
+    assert slug("H. G. Wells") == "h-g-wells"
+    assert slug("The Time Machine") == "the-time-machine"
+    assert slug("Émile Zola") == "emile-zola"
+    assert slug("A Hunter’s Sketches") == "a-hunters-sketches"
 
 
 # --- the stylesheets ----------------------------------------------------------
@@ -586,10 +636,9 @@ def test_slugs_follow_standard_ebooks_urls() -> None:
 
 def stylesheets() -> list[Path]:
     """The shared stylesheets and every book's local.css in the repository."""
-    templates = sorted((REPO / "books" / site.TEMPLATES).glob("*.css"))
+    templates = sorted((REPO / "books" / site.TEMPLATES).rglob("*.css"))
     local = [
-        REPO / "books" / name / site.LOCAL_STYLESHEET
-        for name in discover(REPO / "books")
+        REPO / "books" / name / LOCAL_STYLESHEET for name in discover(REPO / "books")
     ]
     return templates + [path for path in local if path.is_file()]
 
@@ -643,8 +692,8 @@ def test_links_resolve_at_both_base_paths(tmp_path: Path) -> None:
                     local += "index.html"
                 assert (out / local).is_file(), (where, ref, base)
                 checked += 1
-    # The index has 4; each contents page has 8 (with The Cat's local.css, or with a second story); The Cat's story page has 6, and so does each of the two story pages of Stories; web.css has the three fonts.
-    assert checked == 2 * (4 + 8 + 8 + 6 + 6 * 2 + 3)
+    # The index has 4; each contents page has 9 (with its EPUB, and with The Cat's local.css or with a second story); The Cat's story page has 6, and so does each of the two story pages of Stories; web.css has the three fonts.
+    assert checked == 2 * (4 + 9 + 9 + 6 + 6 * 2 + 3)
 
 
 def test_asset_urls_carry_a_hash_of_their_content(tmp_path: Path) -> None:
@@ -686,7 +735,7 @@ def test_two_runs_give_the_same_bytes_whatever_the_hash_seed(tmp_path: Path) -> 
             }
         )
     assert runs[0] == runs[1]
-    assert len(runs[0]) == 16
+    assert len(runs[0]) == 18
 
 
 # --- what the site command needs ------------------------------------------------
@@ -758,14 +807,14 @@ def test_the_repositorys_books_are_built_without_books_upstream(
     assert finished.returncode == 0, finished.stdout + finished.stderr
     for name in names:
         book = load_book(REPO / "books" / name)
-        directory = out / "books" / site.slug(book.author) / site.slug(book.title)
+        directory = out / "books" / slug(book.author) / slug(book.title)
         contents = (directory / "index.html").read_text(encoding="utf-8")
         tags(contents)
         assert (directory / COVER_NAME).read_bytes() == (
             REPO / "books" / name / IMAGES / COVER_NAME
         ).read_bytes()
         for matter in MATTER:
-            text = (REPO / "books" / name / site.TEXT / f"{matter}.xhtml").read_text(
+            text = (REPO / "books" / name / TEXT / f"{matter}.xhtml").read_text(
                 encoding="utf-8"
             )
             spans = SPAN.findall(text)
@@ -774,7 +823,7 @@ def test_the_repositorys_books_are_built_without_books_upstream(
                 assert "".join(spans) in "".join(SPAN.findall(contents))
             assert not (directory / matter).exists()
         for source in book.sources:
-            text = (REPO / "books" / name / site.TEXT / source.output).read_text(
+            text = (REPO / "books" / name / TEXT / source.output).read_text(
                 encoding="utf-8"
             )
             stem = PurePosixPath(source.output).stem
@@ -801,7 +850,7 @@ def test_a_missing_text_file_names_the_command_that_builds_it(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     books = layout(tmp_path)
-    missing = books / "b-author_stories" / site.TEXT / "the-dog.xhtml"
+    missing = books / "b-author_stories" / TEXT / "the-dog.xhtml"
     missing.unlink()
     assert site.main(["--out", str(tmp_path / "out"), "--books-dir", str(books)]) == 2
     out = capsys.readouterr().out
@@ -827,7 +876,7 @@ def test_a_link_to_another_file_of_the_text_fails(
 
 def test_a_link_to_another_file_of_the_book_goes_to_its_page(tmp_path: Path) -> None:
     books = layout(tmp_path)
-    dog = books / "b-author_stories" / site.TEXT / "the-dog.xhtml"
+    dog = books / "b-author_stories" / TEXT / "the-dog.xhtml"
     dog.write_text(
         dog.read_text(encoding="utf-8").replace(
             f"<p>{THE} {DOG} {SAT}.</p>",
@@ -848,7 +897,7 @@ def test_a_missing_cover_or_matter_file_names_the_command_that_builds_it(
     books = layout(tmp_path)
     for missing in (
         books / "b-author_stories" / IMAGES / COVER_NAME,
-        books / "b-author_stories" / site.TEXT / "colophon.xhtml",
+        books / "b-author_stories" / TEXT / "colophon.xhtml",
     ):
         saved = missing.read_bytes()
         missing.unlink()

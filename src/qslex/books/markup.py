@@ -25,6 +25,15 @@ ATTRIBUTE = re.compile(r"""([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 HEADING = re.compile(r"h([1-6])")
 REFERENCE = re.compile(r"&(?:#[0-9]+|#[xX][0-9A-Fa-f]+|[A-Za-z][A-Za-z0-9]*);")
 
+# A gloss span, as qslex.books.build.render writes it: the word in Latin letters, then the word as written in the text.
+GLOSS = re.compile(r'<span title="([^"]*)">([^<]*)</span>')
+
+# The attribute that marks an element of the front or back matter as true of one edition only, and the editions it can name (docs/books.md#sentences-for-one-edition).
+EDITION = "data-edition"
+WEB = "web"
+EPUB = "epub"
+EDITIONS = (WEB, EPUB)
+
 KeepLatin = Callable[[str, Mapping[str, str]], bool | None]
 
 
@@ -272,6 +281,44 @@ def transform(source: str, extract: str | None) -> Document:
         )
     )
     return Document(text, lines)
+
+
+def plain(markup_text: str) -> str:
+    """The Latin text of a piece of a book's text: each gloss span replaced by its title, other tags removed, character references decoded and whitespace collapsed. A heading's namer dots are inside its gloss spans, so they go with them."""
+    text = GLOSS.sub(lambda m: m.group(1), markup_text)
+    text = re.sub(r"<[^>]*>", " ", text)
+    return " ".join(html.unescape(text).replace("⁠", "").split())
+
+
+def for_edition(text: str, edition: str) -> str:
+    """`text` as the edition `edition` has it. An element whose `data-edition` names another edition is removed with its content, and an element whose `data-edition` names `edition` is replaced by its content.
+
+    The front and back matter mark a sentence that is true of only one edition this way, so each edition is made from the same file (docs/books.md#sentences-for-one-edition). Raises TransformError for a `data-edition` that names no edition, and for one on a self-closing tag, which has no content to keep.
+    """
+    edits: list[tuple[int, int, str]] = []
+    removed_to = 0
+    for tag in markup(text):
+        if tag.start < removed_to or not tag.name or tag.closing:
+            continue
+        named = tag.attributes.get(EDITION)
+        if named is None:
+            continue
+        if named not in EDITIONS:
+            raise TransformError(
+                f"<{tag.name}> at offset {tag.start} has {EDITION}=“{named}”; the "
+                f"editions are {', '.join(EDITIONS)}"
+            )
+        if tag.empty:
+            raise TransformError(
+                f"<{tag.name}/> at offset {tag.start} has {EDITION} but no content"
+            )
+        close = end_tag(text, tag)
+        if named == edition:
+            edits += [(tag.start, tag.end, ""), (close.start, close.end, "")]
+        else:
+            edits.append((tag.start, close.end, ""))
+            removed_to = close.end
+    return _edited(text, edits)
 
 
 def is_latin(character: str) -> bool:

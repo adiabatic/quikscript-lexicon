@@ -7,8 +7,9 @@ make artifacts     # rewrite lexicon/
 make site          # rewrite site/index.html and site/lookup.html
 make payload       # rewrite editor/server/payload.json
 make preview       # rewrite the VS Code client's generated stylesheets
-make books         # rewrite each book's text/ and images/ under books/
-make pages         # write tmp/site: site/ plus the books' web pages, as GitHub Pages serves them
+make books         # rewrite each book's text/, images/ and revision.toml under books/
+make pages         # write tmp/site: site/ plus the books' web pages and EPUBs, as GitHub Pages serves them
+make validate-epub # check the EPUBs in tmp/site with epubveri, which tools/epubveri.sh downloads on its first run
 make serve-locally # make pages, then serve tmp/site at http://localhost:8000/
 ```
 
@@ -22,7 +23,7 @@ git submodule update --init
 
 [`docs/pipeline.md`](docs/pipeline.md#regenerating) explains how `make check` catches an out-of-date `lexicon/`, and what a corpus bump involves.
 
-Every push to `master` publishes to GitHub Pages ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). The workflow runs `make pages`, which copies the committed `site/` and builds the books' web pages from the committed text into `tmp/site`, and publishes that directory. It does not rebuild `site/`, so it publishes whatever `make site` last wrote. The books' web pages are not committed; the workflow builds them with a Python that has no packages installed and without the submodules ([`docs/books.md`](docs/books.md#the-web-edition)).
+Every push to `master` publishes to GitHub Pages ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). The workflow runs `make pages`, which copies the committed `site/` and builds the books' web pages and EPUBs from the committed text into `tmp/site`, runs `make validate-epub` on the EPUBs, and publishes that directory. It does not rebuild `site/`, so it publishes whatever `make site` last wrote. The books' web pages and EPUBs are not committed; the workflow builds them with a Python that has no packages installed and without the submodules ([`docs/books.md`](docs/books.md#the-web-edition)). A book's EPUB cannot change without a later `revised` in its `book.toml`: `make books` fails until it is set ([`docs/books.md`](docs/books.md#the-revision-record)).
 
 ## Checks
 
@@ -31,6 +32,8 @@ make check         # lint, type checks, tests, the validator, and a rebuild comp
 ```
 
 `make check` also runs the editor code’s `tsc --noEmit` and `node --test` suites through `tests/test_server.py`. That file skips them when `node` or `npm` is not on PATH.
+
+`make check` needs no network access, so it does not validate the books' EPUBs. CI runs `make pages validate-epub` after it, which downloads the pinned epubveri release into `tmp/tools/` and fails when an EPUB has an error or a warning ([`docs/books.md`](docs/books.md#validating-the-epubs)).
 
 The validator first verifies the corpus’s SHA-256, so replacing the file fails the build until the recorded SHA-256 is updated to match. It then makes one pass over the corpus and checks two different sets of rows. The segment mapping is checked against every row upstream ships, and the spellings against the rows the lexicon spells. Each layer’s spec says what the validator checks for it:
 

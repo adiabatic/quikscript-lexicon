@@ -1,0 +1,152 @@
+@charset "utf-8";
+/*
+The EPUB layer of the books, loaded after core.css and before a book's local.css, as web.css is on the web pages: the fonts and their sizes, the titlepage, and the front and back matter. qslex.books.epub fills in the font URLs, and writes each selector on data-epub-type as a selector on epub:type, as it does in core.css and local.css.
+
+Abbots Morton Spaceport is a pixel font. Every font size on Quikscript text is a multiple of 11px and font smoothing is off, or its pixels blur; Bold is used only at 22px or larger (data/abbots-morton-spaceport/README.md). A reading system can scale the text to another size, which blurs the glyphs.
+
+The rules are web.css's, without the web pages' reading column, dark mode, Latin text around the book, contents pages, index and popover: a reading system sets its own margins and colors, and the EPUB has none of those pages. Two rules differ from web.css. The imprint's paragraph in Latin letters is selected by its translate attribute, because the EPUB's XHTML writes its language as xml:lang, which a [lang] selector does not match. The titlepage, which the web edition does not show, is centered, with the author's name at 33px; Standard Ebooks' se.css hides the titlepage's title and author because its titlepage shows them in an image, and here they are the titlepage's text.
+*/
+
+@font-face{
+	font-family: "Abbots Morton Spaceport Sans Senior";
+	src: url("__QS_FONT_SANS_SENIOR_REGULAR__") format("woff2");
+	font-weight: 400;
+}
+
+@font-face{
+	font-family: "Abbots Morton Spaceport Sans Senior";
+	src: url("__QS_FONT_SANS_SENIOR_BOLD__") format("woff2");
+	font-weight: 700;
+}
+
+@font-face{
+	font-family: "Abbots Morton Spaceport Mono";
+	src: url("__QS_FONT_MONO_REGULAR__") format("woff2");
+	font-weight: 400;
+}
+
+body{
+	/* Upstream recommends Mono as the fallback for the characters Sans lacks. */
+	font-family: "Abbots Morton Spaceport Sans Senior", "Abbots Morton Spaceport Mono", monospace;
+	font-size: 22px;
+	line-height: 33px;
+	-webkit-font-smoothing: none;
+	-moz-osx-font-smoothing: unset;
+	font-smooth: never;
+	/* The font has no small capitals or italic. Small capitals that a font lacks are drawn by scaling the glyphs, which blurs them, so that is turned off; the slanted Regular stands in for italic. */
+	font-synthesis-small-caps: none;
+	overflow-wrap: break-word;
+}
+
+/* Reading systems would hyphenate Quikscript with English rules. */
+:lang(en-Qaas){
+	hyphens: manual;
+}
+
+/* The default heading sizes are in em, and only 2em and 1.5em are multiples of 11px at 22px. */
+h1{
+	font-size: 44px;
+	line-height: 55px;
+}
+
+h2{
+	font-size: 33px;
+	line-height: 44px;
+}
+
+h3,
+h4,
+h5,
+h6{
+	font-size: 22px;
+	line-height: 33px;
+}
+
+small,
+sub,
+sup{
+	font-size: 11px;
+}
+
+[data-epub-type~="titlepage"]{
+	text-align: center;
+}
+
+[data-epub-type~="titlepage"] p{
+	font-size: 33px;
+	line-height: 44px;
+	text-indent: 0;
+}
+
+/* The front and back matter, as web.css has them. */
+[data-epub-type~="imprint"] > h2,
+[data-epub-type~="colophon"] > h2{
+	left: -999em;
+	position: absolute;
+}
+
+[data-epub-type~="imprint"],
+[data-epub-type~="colophon"]{
+	text-align: center;
+}
+
+[data-epub-type~="imprint"] p,
+[data-epub-type~="colophon"] p{
+	margin: 22px auto 0;
+	text-indent: 0;
+}
+
+[data-epub-type~="imprint"] p{
+	text-align: justify;
+}
+
+[data-epub-type~="imprint"] > p[translate="no"]{
+	font-size: 11px;
+	line-height: 22px;
+	text-align: center;
+}
+
+@media (min-width: 481px){
+	[data-epub-type~="imprint"] p{
+		width: 75%;
+	}
+}
+
+[data-epub-type~="colophon"] p + p::before{
+	border-top: 1px solid;
+	content: "";
+	display: block;
+	margin: auto auto 22px;
+	width: 25%;
+}
+
+[data-epub-type~="imprint"] a,
+[data-epub-type~="colophon"] a{
+	hyphens: none;
+}
+
+/* Standard Ebooks sets both the colophon's links and its names in <b> in small capitals, so they look alike; here both are Regular. */
+[data-epub-type~="colophon"] b{
+	font-weight: normal;
+}
+
+[data-epub-type~="copyright-page"] p{
+	margin: 22px auto;
+	text-indent: 0;
+}
+
+[data-epub-type~="copyright-page"] blockquote p{
+	font-style: italic;
+	text-align: initial;
+	text-indent: 0;
+}
+
+[data-epub-type~="copyright-page"] blockquote p > span{
+	display: block;
+	padding-left: 1em;
+	text-indent: -1em;
+}
+
+[data-epub-type~="copyright-page"] blockquote br{
+	display: none;
+}

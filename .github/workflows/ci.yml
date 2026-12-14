@@ -22,3 +22,5 @@ jobs:
           enable-cache: true
       - run: uv sync --locked
       - run: make check
+      # The books' EPUBs are built as the Pages workflow builds them and checked with epubveri, which tools/epubveri.sh downloads. An EPUB with an error or a warning fails the job.
+      - run: make pages validate-epub

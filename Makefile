@@ -1,4 +1,4 @@
-.PHONY: all artifacts site payload preview books pages serve-locally bundle vsix install-vsix check lint test validate freshness
+.PHONY: all artifacts site payload preview books pages validate-epub serve-locally bundle vsix install-vsix check lint test validate freshness
 
 VSIX = dist/quikscript-vscode-$(shell node -p "require('./editor/vscode/package.json').version").vsix
 
@@ -20,7 +20,7 @@ preview:
 books:
 	uv run python -m qslex.books
 
-# The directory GitHub Pages serves: the committed site/ plus the books' web pages, which are built here and never committed. The Pages workflow runs this target with PAGES_PYTHON set to a Python with no packages installed, so the site command must need none.
+# The directory GitHub Pages serves: the committed site/ plus the books' web pages and EPUBs, which are built here and never committed. The Pages workflow runs this target with PAGES_PYTHON set to a Python with no packages installed, so the site command must need none.
 PAGES ?= tmp/site
 PAGES_PYTHON ?= uv run python
 PORT ?= 8000
@@ -30,6 +30,15 @@ pages:
 	mkdir -p $(PAGES)
 	cp -R site/. $(PAGES)/
 	PYTHONPATH=src $(PAGES_PYTHON) -m qslex.books site --out $(PAGES)
+
+# Runs epubveri on every EPUB in $(PAGES), which `make pages` writes, and fails when one has an error or a warning. epubveri exits 0 for an EPUB with warnings, so it runs a second time for its JSON report, which qslex.books.validation reads. tools/epubveri.sh downloads the pinned release into tmp/tools/ on its first run. It is not part of `make check`, which needs no network access.
+validate-epub:
+	@epubs="$$(find $(PAGES) -name '*.epub' | sort)"; \
+	if [ -z "$$epubs" ]; then echo "no EPUBs in $(PAGES); run make pages first" >&2; exit 2; fi; \
+	inputs="$$(for epub in $$epubs; do printf -- '-i %s ' "$$epub"; done)"; \
+	echo "sh tools/epubveri.sh $$inputs"; \
+	sh tools/epubveri.sh $$inputs || exit $$?; \
+	sh tools/epubveri.sh --format json $$inputs | PYTHONPATH=src $(PAGES_PYTHON) -m qslex.books.validation
 
 # Serves the deploy directory at / on all interfaces, so a phone on the same network can load it. `::` also answers .local names that resolve to IPv6 addresses.
 serve-locally: pages

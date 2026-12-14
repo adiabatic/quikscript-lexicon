@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The package document of every book's EPUB, after Standard Ebooks' content.opf, which Standard Ebooks releases into the public domain under CC0 1.0 Universal. qslex.books.epub fills in the placeholders from the book's manifest and text, and writes the manifest and spine (docs/books.md#the-package-document). The metadata is in Latin letters. The rights statement is the imprint's public-domain paragraph without its last sentence. The accessibility metadata says that the text cannot be read aloud: Quikscript's letters are in the Private Use Area, which screen readers and braille displays have no reading for. -->
+<package xmlns="http://www.idpf.org/2007/opf" dir="ltr" unique-identifier="uid" version="3.0" xml:lang="__QS_LANGUAGE__">
+	<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+		<dc:identifier id="uid">__QS_WEB_URL__</dc:identifier>
+		<dc:title id="title">__QS_TITLE__</dc:title>
+		<dc:creator id="author">__QS_AUTHOR__</dc:creator>
+		<meta property="role" refines="#author" scheme="marc:relators">aut</meta>
+		<dc:language>en-Qaas</dc:language>
+		<dc:date>__QS_RELEASED__</dc:date>
+		<meta property="dcterms:modified">__QS_REVISED__</meta>
+		<dc:publisher>Quikscript Library</dc:publisher>
+		<dc:source>__QS_EDITION_URL__</dc:source>
+		<dc:description>__QS_TITLE__ by __QS_AUTHOR__, written in Quikscript.</dc:description>
+		<dc:rights>The source text and artwork in this edition are believed to be in the United States public domain; that is, they are believed to be free of copyright restrictions in the United States. They may still be copyrighted in other countries, so readers located outside of the United States must check their local laws before using this edition. The creators of, and contributors to, this edition dedicate their contributions to the worldwide public domain via the terms in the CC0 1.0 Universal Public Domain Dedication (https://creativecommons.org/publicdomain/zero/1.0/).</dc:rights>
+		<meta property="schema:accessMode">textual</meta>
+		<meta property="schema:accessMode">visual</meta>
+		<meta property="schema:accessModeSufficient">visual</meta>
+		<meta property="schema:accessibilityFeature">readingOrder</meta>
+		<meta property="schema:accessibilityFeature">structuralNavigation</meta>
+		<meta property="schema:accessibilityFeature">tableOfContents</meta>
+		<meta property="schema:accessibilityHazard">none</meta>
+		<meta property="schema:accessibilitySummary">This edition is written in Quikscript, a phonetic alphabet for English, whose letters are encoded in the Unicode Private Use Area. The embedded font draws them, but screen readers and braille displays cannot read them. The Standard Ebooks edition, at __QS_EDITION_URL__, has the same text in ordinary spelling.</meta>
+	</metadata>
+	<manifest>
+__QS_MANIFEST__
+	</manifest>
+	<spine>
+__QS_SPINE__
+	</spine>
+</package>

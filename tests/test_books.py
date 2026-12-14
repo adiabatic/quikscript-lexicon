@@ -3,9 +3,11 @@
 import ast
 import os
 import re
+import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
@@ -13,9 +15,9 @@ import pytest
 pytest.importorskip("spacy")
 
 import qslex.books  # noqa: E402
-from qslex.books import cli, site  # noqa: E402
+from qslex.books import cli, epub  # noqa: E402
 from qslex.books.build import SENIOR, build_book, keep_latin  # noqa: E402
-from qslex.books.manifest import ManifestError, load_book  # noqa: E402
+from qslex.books.manifest import TEXT, ManifestError, load_book  # noqa: E402
 from qslex.books.markup import latin_letters, transform  # noqa: E402
 from qslex.books.matter import (  # noqa: E402
     MatterError,
@@ -36,6 +38,13 @@ BOOK = "a-author_the-cat"
 SOURCE = "src/epub/text/stories.xhtml"
 OUTPUT = "stories.xhtml"
 EDITION = "https://standardebooks.org/ebooks/a-author/stories"
+
+# The dates every fake manifest has. A test that revises a book writes a later revised.
+DATES = "released = 2026-01-02\nrevised = 2026-01-02T03:04:05Z\n"
+
+# The rest of a valid manifest, for the tests of its errors.
+BASE = 'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n'
+SOURCE_TABLE = '[[source]]\nfile = "a.xhtml"\n'
 
 HEAD = """<?xml version="1.0" encoding="utf-8"?>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" epub:prefix="z3998: http://www.daisy.org/z3998/2012/vocab/structure/, se: https://standardebooks.org/vocab/1.0" xml:lang="en-US">
@@ -213,6 +222,12 @@ def write_upstream(books: Path, files: dict[str, str]) -> None:
     templates.mkdir(parents=True, exist_ok=True)
     for name, text in TEMPLATES.items():
         (templates / f"{name}.xhtml").write_text(text, encoding="utf-8")
+    # The build records the digest of each book's EPUB, which is made with the repository's stylesheet and EPUB templates.
+    repository = repo_root() / "books" / "templates"
+    shutil.copy(repository / "core.css", books / "templates" / "core.css")
+    shutil.copytree(
+        repository / "epub", books / "templates" / "epub", dirs_exist_ok=True
+    )
 
 
 def tier(directory: Path, **files: list[list[str]]) -> None:
@@ -240,6 +255,7 @@ def layout(
         f'upstream = "{UPSTREAM}"\n'
         f'edition-url = "{EDITION}"\n'
         f'description = "a story"\n'
+        f"{DATES}"
         f"convert-languages = {convert}\n"
         f"\n"
         f"[[source]]\n"
@@ -574,13 +590,15 @@ def test_check_reports_a_stale_file_and_writes_nothing(
     out = capsys.readouterr().out
     assert f"{text / OUTPUT} is missing" in out
     assert f"{books / BOOK / 'images' / 'cover.svg'} is missing" in out
-    # The story, the four files of the front and back matter, and the cover.
-    assert "FAILED: 6 file(s) out of date; run `make books`" in out
+    assert f"{books / BOOK / 'revision.toml'} is missing" in out
+    # The story, the four files of the front and back matter, the cover, and the record of the EPUB's revision.
+    assert "FAILED: 7 file(s) out of date; run `make books`" in out
     assert not text.exists()
+    assert not (books / BOOK / "revision.toml").exists()
 
     assert cli.main(["--books-dir", str(books)]) == 0
     assert cli.main(["--books-dir", str(books), "--check"]) == 0
-    assert "OK: 6 file(s) of 1 book(s) match a fresh build" in capsys.readouterr().out
+    assert "OK: 7 file(s) of 1 book(s) match a fresh build" in capsys.readouterr().out
 
     stale = output(books).replace("</p>", "</p> ", 1)
     (text / OUTPUT).write_text(stale, encoding="utf-8")
@@ -595,6 +613,169 @@ def test_check_reports_a_stale_file_and_writes_nothing(
 
     assert cli.main(["--books-dir", str(books)]) == 0
     assert not (text / "old.xhtml").exists()
+
+
+# --- the record of the EPUB's revision ------------------------------------------
+
+
+def set_revised(books: Path, revised: str) -> None:
+    manifest = books / BOOK / "book.toml"
+    manifest.write_text(
+        re.sub(
+            r"^revised = .*$",
+            f"revised = {revised}",
+            manifest.read_text(encoding="utf-8"),
+            flags=re.M,
+        ),
+        encoding="utf-8",
+    )
+
+
+def change_story(books: Path) -> None:
+    """Change a word of the upstream story, which changes the book's text and so its EPUB."""
+    source = books / "upstream" / UPSTREAM / SOURCE
+    source.write_text(
+        source.read_text(encoding="utf-8").replace("The cat sat.", "The cat ran."),
+        encoding="utf-8",
+    )
+
+
+def recorded(books: Path) -> epub.Record | None:
+    return epub.read_record(books / BOOK / "revision.toml")
+
+
+def test_the_record_holds_the_revision_and_the_epubs_digest(
+    shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    assert cli.main(["--books-dir", str(books)]) == 0
+    assert f"wrote {books / BOOK / 'revision.toml'}" in capsys.readouterr().out
+    book = load_book(books / BOOK)
+    texts, cover = epub.committed(book)
+    record = recorded(books)
+    assert record == epub.Record(
+        datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC),
+        epub.contents(book, texts, cover, books, repo_root()),
+    )
+    written = (books / BOOK / "revision.toml").read_bytes()
+    assert b"revised = 2026-01-02T03:04:05Z\n" in written
+
+    # Nothing changed, so the record is the same.
+    assert cli.main(["--books-dir", str(books)]) == 0
+    assert (books / BOOK / "revision.toml").read_bytes() == written
+
+
+def test_a_changed_epub_without_a_later_revision_fails_and_writes_nothing(
+    shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    assert cli.main(["--books-dir", str(books)]) == 0
+    capsys.readouterr()
+    record = (books / BOOK / "revision.toml").read_bytes()
+    text = output(books)
+
+    change_story(books)
+    assert cli.main(["--books-dir", str(books)]) == 1
+    out = capsys.readouterr().out
+    assert f"FAILED: {BOOK}" in out
+    assert (
+        f"the EPUB has changed since the revision recorded in "
+        f"{books / BOOK / 'revision.toml'}, 2026-01-02T03:04:05Z; set revised in "
+        f"{books / BOOK / 'book.toml'} to the date and time of this revision, which "
+        f"is later"
+    ) in out
+    assert output(books) == text
+    assert (books / BOOK / "revision.toml").read_bytes() == record
+
+    # A draft is written for the contributor to read, but the record is not.
+    assert cli.main(["--books-dir", str(books), "--draft"]) == 1
+    assert output(books) != text
+    assert (books / BOOK / "revision.toml").read_bytes() == record
+
+
+def test_a_change_to_the_epub_alone_needs_a_later_revision(
+    shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    assert cli.main(["--books-dir", str(books)]) == 0
+    stylesheet = books / "templates" / "epub" / "epub.css"
+    stylesheet.write_text(
+        stylesheet.read_text(encoding="utf-8") + "\np{\n\tmargin: 0;\n}\n",
+        encoding="utf-8",
+    )
+    capsys.readouterr()
+    # The text is the same, so only the record is out of date.
+    assert cli.main(["--books-dir", str(books), "--check"]) == 1
+    out = capsys.readouterr().out
+    assert f"{books / BOOK / 'revision.toml'} differs from a fresh build" in out
+    assert "FAILED: 1 file(s) out of date" in out
+    assert cli.main(["--books-dir", str(books)]) == 1
+    assert "the EPUB has changed since the revision" in capsys.readouterr().out
+
+
+def test_a_later_revision_rewrites_the_record(
+    shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    assert cli.main(["--books-dir", str(books)]) == 0
+    before = recorded(books)
+    change_story(books)
+    set_revised(books, "2026-01-02T03:04:06Z")
+    assert cli.main(["--books-dir", str(books)]) == 0
+    after = recorded(books)
+    assert before is not None and after is not None
+    assert after.revised == datetime(2026, 1, 2, 3, 4, 6, tzinfo=UTC)
+    assert after.contents != before.contents
+    assert "ran" in unglossed(output(books))
+    assert cli.main(["--books-dir", str(books), "--check"]) == 0
+
+    # A later revision with nothing else changed is recorded too.
+    set_revised(books, "2026-02-01T00:00:00Z")
+    assert cli.main(["--books-dir", str(books)]) == 0
+    latest = recorded(books)
+    assert latest == epub.Record(datetime(2026, 2, 1, tzinfo=UTC), after.contents)
+
+
+def test_a_revision_earlier_than_the_record_fails(
+    shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    set_revised(books, "2026-03-01T00:00:00Z")
+    assert cli.main(["--books-dir", str(books)]) == 0
+    capsys.readouterr()
+    set_revised(books, "2026-02-01T00:00:00Z")
+    assert cli.main(["--books-dir", str(books)]) == 1
+    assert (
+        f"revised in {books / BOOK / 'book.toml'}, 2026-02-01T00:00:00Z, is earlier "
+        f"than the revision recorded in {books / BOOK / 'revision.toml'}, "
+        f"2026-03-01T00:00:00Z"
+    ) in capsys.readouterr().out
+
+
+def test_check_fails_when_the_record_does_not_match(
+    shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    assert cli.main(["--books-dir", str(books)]) == 0
+    # A new revision in book.toml that `make books` has not recorded yet.
+    set_revised(books, "2026-01-03T00:00:00Z")
+    capsys.readouterr()
+    assert cli.main(["--books-dir", str(books), "--check"]) == 1
+    out = capsys.readouterr().out
+    assert f"{books / BOOK / 'revision.toml'} differs from a fresh build" in out
+    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main(["--books-dir", str(books), "--check"]) == 0
+
+    (books / BOOK / "revision.toml").write_text("revised = 1\n", encoding="utf-8")
+    capsys.readouterr()
+    assert cli.main(["--books-dir", str(books), "--check"]) == 1
+    assert f"{books / BOOK / 'revision.toml'} differs from a fresh build" in (
+        capsys.readouterr().out
+    )
+    assert cli.main(["--books-dir", str(books)]) == 2
+    assert "not a revision record as `make books` writes it" in (
+        capsys.readouterr().out
+    )
 
 
 def test_two_builds_give_the_same_bytes(t: Transliterator, tmp_path: Path) -> None:
@@ -670,54 +851,92 @@ def test_a_missing_element_is_reported_with_the_file(
     ("manifest", "message"),
     [
         (
-            'author = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "a.xhtml"\n',
+            DATES
+            + 'author = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "a.xhtml"\n',
             "title is missing",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\nlanguage = "en"\n[[source]]\nfile = "a.xhtml"\n',
+            DATES
+            + 'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\nlanguage = "en"\n[[source]]\nfile = "a.xhtml"\n',
             "unknown key 'language'",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "a/b"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "a.xhtml"\n',
+            DATES
+            + 'title = "T"\nauthor = "A"\nupstream = "a/b"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "a.xhtml"\n',
             "upstream 'a/b' must be the name of a directory",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "../a.xhtml"\n',
+            DATES
+            + 'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "../a.xhtml"\n',
             "source 1: file '../a.xhtml' must be a path inside",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "a.html"\n',
+            DATES
+            + 'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "a.html"\n',
             "must be an .xhtml file",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\nconvert-languages = ["en-GB"]\n[[source]]\nfile = "a.xhtml"\n',
+            DATES
+            + 'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\nconvert-languages = ["en-GB"]\n[[source]]\nfile = "a.xhtml"\n',
             "'en-GB' is English",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "x/a.xhtml"\n[[source]]\nfile = "y/a.xhtml"\n',
+            DATES
+            + 'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "x/a.xhtml"\n[[source]]\nfile = "y/a.xhtml"\n',
             "would both be written to text/a.xhtml",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\nsource = []\n',
+            DATES
+            + 'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\nsource = []\n',
             "source must be one or more",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\n[[source]]\nfile = "a.xhtml"\n',
+            DATES
+            + 'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\n[[source]]\nfile = "a.xhtml"\n',
             "edition-url is missing",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://example.com/a/s"\n[[source]]\nfile = "a.xhtml"\n',
+            DATES
+            + 'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://example.com/a/s"\n[[source]]\nfile = "a.xhtml"\n',
             "edition-url 'https://example.com/a/s' must be the URL of a Standard Ebooks edition",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "a.xhtml"\n',
+            DATES
+            + 'title = "T"\nauthor = "A"\nupstream = "u"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "a.xhtml"\n',
             "description is missing",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "src/epub/text/colophon.xhtml"\n',
+            DATES
+            + 'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "src/epub/text/colophon.xhtml"\n',
             "would be written to text/colophon.xhtml, which the build writes from books/templates/matter/colophon.xhtml",
         ),
         ('title = "T"\n[[source]\n', "not valid TOML"),
+        (
+            DATES.replace("released = 2026-01-02", "released = 2026-01-02T00:00:00Z")
+            + BASE
+            + SOURCE_TABLE,
+            "released must be a TOML date with no time",
+        ),
+        (
+            DATES.replace("05Z", "05") + BASE + SOURCE_TABLE,
+            "revised must be a TOML date-time in UTC to the second",
+        ),
+        (
+            DATES.replace("05Z", "05-08:00") + BASE + SOURCE_TABLE,
+            "revised must be a TOML date-time in UTC to the second",
+        ),
+        (
+            DATES.replace("05Z", "05.5Z") + BASE + SOURCE_TABLE,
+            "revised must be a TOML date-time in UTC to the second",
+        ),
+        (
+            DATES.replace("01-02\n", "01-03\n") + BASE + SOURCE_TABLE,
+            "revised 2026-01-02 is earlier than released 2026-01-03",
+        ),
+        (
+            DATES + BASE.replace('title = "T"', 'title = "日本"') + SOURCE_TABLE,
+            "title and author must each have an ASCII letter or digit",
+        ),
     ],
 )
 def test_manifest_errors_name_the_file(
@@ -740,6 +959,10 @@ def test_a_manifest_is_read(tmp_path: Path) -> None:
         EDITION,
     )
     assert book.description == "a story"
+    assert book.released == date(2026, 1, 2)
+    assert book.revised == datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
+    assert book.path == "a-author/the-cat"
+    assert book.url == "https://library.quikscript.net/books/a-author/the-cat/"
     assert book.convert_languages == frozenset({"x-chthonic"})
     assert [(s.file, s.extract, s.output) for s in book.sources] == [
         (SOURCE, "the-cat", OUTPUT)
@@ -749,7 +972,7 @@ def test_a_manifest_is_read(tmp_path: Path) -> None:
 
 def test_the_site_reads_the_text_from_the_directory_the_build_writes() -> None:
     # qslex.books.site cannot import qslex.books.build, which imports the converter, so it names the directory itself.
-    assert SENIOR.directory == site.TEXT
+    assert SENIOR.directory == TEXT
 
 
 # --- a source without extract ---------------------------------------------------

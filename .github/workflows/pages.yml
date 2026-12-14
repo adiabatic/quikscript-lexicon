@@ -21,12 +21,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # The books' pages are built here from the committed text, with no submodules and no packages: the site command needs only the standard library.
+      # The books' pages and EPUBs are built here from the committed text, with no submodules and no packages: the site command needs only the standard library.
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version-file: .python-version
       - run: make pages PAGES=tmp/site PAGES_PYTHON=python
+      # An EPUB that epubveri finds an error or a warning in stops the deploy.
+      - run: make validate-epub PAGES=tmp/site PAGES_PYTHON=python
       - uses: actions/upload-pages-artifact@v5
         with:
           path: tmp/site
