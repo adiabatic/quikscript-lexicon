@@ -2,7 +2,7 @@
 
 This is the spec for [`src/qslex/fixups.py`](../src/qslex/fixups.py) and for the parts of [`src/qslex/latin2qs.py`](../src/qslex/latin2qs.py) that apply fix-ups. A fix-up is a correction to the [transliterator](latin2qs.md)’s output for one text or one collection of texts, written as a row in a TSV file instead of as code. Fix-ups can spell words the lexicon lacks, choose between a heteronym’s spellings in context, read a word as another word in context, say which words are names or titles, and set the namer dot of a word in context.
 
-Fix-ups are kept in tiers. Each tier is a directory of TSV files. A collection of books might keep a collection-wide tier in `books/fixups/` and a tier for each book in `books/<slug>/fixups/`, so that the book’s rows take precedence. The lexicon’s own tables in `src/qslex/data/` are a separate layer that fix-ups do not change.
+Fix-ups are kept in tiers. Each tier is a directory of TSV files. A collection of books might keep a collection-wide tier in `books/fixups/` and a tier for each book in `books/<slug>/fixups/`, so that the book’s rows take precedence. The book build adds a third tier for each story of a book, in a directory of the book’s tier ([Books: the fix-up tiers](books.md#the-fix-up-tiers)). The lexicon’s own tables in `src/qslex/data/` are a separate layer that fix-ups do not change.
 
 ## Using them
 
@@ -32,7 +32,7 @@ The fix-ups apply only to the calls they are passed to. They change nothing in t
 
 ## Tiers
 
-`load_fixups(directories)` reads the directories in the order given. Every file is optional. A directory that does not exist is read as an empty tier, so a directory’s index in the list is always its tier, counted from 0. A `.tsv` file in a directory that is not one of the ten files below is an error, so a misspelled file name is not ignored.
+`load_fixups(directories)` reads the directories in the order given. Every file is optional. A directory that does not exist is read as an empty tier, so a directory’s index in the list is always its tier, counted from 0. A `.tsv` file in a directory that is not one of the ten files below is an error, so a misspelled file name is not ignored. Only the files directly in a directory are read: a directory inside it, such as a story tier inside a book’s tier, is not read and is not an error.
 
 Each rule has a key. A row whose key is already in an earlier tier replaces the earlier row, and a key that appears twice in one tier is an error. The replaced rows are in `Fixups.overridden` and are never applied.
 

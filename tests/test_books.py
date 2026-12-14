@@ -1,4 +1,4 @@
-"""The book build (qslex.books), against a fake upstream collection and fake books written under tmp_path. Nothing here reads books/ in the repository."""
+"""The book build (qslex.books), against a fake upstream collection and fake books written under tmp_path, with fake templates for the front and back matter. Nothing here reads books/ in the repository, except the test that fills in the repository's own templates."""
 
 import ast
 import os
@@ -13,13 +13,21 @@ import pytest
 pytest.importorskip("spacy")
 
 import qslex.books  # noqa: E402
-from qslex.books import cli  # noqa: E402
-from qslex.books.build import build_book, keep_latin  # noqa: E402
+from qslex.books import cli, site  # noqa: E402
+from qslex.books.build import SENIOR, build_book, keep_latin  # noqa: E402
 from qslex.books.manifest import ManifestError, load_book  # noqa: E402
 from qslex.books.markup import latin_letters, transform  # noqa: E402
+from qslex.books.matter import (  # noqa: E402
+    MatterError,
+    colophon_credits,
+    edition_identifier,
+    fill,
+    values,
+)
 from qslex.fixups import FILES, Kind  # noqa: E402
 from qslex.latin2qs import Transliterator  # noqa: E402
 from qslex.letters import parse, render_qs  # noqa: E402
+from qslex.readlex import repo_root  # noqa: E402
 
 from tsv import write_tsv  # noqa: E402
 
@@ -27,6 +35,7 @@ UPSTREAM = "a-author_stories"
 BOOK = "a-author_the-cat"
 SOURCE = "src/epub/text/stories.xhtml"
 OUTPUT = "stories.xhtml"
+EDITION = "https://standardebooks.org/ebooks/a-author/stories"
 
 HEAD = """<?xml version="1.0" encoding="utf-8"?>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" epub:prefix="z3998: http://www.daisy.org/z3998/2012/vocab/structure/, se: https://standardebooks.org/vocab/1.0" xml:lang="en-US">
@@ -95,6 +104,117 @@ def unglossed(output: str) -> str:
     return SPAN.sub(lambda m: m.group(1), output)
 
 
+# Standard Ebooks' colophon, in the form the build reads the credits from.
+UPSTREAM_COLOPHON = """<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" epub:prefix="z3998: http://www.daisy.org/z3998/2012/vocab/structure/, se: https://standardebooks.org/vocab/1.0" xml:lang="en-US">
+\t<head>
+\t\t<title>Colophon</title>
+\t</head>
+\t<body epub:type="backmatter">
+\t\t<section id="colophon" epub:type="colophon">
+\t\t\t<p><i epub:type="se:name.publication.book">Stories</i><br/>
+\t\t\twas written by<br/>
+\t\t\tA. Author.</p>
+\t\t\t<p>This ebook was produced for<br/>
+\t\t\t<a href="https://standardebooks.org/">Standard Ebooks</a><br/>
+\t\t\tby<br/>
+\t\t\t<a href="https://example.com/">Ann Smith</a> and <b epub:type="z3998:personal-name">Bob Jones</b>,<br/>
+\t\t\tand is based on a transcription produced in <time>2001</time> by<br/>
+\t\t\t<b epub:type="z3998:personal-name">Carl Brown</b> for<br/>
+\t\t\t<a href="https://www.gutenberg.org/ebooks/1">Project Gutenberg</a>.</p>
+\t\t\t<p>The cover page is adapted from<br/>
+\t\t\t<i epub:type="se:name.visual-art.painting">The Red Cat</i>,<br/>
+\t\t\ta painting completed in <time>1900</time> by<br/>
+\t\t\t<a href="https://example.com/painter">Dora Grey</a>.<br/>
+\t\t\tThe cover and title pages feature the<br/>
+\t\t\t<b epub:type="se:name.visual-art.typeface">League Spartan</b><br/>
+\t\t\ttypeface created in <time>2014</time> by<br/>
+\t\t\t<a href="https://www.theleagueofmoveabletype.com/">The League of Moveable Type</a>.</p>
+\t\t</section>
+\t</body>
+</html>
+"""
+
+COVER = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 21"><image href="data:image/png;base64,AA=="/></svg>\n'
+
+MATTER_HEAD = """<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" epub:prefix="z3998: http://www.daisy.org/z3998/2012/vocab/structure/, se: https://standardebooks.org/vocab/1.0" xml:lang="en-US">
+\t<head>
+\t\t<title>{title}</title>
+\t</head>
+"""
+
+# Fake templates for the front and back matter, which use every placeholder. The colophon's comment stands on lines of its own, so the build removes it.
+TEMPLATES = {
+    "titlepage": MATTER_HEAD.format(title="Titlepage")
+    + """\t<body epub:type="frontmatter">
+\t\t<section id="titlepage" epub:type="titlepage">
+\t\t\t<h1 epub:type="title">__QS_TITLE__</h1>
+\t\t\t<p>By <b epub:type="z3998:author z3998:personal-name">__QS_AUTHOR__</b>.</p>
+\t\t</section>
+\t</body>
+</html>
+""",
+    "imprint": MATTER_HEAD.format(title="Imprint")
+    + """\t<body epub:type="frontmatter">
+\t\t<section id="imprint" epub:type="imprint">
+\t\t\t<p translate="no" xml:lang="en-US">Kept in Latin letters.</p>
+\t\t\t<p>The <a href="__QS_EDITION_URL__">edition</a> is free; see the <a href="uncopyright.xhtml">notes</a>.</p>
+\t\t</section>
+\t</body>
+</html>
+""",
+    "colophon": MATTER_HEAD.format(title="Colophon")
+    + """\t<body epub:type="backmatter">
+\t\t<!-- A note for the template's editor,
+\t\t     on two lines. -->
+\t\t<section id="colophon" epub:type="colophon">
+\t\t\t<p><i>__QS_TITLE__</i> is __QS_DESCRIPTION__ by __QS_AUTHOR__.</p>
+\t\t\t<p>It was made by __QS_PRODUCERS__, and is based on __QS_SOURCES__.</p>
+\t\t\t<p>The cover is from __QS_PAINTING__, a painting completed in __QS_YEAR__ by __QS_ARTIST__.</p>
+\t\t</section>
+\t</body>
+</html>
+""",
+    "uncopyright": MATTER_HEAD.format(title="Uncopyright")
+    + """\t<body epub:type="backmatter">
+\t\t<section id="uncopyright" epub:type="copyright-page">
+\t\t\t<p>The text is free.</p>
+\t\t</section>
+\t</body>
+</html>
+""",
+}
+
+MATTER_FILES = [f"{name}.xhtml" for name in TEMPLATES]
+
+
+def write_upstream(books: Path, files: dict[str, str]) -> None:
+    """Write the upstream repository with the text files `files`, by path, and the content.opf, colophon and cover the build reads."""
+    upstream = books / "upstream" / UPSTREAM
+    for name, text in files.items():
+        (upstream / name).parent.mkdir(parents=True, exist_ok=True)
+        (upstream / name).write_text(text, encoding="utf-8")
+    (upstream / "src/epub/content.opf").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="uid" version="3.0">\n'
+        '\t<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n'
+        f'\t\t<dc:identifier id="uid">{EDITION}</dc:identifier>\n'
+        "\t</metadata>\n"
+        "</package>\n",
+        encoding="utf-8",
+    )
+    (upstream / "src/epub/text/colophon.xhtml").write_text(
+        UPSTREAM_COLOPHON, encoding="utf-8"
+    )
+    (upstream / "src/epub/images").mkdir(parents=True, exist_ok=True)
+    (upstream / "src/epub/images/cover.svg").write_bytes(COVER)
+    templates = books / "templates" / "matter"
+    templates.mkdir(parents=True, exist_ok=True)
+    for name, text in TEMPLATES.items():
+        (templates / f"{name}.xhtml").write_text(text, encoding="utf-8")
+
+
 def tier(directory: Path, **files: list[list[str]]) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     for kind, rows in files.items():
@@ -111,15 +231,15 @@ def layout(
 ) -> Path:
     """Write a books directory with one upstream collection and one book of its cat story, and return it."""
     books = tmp_path / "books"
-    source = books / "upstream" / UPSTREAM / SOURCE
-    source.parent.mkdir(parents=True)
-    source.write_text(collection(*paragraphs), encoding="utf-8")
+    write_upstream(books, {SOURCE: collection(*paragraphs)})
     directory = books / BOOK
     directory.mkdir()
     (directory / "book.toml").write_text(
         f'title = "The Cat"\n'
         f'author = "A. Author"\n'
         f'upstream = "{UPSTREAM}"\n'
+        f'edition-url = "{EDITION}"\n'
+        f'description = "a story"\n'
         f"convert-languages = {convert}\n"
         f"\n"
         f"[[source]]\n"
@@ -233,6 +353,8 @@ def test_a_language_the_manifest_lists_is_converted(
 def test_keep_latin_decisions() -> None:
     keep = keep_latin(frozenset({"x-chthonic"}))
     assert keep("h2", {"epub:type": "z3998:ordinal z3998:roman"}) is True
+    assert keep("a", {"translate": "no", "xml:lang": "en-US"}) is True
+    assert keep("a", {"translate": "yes"}) is None
     assert keep("i", {"xml:lang": "X-Chthonic"}) is False
     assert keep("i", {"xml:lang": "kl"}) is True
     assert keep("html", {"xml:lang": "en-Qaas"}) is False
@@ -341,7 +463,7 @@ def test_an_unused_book_rule_fails_the_build(
     books = layout(tmp_path, "<p>The cat sat.</p>", book={"name": [["zork", ""]]})
     assert cli.main(["--books-dir", str(books)]) == 1
     out = capsys.readouterr().out
-    assert "1 book-tier fix-up rules decided nothing" in out
+    assert "1 book-tier fix-up rules decided nothing in any file of the book" in out
     assert f"{books / BOOK / 'fixups' / 'names.tsv'}:2: unused name “zork”" in out
     assert not (books / BOOK / "text").exists()
 
@@ -419,9 +541,11 @@ def test_a_successful_build_writes_the_text_and_a_summary(
     assert cli.main(["--books-dir", str(books)]) == 0
     out = capsys.readouterr().out
     assert f"wrote {books / BOOK / 'text' / OUTPUT}" in out
+    # 8 words of the story, and 53 of the front and back matter.
     assert (
-        f"{BOOK}: 8 words in Quikscript; fix-up rules used: "
-        f"0 of 0 in the collection tier, 1 of 1 in the book tier"
+        f"{BOOK}: 61 words in Quikscript; fix-up rules used: "
+        f"0 of 0 in the collection tier, 1 of 1 in the book tier, "
+        f"0 of 0 in the story tiers"
     ) in out
     assert "collection tier: 0 of 0 fix-up rules used by at least one book" in out
     assert unglossed(output(books)) == extracted(paragraph)
@@ -449,12 +573,14 @@ def test_check_reports_a_stale_file_and_writes_nothing(
     assert cli.main(["--books-dir", str(books), "--check"]) == 1
     out = capsys.readouterr().out
     assert f"{text / OUTPUT} is missing" in out
-    assert "FAILED: 1 file(s) out of date; run `make books`" in out
+    assert f"{books / BOOK / 'images' / 'cover.svg'} is missing" in out
+    # The story, the four files of the front and back matter, and the cover.
+    assert "FAILED: 6 file(s) out of date; run `make books`" in out
     assert not text.exists()
 
     assert cli.main(["--books-dir", str(books)]) == 0
     assert cli.main(["--books-dir", str(books), "--check"]) == 0
-    assert "OK: 1 file(s) of 1 book(s) match a fresh build" in capsys.readouterr().out
+    assert "OK: 6 file(s) of 1 book(s) match a fresh build" in capsys.readouterr().out
 
     stale = output(books).replace("</p>", "</p> ", 1)
     (text / OUTPUT).write_text(stale, encoding="utf-8")
@@ -544,36 +670,52 @@ def test_a_missing_element_is_reported_with_the_file(
     ("manifest", "message"),
     [
         (
-            'author = "A"\nupstream = "u"\n[[source]]\nfile = "a.xhtml"\n',
+            'author = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "a.xhtml"\n',
             "title is missing",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\nlanguage = "en"\n[[source]]\nfile = "a.xhtml"\n',
+            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\nlanguage = "en"\n[[source]]\nfile = "a.xhtml"\n',
             "unknown key 'language'",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "a/b"\n[[source]]\nfile = "a.xhtml"\n',
+            'title = "T"\nauthor = "A"\nupstream = "a/b"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "a.xhtml"\n',
             "upstream 'a/b' must be the name of a directory",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\n[[source]]\nfile = "../a.xhtml"\n',
+            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "../a.xhtml"\n',
             "source 1: file '../a.xhtml' must be a path inside",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\n[[source]]\nfile = "a.html"\n',
+            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "a.html"\n',
             "must be an .xhtml file",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\nconvert-languages = ["en-GB"]\n[[source]]\nfile = "a.xhtml"\n',
+            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\nconvert-languages = ["en-GB"]\n[[source]]\nfile = "a.xhtml"\n',
             "'en-GB' is English",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\n[[source]]\nfile = "x/a.xhtml"\n[[source]]\nfile = "y/a.xhtml"\n',
+            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "x/a.xhtml"\n[[source]]\nfile = "y/a.xhtml"\n',
             "would both be written to text/a.xhtml",
         ),
         (
-            'title = "T"\nauthor = "A"\nupstream = "u"\nsource = []\n',
+            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\nsource = []\n',
             "source must be one or more",
+        ),
+        (
+            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\n[[source]]\nfile = "a.xhtml"\n',
+            "edition-url is missing",
+        ),
+        (
+            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://example.com/a/s"\n[[source]]\nfile = "a.xhtml"\n',
+            "edition-url 'https://example.com/a/s' must be the URL of a Standard Ebooks edition",
+        ),
+        (
+            'title = "T"\nauthor = "A"\nupstream = "u"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "a.xhtml"\n',
+            "description is missing",
+        ),
+        (
+            'title = "T"\nauthor = "A"\nupstream = "u"\ndescription = "d"\nedition-url = "https://standardebooks.org/ebooks/a/s"\n[[source]]\nfile = "src/epub/text/colophon.xhtml"\n',
+            "would be written to text/colophon.xhtml, which the build writes from books/templates/matter/colophon.xhtml",
         ),
         ('title = "T"\n[[source]\n', "not valid TOML"),
     ],
@@ -590,16 +732,394 @@ def test_manifest_errors_name_the_file(
 
 def test_a_manifest_is_read(tmp_path: Path) -> None:
     book = load_book(layout(tmp_path, "<p>The cat sat.</p>") / BOOK)
-    assert (book.name, book.title, book.author, book.upstream) == (
+    assert (book.name, book.title, book.author, book.upstream, book.edition_url) == (
         BOOK,
         "The Cat",
         "A. Author",
         UPSTREAM,
+        EDITION,
     )
+    assert book.description == "a story"
     assert book.convert_languages == frozenset({"x-chthonic"})
     assert [(s.file, s.extract, s.output) for s in book.sources] == [
         (SOURCE, "the-cat", OUTPUT)
     ]
+    assert book.texts == ("titlepage", "imprint", "stories", "colophon", "uncopyright")
+
+
+def test_the_site_reads_the_text_from_the_directory_the_build_writes() -> None:
+    # qslex.books.site cannot import qslex.books.build, which imports the converter, so it names the directory itself.
+    assert SENIOR.directory == site.TEXT
+
+
+# --- a source without extract ---------------------------------------------------
+
+
+BIRDS = "src/epub/text/birds.xhtml"
+
+
+def birds(*paragraphs: str) -> str:
+    """A story file of a collection as Standard Ebooks writes it, with the story in an <article>, its title an <h2> and its chapter heading an <h3>."""
+    return (
+        HEAD.replace("The Cat", "The Birds")
+        + '\t\t<article id="the-birds" epub:type="se:short-story">\n'
+        + '\t\t\t<h2 epub:type="title">The Birds</h2>\n'
+        + '\t\t\t<section id="the-birds-1" epub:type="chapter">\n'
+        + '\t\t\t\t<h3 epub:type="z3998:ordinal z3998:roman">I</h3>\n'
+        + "".join(f"\t\t\t\t{p}\n" for p in paragraphs)
+        + "\t\t\t</section>\n"
+        + "\t\t</article>\n"
+        + "\t</body>\n"
+        + "</html>\n"
+    )
+
+
+def two_sources(tmp_path: Path, cat: str, bird: str) -> Path:
+    """`layout()` with a second source, birds.xhtml, converted whole, after the cat story."""
+    books = layout(tmp_path, cat)
+    write_upstream(books, {BIRDS: birds(bird)})
+    manifest = books / BOOK / "book.toml"
+    manifest.write_text(
+        manifest.read_text(encoding="utf-8") + f'\n[[source]]\nfile = "{BIRDS}"\n',
+        encoding="utf-8",
+    )
+    return books
+
+
+def test_a_source_without_extract_keeps_its_article_and_headings(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    books = two_sources(tmp_path, "<p>The cat sat.</p>", "<p>The birds sang.</p>")
+    out = build_book(load_book(books / BOOK), t, books).files["birds.xhtml"]
+    upstream = birds("<p>The birds sang.</p>")
+    # Only the two language attributes differ from the upstream file.
+    assert unglossed(out) == upstream.replace(
+        'xml:lang="en-US">', 'xml:lang="en-Qaas">'
+    ).replace("<title>", '<title xml:lang="en-US">')
+    assert '<article id="the-birds" epub:type="se:short-story">' in out
+    assert '<h3 epub:type="z3998:ordinal z3998:roman">I</h3>' in out
+
+
+# --- the fix-up tiers ------------------------------------------------------------
+
+
+def story_tier(books: Path, stem: str, **files: list[list[str]]) -> None:
+    tier(books / BOOK / "fixups" / stem, **files)
+
+
+def test_each_tier_overrides_the_one_before_and_a_story_tier_applies_to_its_story(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    books = two_sources(tmp_path, "<p>The xyzzy sat.</p>", "<p>The xyzzy sang.</p>")
+    tier(books / "fixups", spelling=[["xyzzy", "·Eat", ""]])
+    tier(books / BOOK / "fixups", spelling=[["xyzzy", "·Ah", ""]])
+    story_tier(books, "stories", spelling=[["xyzzy", "·Owe", ""]])
+    build = build_book(load_book(books / BOOK), t, books)
+    assert f'<span title="xyzzy">{qs("·Owe")}</span>' in build.files[OUTPUT]
+    assert f'<span title="xyzzy">{qs("·Ah")}</span>' in build.files["birds.xhtml"]
+    assert build.ok
+    assert build.summary().endswith(
+        "fix-up rules used: 0 of 1 in the collection tier, 1 of 1 in the book tier, "
+        "1 of 1 in the story tiers"
+    )
+
+
+def test_a_book_tier_rule_used_by_no_file_fails(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    books = layout(tmp_path, "<p>The xyzzy sat.</p>")
+    tier(books / BOOK / "fixups", spelling=[["xyzzy", "·Ah", ""]])
+    story_tier(books, "stories", spelling=[["xyzzy", "·Owe", ""]])
+    build = build_book(load_book(books / BOOK), t, books)
+    assert not build.ok
+    assert build.failures() == [
+        "1 book-tier fix-up rules decided nothing in any file of the book; "
+        "remove them or fix their keys:",
+        f"  {books / BOOK / 'fixups' / 'spellings.tsv'}:2: unused spelling “xyzzy”",
+    ]
+
+
+def test_an_unused_story_rule_fails_even_when_another_file_would_use_it(
+    shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    books = two_sources(tmp_path, "<p>The cat sat.</p>", "<p>The xyzzy sang.</p>")
+    story_tier(books, "stories", spelling=[["xyzzy", "·Owe", ""]])
+    assert cli.main(["--books-dir", str(books)]) == 1
+    out = capsys.readouterr().out
+    assert "1 story-tier fix-up rules decided nothing in their story" in out
+    where = books / BOOK / "fixups" / "stories" / "spellings.tsv"
+    assert f"{where}:2: unused spelling “xyzzy”" in out
+    # The story tier of stories.xhtml does not apply to birds.xhtml.
+    assert "unmatched “xyzzy”, line 12" in out
+
+
+def test_a_story_tier_of_the_matter_applies_to_that_file(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    story_tier(books, "uncopyright", dot=[["the", "The text is free", "yes", ""]])
+    build = build_book(load_book(books / BOOK), t, books)
+    assert build.ok
+    assert '<p><span title="The">·' in build.files["uncopyright.xhtml"]
+    assert '<p><span title="The">·' not in build.files["imprint.xhtml"]
+
+
+@pytest.mark.parametrize(
+    ("directory", "message"),
+    [
+        (
+            f"{BOOK}/fixups/the-dog",
+            "no file of the book's text is named the-dog.xhtml; a story tier's "
+            "directory has the name of its file without .xhtml",
+        ),
+        (f"{BOOK}/fixups/stories/more", "a story tier cannot have directories"),
+        ("fixups/stories", "the collection tier cannot have directories"),
+    ],
+)
+def test_a_fixup_directory_that_is_not_a_tier_stops_the_build(
+    shared_spacy: None,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    directory: str,
+    message: str,
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    (books / directory).mkdir(parents=True)
+    assert cli.main(["--books-dir", str(books)]) == 2
+    assert f"{books / directory}: {message}" in capsys.readouterr().out
+
+
+# --- the front and back matter -------------------------------------------------
+
+
+def test_the_matter_is_its_template_filled_in_and_converted(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    build = build_book(load_book(books / BOOK), t, books)
+    assert list(build.files) == [
+        "titlepage.xhtml",
+        "imprint.xhtml",
+        OUTPUT,
+        "colophon.xhtml",
+        "uncopyright.xhtml",
+    ]
+    credits = colophon_credits(UPSTREAM_COLOPHON, "colophon.xhtml")
+    chunks = values(load_book(books / BOOK), credits)
+    for name, template in TEMPLATES.items():
+        expected = fill(template, chunks, name).text
+        expected = expected.replace('xml:lang="en-US">', 'xml:lang="en-Qaas">', 1)
+        expected = expected.replace("<title>", '<title xml:lang="en-US">')
+        assert unglossed(build.files[f"{name}.xhtml"]) == expected
+        ET.fromstring(build.files[f"{name}.xhtml"].encode("utf-8"))
+    titlepage = build.files["titlepage.xhtml"]
+    assert (
+        '<b epub:type="z3998:author z3998:personal-name"><span title="A">' in titlepage
+    )
+    imprint = build.files["imprint.xhtml"]
+    assert '<p translate="no" xml:lang="en-US">Kept in Latin letters.</p>' in imprint
+    assert f'<a href="{EDITION}"><span title="edition">' in imprint
+    assert '<a href="uncopyright.xhtml"><span title="notes">' in imprint
+    colophon = build.files["colophon.xhtml"]
+    assert "<!--" not in colophon
+    assert (
+        '<a href="https://example.com/" translate="no" xml:lang="en-US">Ann Smith</a> '
+        '<span title="and">'
+    ) in colophon
+    assert (
+        '<b epub:type="z3998:personal-name" translate="no" xml:lang="en-US">Carl Brown</b>'
+        in colophon
+    )
+    assert '<i epub:type="se:name.visual-art.painting"><span title="The">' in colophon
+    assert (
+        '<a href="https://example.com/painter" translate="no" xml:lang="en-US">Dora Grey</a>.'
+        in colophon
+    )
+    assert "League Spartan" not in colophon
+
+
+def test_a_word_in_a_template_is_reported_at_its_line_in_the_template(
+    shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    template = books / "templates" / "matter" / "colophon.xhtml"
+    template.write_text(
+        template.read_text(encoding="utf-8").replace("The cover", "The xyzzy cover"),
+        encoding="utf-8",
+    )
+    assert cli.main(["--books-dir", str(books)]) == 1
+    out = capsys.readouterr().out
+    assert f"    {template}\n" in out
+    # The two lines of the comment are removed from the file, and the report counts them.
+    assert "unmatched “xyzzy”, line 12:" in out
+    assert "xyzzy" in template.read_text(encoding="utf-8").splitlines()[11]
+
+
+def test_fill_removes_comments_on_lines_of_their_own_and_maps_the_lines() -> None:
+    template = "a\n<!-- one\ntwo -->\nb __QS_X__\n\t<!-- three -->\nc <!-- kept -->\n"
+    filled = fill(template, {"__QS_X__": "x\n  y"}, "t.xhtml")
+    assert filled.text == "a\nb x y\nc <!-- kept -->\n"
+    assert [filled.lines(n) for n in (1, 2, 3)] == [1, 4, 6]
+    with pytest.raises(
+        MatterError, match=r"t\.xhtml: unknown placeholders \['__QS_Y__'\]"
+    ):
+        fill("__QS_Y__", {"__QS_X__": ""}, "t.xhtml")
+
+
+def test_the_repositorys_templates_are_well_formed_when_filled_in(
+    tmp_path: Path,
+) -> None:
+    templates = repo_root() / "books" / "templates" / "matter"
+    credits = colophon_credits(UPSTREAM_COLOPHON, "colophon.xhtml")
+    book = load_book(layout(tmp_path, "<p>The cat sat.</p>") / BOOK)
+    for name in ("titlepage", "imprint", "colophon", "uncopyright"):
+        path = templates / f"{name}.xhtml"
+        text = fill(
+            path.read_text(encoding="utf-8"), values(book, credits), str(path)
+        ).text
+        root = ET.fromstring(text.encode("utf-8"))
+        assert root.get("{http://www.w3.org/XML/1998/namespace}lang") == "en-US"
+        assert "<!--" not in text
+        # Every element kept in Latin letters says which language its text is in.
+        for element in root.iter():
+            if element.get("translate") == "no":
+                assert element.get("{http://www.w3.org/XML/1998/namespace}lang"), name
+
+
+def test_the_colophon_credits_are_read_from_standard_ebooks_colophon() -> None:
+    credits = colophon_credits(UPSTREAM_COLOPHON, "colophon.xhtml")
+    assert credits.producers == (
+        '<a href="https://example.com/" translate="no" xml:lang="en-US">Ann Smith</a>',
+        '<b epub:type="z3998:personal-name" translate="no" xml:lang="en-US">Bob Jones</b>',
+    )
+    assert (
+        credits.producers_list() == f"{credits.producers[0]} and {credits.producers[1]}"
+    )
+    assert credits.sources == (
+        'a transcription produced in <time>2001</time> by <b epub:type="z3998:personal-name" '
+        'translate="no" xml:lang="en-US">Carl Brown</b> for '
+        '<a href="https://www.gutenberg.org/ebooks/1">Project Gutenberg</a>'
+    )
+    assert credits.painting == (
+        '<i epub:type="se:name.visual-art.painting">The Red Cat</i>'
+    )
+    assert credits.year == "<time>1900</time>"
+    three = UPSTREAM_COLOPHON.replace(
+        "Ann Smith</a> and",
+        'Ann Smith</a>, <b epub:type="z3998:personal-name">Eve White</b>, and',
+    )
+    names = colophon_credits(three, "colophon.xhtml").producers_list()
+    assert names.count(", ") == 2 and ", and <b" in names
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (
+            ("This ebook was produced for", "This ebook was made for"),
+            "expected one paragraph in the form “This ebook was produced for "
+            "Standard Ebooks by NAMES, and is based on SOURCES.”, and found 0",
+        ),
+        (
+            ("Ann Smith</a> and", "Ann Smith</a> with"),
+            "are not a list of names",
+        ),
+        (
+            ("a painting completed in", "a painting completed circa"),
+            "is not in the form “The cover page is adapted from TITLE, a painting "
+            "completed in YEAR by ARTIST.",
+        ),
+    ],
+)
+def test_a_colophon_in_another_form_is_reported(
+    change: tuple[str, str], message: str
+) -> None:
+    with pytest.raises(MatterError) as error:
+        colophon_credits(UPSTREAM_COLOPHON.replace(*change), "colophon.xhtml")
+    assert str(error.value).startswith("colophon.xhtml: ")
+    assert message in str(error.value)
+
+
+def test_a_colophon_in_another_form_stops_the_build(
+    shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    colophon = books / "upstream" / UPSTREAM / "src/epub/text/colophon.xhtml"
+    colophon.write_text(
+        UPSTREAM_COLOPHON.replace("a painting", "an etching"), encoding="utf-8"
+    )
+    assert cli.main(["--books-dir", str(books)]) == 2
+    assert f"{BOOK} cannot be built: {colophon}: the paragraph “The cover page" in (
+        capsys.readouterr().out
+    )
+
+
+def test_an_edition_url_that_is_not_the_upstream_edition_stops_the_build(
+    shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    opf = books / "upstream" / UPSTREAM / "src/epub/content.opf"
+    opf.write_text(
+        opf.read_text(encoding="utf-8").replace("/stories<", "/tales<"),
+        encoding="utf-8",
+    )
+    assert cli.main(["--books-dir", str(books)]) == 2
+    assert (
+        f"{BOOK} cannot be built: {books / BOOK / 'book.toml'}: edition-url {EDITION} "
+        f"is not the URL of the upstream edition, "
+        f"https://standardebooks.org/ebooks/a-author/tales, which is the "
+        f"<dc:identifier> in {opf}"
+    ) in capsys.readouterr().out
+
+
+def test_the_edition_identifier_is_the_one_the_package_names() -> None:
+    opf = (
+        '<package unique-identifier="uid"><metadata>'
+        '<dc:identifier id="other">urn:x</dc:identifier>'
+        '<dc:identifier id="uid">https://standardebooks.org/ebooks/a/b</dc:identifier>'
+        "</metadata></package>"
+    )
+    assert edition_identifier(opf, "c.opf") == "https://standardebooks.org/ebooks/a/b"
+    with pytest.raises(MatterError, match="c.opf: no <dc:identifier>"):
+        edition_identifier("<package></package>", "c.opf")
+
+
+# --- the cover -----------------------------------------------------------------
+
+
+def test_the_cover_is_copied_and_checked(
+    shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    cover = books / BOOK / "images" / "cover.svg"
+    assert cli.main(["--books-dir", str(books)]) == 0
+    assert f"wrote {cover}\n" in capsys.readouterr().out
+    assert cover.read_bytes() == COVER
+    cover.write_bytes(b"<svg/>")
+    (cover.parent / "old.jpg").write_bytes(b"")
+    (cover.parent / ".DS_Store").write_bytes(b"")
+    assert cli.main(["--books-dir", str(books), "--check"]) == 1
+    out = capsys.readouterr().out
+    assert f"{cover} differs from a fresh build" in out
+    assert f"{cover.parent / 'old.jpg'} is not produced by the build" in out
+    assert ".DS_Store" not in out
+    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cover.read_bytes() == COVER
+    assert sorted(p.name for p in cover.parent.iterdir()) == [".DS_Store", "cover.svg"]
+
+
+def test_a_cover_that_needs_another_file_stops_the_build(
+    shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    books = layout(tmp_path, "<p>The cat sat.</p>")
+    upstream = books / "upstream" / UPSTREAM / "src/epub/images/cover.svg"
+    upstream.write_bytes(b'<svg><image xlink:href="cover.jpg"/></svg>')
+    assert cli.main(["--books-dir", str(books)]) == 2
+    assert (
+        f"{upstream}: <image> refers to cover.jpg, which a copy of the cover would "
+        f"not have"
+    ) in capsys.readouterr().out
+    assert not (books / BOOK / "images").exists()
 
 
 # --- the public API -----------------------------------------------------------

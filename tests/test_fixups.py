@@ -697,6 +697,18 @@ def test_a_missing_directory_is_an_empty_tier(tmp_path: Path) -> None:
     assert [rule.tier for rule in fixups.rules] == [1]
 
 
+def test_a_directory_inside_a_tier_is_not_read(tmp_path: Path) -> None:
+    # The book build keeps each story's tier inside the book's tier, and passes it to load_fixups() as a tier of its own.
+    book = tier(tmp_path / "book", name=[["sid", ""]])
+    story = tier(book / "story", name=[["kukan", ""]])
+    write_tsv(story / "pronunciation.tsv", ["word", "pos", "ipa", "note"], [])
+    fixups = load_fixups([book])
+    assert [rule.word for rule in fixups.rules] == ["sid"]
+    (story / "pronunciation.tsv").unlink()
+    both = load_fixups([book, story])
+    assert [(rule.word, rule.tier) for rule in both.rules] == [("sid", 0), ("kukan", 1)]
+
+
 # --- errors -------------------------------------------------------------------
 
 

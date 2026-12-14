@@ -1,4 +1,4 @@
-.PHONY: all artifacts site payload preview books bundle vsix install-vsix check lint test validate freshness
+.PHONY: all artifacts site payload preview books pages serve-locally bundle vsix install-vsix check lint test validate freshness
 
 VSIX = dist/quikscript-vscode-$(shell node -p "require('./editor/vscode/package.json').version").vsix
 
@@ -19,6 +19,21 @@ preview:
 
 books:
 	uv run python -m qslex.books
+
+# The directory GitHub Pages serves: the committed site/ plus the books' web pages, which are built here and never committed. The Pages workflow runs this target with PAGES_PYTHON set to a Python with no packages installed, so the site command must need none.
+PAGES ?= tmp/site
+PAGES_PYTHON ?= uv run python
+PORT ?= 8000
+
+pages:
+	rm -rf $(PAGES)
+	mkdir -p $(PAGES)
+	cp -R site/. $(PAGES)/
+	PYTHONPATH=src $(PAGES_PYTHON) -m qslex.books site --out $(PAGES)
+
+# Serves the deploy directory at / on all interfaces, so a phone on the same network can load it. `::` also answers .local names that resolve to IPv6 addresses.
+serve-locally: pages
+	uv run python -m http.server $(PORT) --bind :: --directory $(PAGES)
 
 bundle:
 	cd editor/server && npm ci --no-audit --no-fund && npm run bundle

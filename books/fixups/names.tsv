@@ -4,3 +4,4 @@ babylon	spaCy finds no named entity for it in “garden-girdled Babylon” or �
 cthulhu	a name; its spellings.tsv row does not make it one
 god	capitalized God is a name and takes the namer dot, as the owner decided; lowercase god is not a name
 r'lyeh	a name; its spellings.tsv row does not make it one
+quikscript	the name of Kingsley Read’s alphabet takes the namer dot wherever it is capitalized, as a proper noun; spaCy marks no named entity for it in “the Quikscript alphabet” and “the Quikscript spellings”

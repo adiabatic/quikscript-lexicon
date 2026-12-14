@@ -1,0 +1,18 @@
+# The schema is in docs/books.md#the-manifest.
+
+title = "Short Fiction"
+author = "H. P. Lovecraft"
+upstream = "h-p-lovecraft_short-fiction"
+edition-url = "https://standardebooks.org/ebooks/h-p-lovecraft/short-fiction"
+
+# The colophon's first sentence reads "Short Fiction is a collection of short stories and novellas by H. P. Lovecraft." When every story of the Standard Ebooks collection has been added, this sentence should give the dates as Standard Ebooks' colophon does ("was compiled from short stories and novellas written and published between 1905 and 1935 by"). The owner asked for the dates to be left out until then. That wording does not fit the template's "is {description} by", so the template or this key will need to change with it.
+description = "a collection of short stories and novellas"
+
+# Lovecraft's invented language and the two Greenlandic (kl) words are written in Quikscript, from fix-up rows. Lovecraft does not write other languages in their own scripts, so by the conventions in books/README.md his foreign words are converted.
+convert-languages = ["x-chthonic", "kl"]
+
+# The cover is Standard Ebooks' cover, which `make books` copies from the upstream repository to images/cover.svg. Its lettering, "SHORT FICTION / H. P. LOVECRAFT", is in Latin letters. The owner wants it used as it is for now; a cover lettered in Quikscript will replace it later.
+
+# Each story is converted as Standard Ebooks writes it, in its <article>. Its fix-ups are in fixups/<file name without .xhtml>/.
+[[source]]
+file = "src/epub/text/the-call-of-cthulhu.xhtml"
