@@ -208,7 +208,7 @@ For each token, the converter takes the first of these that applies:
 6. The lexicon, by the key as written.
 7. The word fix-ups (pronunciations, aliases, spellings and clitics), by the key as written.
 8. The lexicon and then the word fix-ups, by the key with its accents folded. So a fix-up for résumé is used before the lexicon’s resume is looked up by the folded key.
-9. The affix fallback, which builds words from lexicon roots only.
+9. The affix fallback, which builds a word from a root the lexicon or a word fix-up spells. A word built with a prefix or a suffix is constructed, whichever kind of root it has. A fix-up root with -s added is matched, because the letter the -s takes follows from the root’s last letter alone: with a pronunciation row for hittite, Hittites needs no row of its own. A lexicon root with -s added stays constructed. The -s form of a fix-up name is a name too.
 10. Unmatched, for a token with a letter in it, and copied otherwise.
 
 The namer dot of every word written in Quikscript is then decided by the rules in [The namer dot](latin2qs.md#the-namer-dot), which use names.tsv, titles.tsv, initials.tsv and the `NP0` pronunciation rows.
@@ -227,6 +227,8 @@ Each piece lists the rules that decided it in `Piece.fixups`, and `Transliterati
 | name          | one of the namer-dot decisions below uses it                                                                   |
 | title         | one of the namer-dot decisions below uses it                                                                   |
 | initial       | it writes the initial: the initial is not kept in Latin letters and no respelling applies to it                |
+
+A pronunciation, alias, spelling or clitic row is also used when its word is the root of a word the affix fallback builds, such as the hittite of Hittites or of unhittite.
 
 A name, title or initial row is used for a namer dot only when the word’s dot would be different without it. Here a *name row* is a names.tsv row or a word’s `NP0` pronunciation rows, and a *title row* is a titles.tsv row. The [namer-dot rules](latin2qs.md#the-namer-dot) first decide whether a word begins a name, and a word that does not begin a name takes no dot whatever rows there are, so no row is used for it. For a word that begins a name, the rows used are these:
 

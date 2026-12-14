@@ -87,6 +87,59 @@ def kinds(p: Piece) -> set[Kind]:
 # --- each kind of rule --------------------------------------------------------
 
 
+def test_the_s_form_of_a_fixup_word_is_matched_and_uses_its_row(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    assert "hittite" not in t.rows_of and "hittites" not in t.rows_of
+    fx = compiled(
+        t,
+        tmp_path,
+        pronunciation=[
+            ["hittite", "NN1", "ˈhɪtaɪt", ""],
+            ["lattimer", "NP0", "ˈlætɪməR", "a surname"],
+        ],
+    )
+    root = piece(t, "one Hittite came", "Hittite", fx)
+    plural = piece(t, "two Hittites came", "Hittites", fx)
+    # ·Tea is voiceless, so the -s is ·See.
+    assert (plural.status, plural.spelling) == (
+        Status.MATCHED,
+        root.spelling + qs("·See"),
+    )
+    assert [rule.describe() for rule in plural.fixups] == [
+        "pronunciation “hittite” NN1"
+    ]
+    assert t.transliteration("two Hittites came", fixups=fx).unresolved() == []
+    # Without the row the word is not built at all.
+    assert piece(t, "two Hittites came", "Hittites", None).status is Status.UNMATCHED
+
+    # The -s form of a fix-up name is a name, and ·Roe is voiced, so the -s is ·Zoo.
+    name = piece(t, "Then the Lattimers left.", "Lattimers", fx)
+    assert (name.status, name.dot) == (Status.MATCHED, "·")
+    assert name.spelling.endswith(qs("·Roe·Zoo"))
+
+
+def test_a_prefix_or_suffix_on_a_fixup_word_is_constructed_and_uses_its_row(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    fx = compiled(t, tmp_path, pronunciation=[["hittite", "NN1", "ˈhɪtaɪt", ""]])
+    for word in ("unhittite", "hittitelike"):
+        assert word not in t.rows_of
+        built = piece(t, f"a {word} thing", word, fx)
+        assert built.status is Status.CONSTRUCTED
+        assert [rule.describe() for rule in built.fixups] == [
+            "pronunciation “hittite” NN1"
+        ]
+
+
+def test_the_s_form_of_a_lexicon_word_stays_constructed(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    fx = compiled(t, tmp_path, pronunciation=[["hittite", "NN1", "ˈhɪtaɪt", ""]])
+    assert "quikscript" in t.rows_of and "quikscripts" not in t.rows_of
+    assert piece(t, "two quikscripts", "quikscripts", fx).status is Status.CONSTRUCTED
+
+
 def test_a_pronunciation_is_spelled_by_the_build_and_its_np0_makes_a_name(
     t: Transliterator, tmp_path: Path
 ) -> None:

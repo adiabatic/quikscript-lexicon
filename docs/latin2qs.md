@@ -257,6 +257,7 @@ Some tokens could go in more than one class. They are classified this way:
 
 - **Ordinals are matched.** 21st keeps its digits and has its suffix spelled from a fixed table. A number with no suffix is copied.
 - **Standalone letters are matched**, with a namer dot. Their spelling is the letter’s name from the lexicon.
+- **The -s form of a fix-up word is matched.** With [fix-ups](fixups.md), a word the affix fallback builds from a fix-up root and -s is matched, not constructed. Every other word the fallback builds is constructed.
 - **The possessive is matched.** A split-off 's is spelled ·Zoo or ·See. The apostrophe after a plural (the dogs' dinner) is matched with an empty spelling, because the Manual writes the possessive with no apostrophe. A ’ that closes a ‘ earlier in its run is a quotation mark and is copied, whatever spaCy tagged it ([Punctuation](#punctuation)).
 - **Both halves of a contraction written apart are matched.** In do n't, do is spelled as the stem of don't and n't as the clitic, and the space between them is copied. The phrase list merges a contraction into one token only when it is written solid, as the list writes it.
 - **A token that mixes letters with other characters is unmatched** when the lexicon and the fix-ups have no row for it. AT&T, Ph.D., R’lyeh, D’Iberville and level’ll get a ✢, and strict mode reports them, so no word in Latin letters passes strict mode unnoticed. A fix-up keyed by the token in lowercase, with a straight apostrophe, resolves it.

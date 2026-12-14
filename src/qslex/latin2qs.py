@@ -1595,11 +1595,19 @@ class Transliterator:
             return junior
         return row[SENIOR_COLUMN]
 
-    def _fallback_spelling(self, word: str, options: Options) -> str | None:
+    def _fallback_spelling(
+        self, word: str, options: Options, ctx: _Context
+    ) -> tuple[str, tuple[Rule, ...]] | None:
+        """The spelling of `word` as the root of an affix construction, and the fix-up rules it comes from: none for a lexicon root, and the word fix-up's rules for a root only the fix-ups spell. None when neither spells `word`."""
         rows = self.rows_of.get(word)
+        rules: tuple[Rule, ...] = ()
+        if rows is None and ctx.fixups is not None:
+            fixed = ctx.fixups._words.get(word)
+            if fixed is not None:
+                rows, rules = fixed.rows, fixed.rules
         if rows is None:
             return None
-        return self._spelling(rows[-1], options)
+        return self._spelling(rows[-1], options), rules
 
     def _dot(
         self, token: Token, spelling: str, ctx: _Context
@@ -1648,10 +1656,16 @@ class Transliterator:
     def _named(
         self, token: Token, fixups: CompiledFixups | None
     ) -> tuple[Rule, ...] | None:
-        """Whether `token` is a fix-up name: a capitalized word in names.tsv or with an NP0 pronunciation."""
+        """Whether `token` is a fix-up name: a capitalized word in names.tsv or with an NP0 pronunciation, or such a word with -s added."""
         if fixups is None or not token.text[:1].isupper():
             return None
-        return fixups._names.get(_key(token))
+        key = _key(token)
+        if (rules := fixups._names.get(key)) is not None:
+            return rules
+        # The -s form of a fix-up name is that name too (the Lattimers), unless the lexicon or a fix-up spells the -s form as a word of its own.
+        if key.endswith("s") and key not in self.rows_of and key not in fixups._words:
+            return fixups._names.get(key[:-1])
+        return None
 
     def _name_like(
         self, token: Token, fixups: CompiledFixups | None
@@ -1986,8 +2000,9 @@ class Transliterator:
         for affix, spelling in PREFIXES.items():
             if not lower.startswith(affix):
                 continue
-            rest = self._fallback_spelling(lower[len(affix) :], options)
-            if rest is not None:
+            root = self._fallback_spelling(lower[len(affix) :], options, ctx)
+            if root is not None:
+                rest, rooted = root
                 dot, dotted = self._dot(token, rest, ctx)
                 return _spelled(
                     Status.CONSTRUCTED,
@@ -1995,15 +2010,16 @@ class Transliterator:
                     dot=dot,
                     alternatives=tuple(spelling + r for r in rest.split(JOIN)),
                     key=lower,
-                    fixups=dotted,
+                    fixups=rooted + dotted,
                 )
         for affix, spelling in SUFFIXES.items():
             if not lower.endswith(affix):
                 continue
             if affix == "ful" and token.tag_.startswith("NN"):
                 spelling = FUL_NOUN
-            rest = self._fallback_spelling(lower[: -len(affix)], options)
-            if rest is not None:
+            root = self._fallback_spelling(lower[: -len(affix)], options, ctx)
+            if root is not None:
+                rest, rooted = root
                 dot, dotted = self._dot(token, rest, ctx)
                 return _spelled(
                     Status.CONSTRUCTED,
@@ -2011,20 +2027,24 @@ class Transliterator:
                     dot=dot,
                     alternatives=tuple(r + spelling for r in rest.split(JOIN)),
                     key=lower,
-                    fixups=dotted,
+                    fixups=rooted + dotted,
                 )
 
         if lower.endswith("s"):
-            stem = self._fallback_spelling(lower[:-1], options)
-            if stem is not None:
+            root = self._fallback_spelling(lower[:-1], options, ctx)
+            if root is not None:
+                stem, rooted = root
                 dot, dotted = self._dot(token, stem, ctx)
+                alternatives = tuple(s + _s_suffix(s[-1]) for s in stem.split(JOIN))
+                # The -s of a fix-up word is matched, not constructed: the fix-up's author chose the root's spelling, and the letter the -s takes follows from the root's last letter alone, so a proofreader has nothing left to decide. A lexicon root's -s stays constructed, because the lexicon lists the plurals of the words it has, and a missing one can mean the word is something else.
+                plural = bool(rooted) and len(alternatives) == 1
                 return _spelled(
-                    Status.CONSTRUCTED,
+                    Status.MATCHED if plural else Status.CONSTRUCTED,
                     stem + _s_suffix(stem[-1]),
                     dot=dot,
-                    alternatives=tuple(s + _s_suffix(s[-1]) for s in stem.split(JOIN)),
+                    alternatives=alternatives,
                     key=lower,
-                    fixups=dotted,
+                    fixups=rooted + dotted,
                 )
         return None
 
