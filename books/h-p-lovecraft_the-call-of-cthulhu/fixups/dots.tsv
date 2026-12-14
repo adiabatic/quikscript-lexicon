@@ -1,0 +1,62 @@
+word	phrase	dot	note
+professor	Professor Emeritus of Semitic languages	no	a rank after the name George Gammell Angell, not a title before a name; spaCy marks “Professor Emeritus” as a person’s name
+mtg	A.A.S. Mtg.	no	Meeting, a common noun; spaCy marks “Mtg.—Notes on” as a person’s name
+same	Notes on Same	no	the pronoun same, meaning the meeting; spaCy marks it as the start of an organization’s name
+prof.	Prof. Webb’s Acct.	yes	the title before Webb; spaCy puts it inside the organization’s name it begins at Same, so neither Prof. nor Webb took a dot
+lost	the Lost Lemuria	no	an adjective in the book title Atlantis and the Lost Lemuria; spaCy marks “Lost Lemuria” as an organization’s name, so the dot went on Lost instead of on the name Lemuria
+western	in Western Europe	no	part of the book title Witch-Cult in Western Europe, which has its dot on Witch-Cult; spaCy marks Western as the start of a name of its own
+titan	Titan blocks	no	an adjective, meaning gigantic; spaCy marks it as a named entity
+tale	The Tale of Inspector Legrasse	no	the first word of the chapter title; spaCy marks the title as the name of a work, which put the dot on Tale
+inspector	The Tale of Inspector Legrasse	yes	the title before Legrasse in the chapter title; spaCy puts it inside the work’s name that begins at Tale, so it took no dot
+runic	Runic inscriptions	no	an adjective; spaCy marks it as a named entity
+things	other Things ruled	yes	the capitalized Things are beings like the Old Ones, and take the namer dot, as the owner decided
+they	and They had had great cities	yes	They means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+them	Remains of Them	yes	Them means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+they	They all died vast epochs	yes	at the start of a sentence in Castro’s account, They means the Old Ones; it takes the namer dot, as the owner decided
+them	revive Them when the stars	yes	Them means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+they	They had, indeed, come themselves	yes	at the start of a sentence in Castro’s account, They means the Old Ones; it takes the namer dot, as the owner decided
+their	brought Their images	yes	Their means the Old Ones, in Castro’s account and in its echo in Chapter III; the capitalized pronoun takes the namer dot, as the owner decided
+them	images with Them	yes	Them means the Old Ones, in Castro’s account and in its echo in Chapter III; the capitalized pronoun takes the namer dot, as the owner decided
+these	These Great Old Ones	no	a demonstrative before the name the Great Old Ones, which has its dot on Great; spaCy marks “These” as the start of a named entity
+they	They had shape	yes	at the start of a sentence in Castro’s account, They means the Old Ones; it takes the namer dot, as the owner decided
+they	right, They could plunge	yes	They means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+they	wrong, They could not live	yes	They means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+they	although They no longer lived	yes	They means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+they	lived, They would never really die	yes	They means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+they	They all lay in stone houses	yes	at the start of a sentence in Castro’s account, They means the Old Ones; it takes the namer dot, as the owner decided
+their	in Their great city	yes	Their means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+them	ready for Them	yes	Them means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+their	liberate Their bodies	yes	Their means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+them	preserved Them intact	yes	Them means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+them	prevented Them from	yes	Them means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+they	and They could only lie awake	yes	They means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+they	They knew all that was occurring	yes	at the start of a sentence in Castro’s account, They means the Old Ones; it takes the namer dot, as the owner decided
+their	for Their mode of speech	yes	Their means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+they	Even now They talked	yes	They means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+their	in Their tombs	yes	Their means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+their	could Their language	yes	Their means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
+seventeenth	Seventeenth Century Breton	no	an ordinal in the name of a period; spaCy marks it as a named entity
+colonial	lovely Colonial houses	no	the colonial style of the houses; spaCy marks it as a named entity
+mystery	Mystery Derelict Found at Sea	no	the first word of a newspaper headline; spaCy marks it as a named entity
+new	Armed New Zealand Yacht	yes	the place New Zealand in a headline written in capitals; spaCy marks no named entity for it
+tow	Yacht in Tow	no	a common noun in a headline written in capitals; spaCy marks it as a place
+battle	Desperate Battle and Deaths	no	a common noun in a headline written in capitals; spaCy marks it as a named entity
+college	Museum in College Street	yes	College Street in Sydney; spaCy puts it inside the organization’s name that begins at Museum, so it took no dot
+auckland	Emma of Auckland	yes	the city Auckland, the home port of the ship Emma; spaCy marks “Emma of Auckland” as one person’s name, so Auckland continued it and took no dot
+they	They had come from the stars	yes	at the start of the quotation of Castro in Chapter III, They means the Old Ones, as the sentence before it says; it takes the namer dot, as the owner decided
+great	primal Great Ones	yes	the Great Ones is a name with one dot, on its first word, as the Great Old Ones is, as the owner decided
+thing	the city and the Thing	yes	the capitalized Thing is Cthulhu, and takes the namer dot, as the owner decided
+thing	The Thing can not be described	yes	the capitalized Thing is Cthulhu, and takes the namer dot, as the owner decided
+thing	The Thing of the idols	yes	the capitalized Thing is Cthulhu, and takes the namer dot, as the owner decided
+acropolis	this monstrous Acropolis	no	Lovecraft’s word for the citadel of R’lyeh, not the Acropolis of Athens; spaCy marks it as a named entity
+thing	the titan Thing from the stars	yes	the capitalized Thing is Cthulhu, and takes the namer dot, as the owner decided
+thing	that the Thing could surely overtake	yes	the capitalized Thing is Cthulhu, and takes the namer dot, as the owner decided
+black	Black-winged Ones	yes	the Black-winged Ones is a name with one dot, on its first word, as the Great Old Ones is, as the owner decided
+his	Cthulhu from His tomb	yes	His means Cthulhu, capitalized in reverence; the capitalized pronoun takes the namer dot, as the owner decided for They, Their and Them
+his	revive His subjects	yes	His means Cthulhu, capitalized in reverence; the capitalized pronoun takes the namer dot, as the owner decided for They, Their and Them
+his	resume His rule of earth	yes	His means Cthulhu, capitalized in reverence; the capitalized pronoun takes the namer dot, as the owner decided for They, Their and Them
+museum	the Museum at Hyde Park	yes	the museum in Sydney, dotted as it is in “the Museum in College Street”, as the owner decided; spaCy marks no named entity for it here
+second	Second Mate Johansen	yes	the whole rank Second Mate is the title before Johansen, so the dot goes on its first word, as on First in “First Mate Green”, as the owner decided; Mate and Johansen take none
+king	Old Town of King Harold	yes	a one-off the owner chose: King Harold Haardrada takes a dot of its own inside spaCy’s entity “Old Town of King Harold Haardrada”, which has its dot on Old; this is not a rule about King
+it	when It lumbered	yes	It means Cthulhu, capitalized in reverence; the capitalized pronoun takes the namer dot, as the owner decided for They, Their and Them
+its	squeezed Its gelatinous	yes	Its means Cthulhu, capitalized in reverence; the capitalized pronoun takes the namer dot, as the owner decided for They, Their and Them

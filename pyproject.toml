@@ -21,6 +21,8 @@ translit = [
     "click>=8.1",
     "en-core-web-sm",
 ]
+# qslex.books converts with qslex.latin2qs and reads book.toml with the standard library's tomllib.
+books = ["qslex[translit]"]
 
 [dependency-groups]
 dev = [

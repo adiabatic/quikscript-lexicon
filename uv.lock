@@ -736,6 +736,11 @@ version = "0.1.0"
 source = { editable = "." }
 
 [package.optional-dependencies]
+books = [
+    { name = "click" },
+    { name = "en-core-web-sm" },
+    { name = "spacy" },
+]
 translit = [
     { name = "click" },
     { name = "en-core-web-sm" },
@@ -754,9 +759,10 @@ dev = [
 requires-dist = [
     { name = "click", marker = "extra == 'translit'", specifier = ">=8.1" },
     { name = "en-core-web-sm", marker = "extra == 'translit'", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" },
+    { name = "qslex", extras = ["translit"], marker = "extra == 'books'", editable = "." },
     { name = "spacy", marker = "extra == 'translit'", specifier = ">=3.8.7" },
 ]
-provides-extras = ["translit"]
+provides-extras = ["translit", "books"]
 
 [package.metadata.requires-dev]
 dev = [

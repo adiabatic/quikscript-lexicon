@@ -1,0 +1,4 @@
+word	headword	note
+acct	account	“Prof. Webb’s Acct.”, read as Account; keyed without its period, which also ends the sentence and is kept
+co.	company	“The Morrison Co.’s freighter”, read as Company
+mtg	meeting	“1908 A.A.S. Mtg.—Notes”, read as Meeting; spaCy makes the period and the dash after it one token, so the key has no period

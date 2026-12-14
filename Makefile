@@ -1,4 +1,4 @@
-.PHONY: all artifacts site payload preview bundle vsix install-vsix check lint test validate freshness
+.PHONY: all artifacts site payload preview books bundle vsix install-vsix check lint test validate freshness
 
 VSIX = dist/quikscript-vscode-$(shell node -p "require('./editor/vscode/package.json').version").vsix
 
@@ -16,6 +16,9 @@ payload:
 
 preview:
 	uv run python -m qslex.preview
+
+books:
+	uv run python -m qslex.books
 
 bundle:
 	cd editor/server && npm ci --no-audit --no-fund && npm run bundle
@@ -46,3 +49,4 @@ freshness:
 	uv run python -m qslex.lookup_page --check
 	uv run python -m qslex.payload --check
 	uv run python -m qslex.preview --check
+	uv run python -m qslex.books --check
