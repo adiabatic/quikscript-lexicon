@@ -1,13 +1,32 @@
+import html
+import io
+import sys
+from collections.abc import Mapping
+from pathlib import Path
+from xml.etree import ElementTree
+
 import pytest
 
 pytest.importorskip("spacy")
 
+from qslex import latin2qs  # noqa: E402
 from qslex.csur import NAME_OF  # noqa: E402
 from qslex.latin2qs import (  # noqa: E402
+    PARENTHESES,
     PREFIXES,
     SUFFIXES,
+    MarkupRules,
     Options,
+    Piece,
+    Run,
+    Status,
     Transliterator,
+    Verbatim,
+    fold_accents,
+    is_markup,
+    main,
+    render,
+    unresolved,
 )
 from qslex.letters import parse, render_qs  # noqa: E402
 from qslex.passages import SPECIMENS, load_passages  # noqa: E402
@@ -32,6 +51,14 @@ def convert(t: Transliterator, text: str, **kwargs: bool) -> str:
 
 def words(t: Transliterator, text: str, **kwargs: bool) -> list[str]:
     return convert(t, text, **kwargs).split(" ")
+
+
+def pieces(t: Transliterator, text: str, **kwargs: bool) -> list[Piece]:
+    return t.transliteration(text, Options(**kwargs)).pieces()
+
+
+def by_text(t: Transliterator, text: str, **kwargs: bool) -> dict[str, Piece]:
+    return {piece.text: piece for piece in pieces(t, text, **kwargs)}
 
 
 # --- heteronyms ---------------------------------------------------------------
@@ -96,6 +123,45 @@ def test_possessive_after_a_sibilant_is_bare_zoo(t: Transliterator) -> None:
 
 def test_possessive_s_is_voiced_elsewhere(t: Transliterator) -> None:
     assert words(t, "the dog's dinner")[1] == qs("·Day·Ox·Gay·Zoo")
+
+
+def test_a_closing_quote_after_an_s_is_copied(t: Transliterator) -> None:
+    closing = by_text(t, "He said ‘the boys’ and left.")["’"]
+    assert (closing.tag, closing.status, closing.spelling) == (
+        "POS",
+        Status.COPIED,
+        "’",
+    )
+    assert t.transliterate("He said ‘the boys’ and left.").count("’") == 1
+    possessive = by_text(t, "the boys’ toys")["’"]
+    assert (possessive.status, possessive.spelling) == (Status.MATCHED, "")
+    # The ’ after boys closes the ‘, so it is copied, and the possessive keeps its apostrophe. The last ’ closes nothing and is copied too.
+    inside = [p for p in pieces(t, "‘the boys’ toys are here’") if p.text == "’"]
+    assert [(p.status, p.spelling) for p in inside] == [(Status.COPIED, "’")] * 2
+    in_markup = t.transliterate("<p>“He said ‘the boys’ and left.”</p>", markup=True)
+    assert in_markup.count("’") == 1
+
+
+def test_an_opening_single_quote_is_never_read_as_an_apostrophe(
+    t: Transliterator,
+) -> None:
+    for text in (
+        "“The ‘S’ stands for Sam.”",
+        "He typed ‘s’ twice.",
+        "He wrote ‘d’ for died.",
+        "She said ‘em all.",
+        "“‘Twas brillig,” he said.",
+        "he said—‘no’—and left",
+        "‘word’ he said",
+    ):
+        got = pieces(t, text)
+        opening = [p for p in got if "‘" in p.source]
+        assert [(p.text, p.status) for p in opening] == [("‘", Status.COPIED)], text
+        assert t.transliterate(text).count("‘") == 1, text
+    letter = by_text(t, "He typed ‘s’ twice.")["s"]
+    assert (letter.dot, letter.spelling) == ("·", t.letter_spellings["s"])
+    assert by_text(t, "She said ‘em all.")["em"].status is Status.UNMATCHED
+    assert by_text(t, "“‘Twas brillig,” he said.")["Twas"].key == "twas"
 
 
 def test_a_bare_possessive_apostrophe_is_dropped(t: Transliterator) -> None:
@@ -258,6 +324,16 @@ def test_a_standalone_letter_takes_a_dot(t: Transliterator) -> None:
     assert out[3] == "·" + qs("·Bay·Eat")
 
 
+def test_a_letter_that_continues_a_name_takes_no_second_dot(t: Transliterator) -> None:
+    letter = qs("·Et·Key·See")
+    out = words(t, "Mr. X came in, and Malcolm X left.")
+    assert out[0].startswith("·")
+    assert out[1] == letter
+    assert out[5].startswith("·")
+    assert out[6] == letter
+    assert words(t, "The letter X is rare.")[2] == "·" + letter
+
+
 def test_a_name_opening_with_all_takes_its_dot(t: Transliterator) -> None:
     assert words(t, "We met on All Souls Day.")[3] == "·" + qs("·Awe·Low")
 
@@ -285,10 +361,12 @@ def test_brackets_are_angled(t: Transliterator) -> None:
     assert "(" not in out and ")" not in out
 
 
-def test_double_quotes_are_changed_to_single_quotes(t: Transliterator) -> None:
-    out = convert(t, '"yes," he said')
-    assert "‘" in out and "’" in out
-    assert "“" not in out and "”" not in out
+def test_quotes_dashes_and_ellipses_pass_through_as_written(t: Transliterator) -> None:
+    text = "“Yes,” he said—‘no’ -- \"maybe\" 'so'... or…"
+    out = convert(t, text)
+    marks = [c for c in out if not c.isspace() and ord(c) not in NAME_OF]
+    assert "".join(marks) == "“,”—‘’--\"\"''...…"
+    assert "‘" not in convert(t, '"yes," he said')
 
 
 def test_etc_is_and_and_and(t: Transliterator) -> None:
@@ -405,10 +483,14 @@ def test_a_tag_named_like_a_style_block_passes_through(t: Transliterator) -> Non
     assert out == "<!doctype html><scripts><b>" + qs("·He·I") + "</b></script>"
 
 
-def test_a_curly_apostrophe_splits_a_contraction_in_html(t: Transliterator) -> None:
+def test_a_curly_apostrophe_is_read_as_a_straight_one_in_html(
+    t: Transliterator,
+) -> None:
     body = qs("·I") + " " + qs("·Day·Owe·No·Tea")
     out = t.transliterate("<!doctype html><p>I don’t</p>", Options(contractions=False))
     assert out == "<!doctype html><p>" + body + "</p>"
+    (dont,) = [p for p in t.transliteration("<!doctype html><p>don’t</p>").pieces()]
+    assert (dont.text, dont.key, dont.status) == ("don’t", "don't", Status.MATCHED)
 
 
 # --- plain text is not HTML ---------------------------------------------------
@@ -420,16 +502,723 @@ def test_angle_brackets_are_not_escaped(t: Transliterator) -> None:
 
 
 def test_an_ampersand_is_not_escaped(t: Transliterator) -> None:
-    assert convert(t, "AT&T") == "AT&T"
+    assert convert(t, "AT&T") == "AT&T✢"
 
 
 def test_a_pseudo_tag_gains_no_closing_tag(t: Transliterator) -> None:
     assert convert(t, "a <xyzzy> b") == qs("·Utter") + " <xyzzy✢> ·" + qs("·Bay·Eat")
 
 
+# --- pieces and their statuses ------------------------------------------------
+
+AGAINST = (qs("·Utter·Gay·Et·No·See·Tea"), qs("·Utter·Gay·Eight·No·See·Tea"))
+MIXED = "They fought against the xyzzy doglike AT&T army's (big) 2nd camp."
+
+
+def test_each_kind_of_token_gets_its_status(t: Transliterator) -> None:
+    got = by_text(t, "Jack saw xyzzy, a doglike dog against 21 walls.")
+    assert got["saw"].status is Status.MATCHED
+    assert got["against"].status is Status.AMBIGUOUS
+    assert got["doglike"].status is Status.CONSTRUCTED
+    assert got["xyzzy"].status is Status.UNMATCHED
+    assert got[","].status is Status.COPIED
+    assert got["21"].status is Status.COPIED
+
+
+def test_spellings_from_the_fixed_tables_are_matched(t: Transliterator) -> None:
+    got = by_text(t, "On the 21st, the dogs' b and Jack's hat.")
+    assert got["21st"].spelling == "21" + qs("·See·Tea")
+    assert got["'"].spelling == ""
+    assert got["b"].spelling == qs("·Bay·Eat")
+    assert got["'s"].spelling == qs("·See")
+    for text in ("21st", "'", "b", "'s"):
+        assert got[text].status is Status.MATCHED, text
+    assert by_text(t, "people can come", contractions=True)["people"] == Piece(
+        text="people",
+        start=0,
+        line=1,
+        source="people",
+        after=" ",
+        key="people",
+        tag="NNS",
+        status=Status.MATCHED,
+        spelling=qs("·Pea·Pea·Low"),
+        alternatives=(qs("·Pea·Pea·Low"),),
+    )
+
+
+def test_a_contraction_written_apart_is_spelled_in_halves_and_keeps_its_space(
+    t: Transliterator,
+) -> None:
+    _, do, nt, _ = pieces(t, "I do n’t know", contractions=False)
+    assert (do.status, nt.status) == (Status.MATCHED, Status.MATCHED)
+    assert (do.spelling, nt.spelling) == (qs("·Day·Owe"), qs("·No·Tea"))
+    assert do.marked() + nt.marked() == qs("·Day·Owe") + " " + qs("·No·Tea") + " "
+
+
+def test_the_namer_dot_is_kept_apart_from_the_spelling(t: Transliterator) -> None:
+    got = by_text(t, "Jack needs a b now.")
+    assert (got["Jack"].dot, got["Jack"].spelling) == ("·", qs("·Jay·At·Key"))
+    assert (got["b"].dot, got["b"].spelling) == ("·", qs("·Bay·Eat"))
+    assert got["needs"].dot == ""
+
+
+def test_a_piece_records_its_token_and_its_lookup(t: Transliterator) -> None:
+    text = "They’ll  read it, Mr Jones."
+    got = pieces(t, text, contractions=False)
+    assert "".join(piece.source + piece.after for piece in got) == text
+    for piece in got:
+        assert text[piece.start : piece.end] == piece.source == piece.text
+    # The analysis copy has a straight apostrophe, so the phrase list matches they'll whole, while text keeps the input's ’.
+    theyll = next(piece for piece in got if piece.text == "They’ll")
+    assert (theyll.key, theyll.after) == ("they'll", " ")
+    assert [p.text for p in got[:3]] == ["They’ll", " ", "read"]
+    read = next(piece for piece in got if piece.text == "read")
+    assert (read.key, read.tag, read.spelling) == ("read", "VB", qs("·Roe·Eat·Day"))
+
+
+def test_a_separate_s_is_voiced_by_the_last_character_written_before_it(
+    t: Transliterator,
+) -> None:
+    assert by_text(t, "Jack's hat")["'s"].spelling == qs("·See")
+    # doglike ends in the voiceless ·Key, but its marked output ends in ⚠️.
+    assert by_text(t, "the doglike's tail")["'s"].spelling == qs("·Zoo")
+
+
+def test_unresolved_returns_the_marked_pieces_in_order(t: Transliterator) -> None:
+    assert [(piece.text, piece.status) for piece in unresolved(pieces(t, MIXED))] == [
+        ("against", Status.AMBIGUOUS),
+        ("xyzzy", Status.UNMATCHED),
+        ("doglike", Status.CONSTRUCTED),
+        ("AT&T", Status.UNMATCHED),
+    ]
+
+
+# --- rendering pieces ---------------------------------------------------------
+
+
+def test_rendering_with_marks_gives_the_converter_output(t: Transliterator) -> None:
+    doc = t.tokenize(MIXED)
+    got = t.pieces(doc, Options())
+    assert render(got) == t.convert(doc, Options())
+    unmarked = render(got, marks=False)
+    for mark in ("⬌", "⚠️", "✢"):
+        assert mark in render(got)
+        assert mark not in unmarked
+
+
+def test_an_ambiguous_piece_is_written_with_either_alternative(
+    t: Transliterator,
+) -> None:
+    against = by_text(t, "They fought against the king.")["against"]
+    assert against.alternatives == AGAINST
+    assert against.marked() == AGAINST[0] + "⬌" + AGAINST[1] + " "
+    assert against.unmarked() == AGAINST[0] + " "
+    assert against.unmarked(1) == AGAINST[1] + " "
+
+
+def test_an_unmarked_piece_drops_its_mark(t: Transliterator) -> None:
+    got = by_text(t, "the xyzzy doglike army")
+    assert (got["xyzzy"].marked(), got["xyzzy"].unmarked()) == ("xyzzy✢ ", "xyzzy ")
+    doglike = qs("·Day·Ox·Gay·Low·I·Key")
+    assert got["doglike"].marked() == doglike + "⚠️ "
+    assert got["doglike"].unmarked() == doglike + " "
+
+
+def test_a_word_constructed_from_an_ambiguous_root_has_complete_alternatives(
+    t: Transliterator,
+) -> None:
+    piece = by_text(t, "the reagainst")["reagainst"]
+    prefix = qs("·Roe·Eat")
+    assert piece.status is Status.CONSTRUCTED
+    assert piece.marked() == prefix + AGAINST[0] + "⬌" + AGAINST[1] + "⚠️"
+    assert piece.alternatives == (prefix + AGAINST[0], prefix + AGAINST[1])
+
+
+# --- runs ---------------------------------------------------------------------
+
+
+def test_each_plain_text_line_is_a_run(t: Transliterator) -> None:
+    text = "the cat\r\n\nxyzzy said"
+    result = t.transliteration(text)
+    assert result.text == t.transliterate(text)
+    assert [(run.source, run.start, run.line) for run in result.runs] == [
+        ("the cat", 0, 1),
+        ("", 9, 2),
+        ("xyzzy said", 10, 3),
+    ]
+    assert [s.source for s in result.segments if isinstance(s, Verbatim)] == [
+        "\r\n",
+        "\n",
+    ]
+
+
+def test_plain_text_keeps_its_line_endings_and_adds_none(t: Transliterator) -> None:
+    out = t.transliterate("the cat\r\n\n  sat")
+    assert out == qs("·They") + " " + qs("·Key·At·Tea") + "\r\n\n  " + qs("·See·At·Tea")
+
+
+def test_a_markup_block_is_one_run_across_inline_tags(t: Transliterator) -> None:
+    text = "<!doctype html>\n<p>one <b>xyzzy</b>\nagainst</p>"
+    result = t.transliteration(text)
+    assert result.text == t.transliterate(text)
+    (run,) = result.runs
+    assert (run.start, run.line) == (text.index("one"), 2)
+    assert text[run.start : run.start + len(run.source)] == run.source
+    assert run.analysis == "one xyzzy against"
+    located = {piece.text: (piece.start, piece.line) for piece in run.pieces}
+    assert located["xyzzy"] == (text.index("xyzzy"), 2)
+    assert located["against"] == (text.index("against"), 3)
+    one, xyzzy, _ = run.pieces
+    assert (one.after, xyzzy.after) == (" <b>", "</b>\n")
+
+
+# --- the source is copied, and only words are replaced ------------------------
+
+
+def test_accents_are_folded_only_when_the_word_as_written_has_no_row(
+    t: Transliterator,
+) -> None:
+    got = by_text(t, "the café was naïve, a ﬁnal mediæval façade")
+    assert (got["café"].key, got["café"].spelling) == (
+        "cafe",
+        t.rows_of["cafe"][-1]["qs"],
+    )
+    assert got["naïve"].key == "naive"
+    assert got["ﬁnal"].key == "final"
+    assert got["mediæval"].key == "mediaeval"
+    for word in ("café", "naïve", "ﬁnal", "mediæval"):
+        assert got[word].status is Status.MATCHED, word
+        assert got[word].source == word
+    assert "façade" in t.rows_of
+    assert got["façade"].key == "façade"
+
+
+def test_folding_leaves_symbols_alone() -> None:
+    assert fold_accents("Straße") == "Strasse"
+    assert fold_accents("þór") == "thor"
+    assert fold_accents("x²") == "x²"
+    assert fold_accents("™") == "™"
+
+
+def test_em_dashes_and_word_joiners_are_copied(t: Transliterator) -> None:
+    text = "things\u2060—in this case\u2060\u200a\u2060… gone"
+    got = by_text(t, text)
+    assert (got["things"].after, got["—"].after) == ("\u2060", "")
+    assert got["case"].after == "\u2060\u200a\u2060"
+    assert (got["things"].status, got["in"].status) == (Status.MATCHED, Status.MATCHED)
+    out = t.transliterate(text)
+    assert "\u2060—" in out and "\u2060\u200a\u2060… " in out
+
+
+def test_a_no_break_space_is_copied_and_read_as_a_space(t: Transliterator) -> None:
+    def read(text: str) -> list[tuple[str, Status, str, str]]:
+        return [(p.text, p.status, p.dot, p.spelling) for p in pieces(t, text)]
+
+    nbsp = pieces(t, "I met Dr.\u00a0Smith yesterday.")
+    dr = next(p for p in nbsp if p.text == "Dr.")
+    assert (dr.after, dr.dot) == ("\u00a0", "·")
+    assert read("I met Dr.\u00a0Smith yesterday.") == read("I met Dr. Smith yesterday.")
+    assert "\u00a0" in t.transliterate("I met Dr.\u00a0Smith yesterday.")
+
+
+def test_a_format_character_inside_a_word_is_dropped_with_the_word(
+    t: Transliterator,
+) -> None:
+    (piece,) = pieces(t, "won\u00adderful")
+    assert (piece.text, piece.source, piece.status) == (
+        "wonderful",
+        "won\u00adderful",
+        Status.MATCHED,
+    )
+    assert "\u00ad" not in piece.marked()
+
+
+def test_square_brackets_split_from_the_punctuation_beside_them(
+    t: Transliterator,
+) -> None:
+    got = [p.text for p in pieces(t, 'x)[y] And"[2]" z')]
+    assert got == ["x", ")", "[", "y", "]", "And", '"', "[", "2", "]", '"', "z"]
+
+
+def test_a_quote_beside_a_dash_is_split_from_the_word(t: Transliterator) -> None:
+    got = by_text(t, "he said—‘no’—and left")
+    assert got["no"].status is Status.MATCHED
+    assert got["‘"].status is Status.COPIED
+
+
+A_LITTLE = qs("·Utter") + " " + qs("·Low·It·Tea·Low")
+
+
+def test_a_phrase_is_written_word_by_word_with_the_input_between_its_words(
+    t: Transliterator,
+) -> None:
+    assert A_LITTLE.split(" ") == t.rows_of["a little"][-1]["qs"].split(" ")
+    utter, little = A_LITTLE.split(" ")
+    for between in ("&#160;", "\n    ", " <b>", " <!-- c --> ", "<br/>"):
+        text = f"<p>He ate a{between}little bread.</p>"
+        result = t.transliteration(text, markup=True)
+        (phrase,) = [p for p in result.pieces() if p.key == "a little"]
+        assert phrase.spelling == utter + between + little, between
+        assert (phrase.markup, phrase.replaced) == ("", ""), between
+        assert utter + between + little in result.text, between
+        assert result.rewritten() == []
+    plain = t.transliteration("He ate a\u00a0little bread.")
+    assert utter + "\u00a0" + little in plain.text
+
+
+def test_a_phrase_spelled_as_one_word_is_listed_as_rewritten(
+    t: Transliterator,
+) -> None:
+    assert " " not in t.rows_of["uh huh"][-1]["qs"]
+    result = t.transliteration("Uh huh, he said.")
+    (phrase,) = result.rewritten()
+    assert (phrase.source, phrase.replaced, phrase.markup) == ("Uh huh", " ", "")
+    tagged = t.transliteration("<p>Uh&#160;<b>huh</b>, he said.</p>", markup=True)
+    (phrase,) = tagged.rewritten()
+    assert (phrase.replaced, phrase.markup) == ("&#160;", "<b>")
+    assert tagged.moved_markup() == [phrase]
+
+
+def test_a_reference_for_several_code_points_gives_all_of_them_to_the_analysis(
+    t: Transliterator,
+) -> None:
+    result = t.transliteration("<p>a &fjlig;ord</p>", markup=True)
+    (run,) = result.runs
+    assert run.analysis == "a fjord"
+    fjord = run.pieces[1]
+    assert (fjord.text, fjord.source, fjord.status) == (
+        "fjord",
+        "&fjlig;ord",
+        Status.MATCHED,
+    )
+    # spaCy splits these into a symbol and a combining mark, and the converter merges the two tokens.
+    text = "<p>a &nvlt; b (&bne;) a&nrarrw;b</p>"
+    split = t.transliteration(text, markup=True)
+    assert "".join(s.source for s in split.segments) == text
+    assert [p.source for p in split.pieces()].count("&nvlt;") == 1
+
+
+def test_whitespace_tokens_are_skipped_when_a_rule_reads_the_next_or_last_word(
+    t: Transliterator,
+) -> None:
+    def dots(text: str) -> list[tuple[str, str]]:
+        return [(p.text, p.dot) for p in pieces(t, text) if p.text.strip()]
+
+    single = dots("He saw Mr. Smith today.")
+    assert ("Mr.", "·") in single and ("Smith", "") in single
+    assert dots("He saw Mr.  Smith today.") == single
+    assert dots("He saw Mr.\tSmith today.") == single
+    has = qs("·He·At·See")
+    assert by_text(t, "He has  to go.")["has"].spelling == has
+    halves = by_text(t, "I do  n't know.", contractions=False)
+    assert halves["do"].spelling == qs("·Day·Owe")
+
+
+def test_a_block_longer_than_spacys_default_limit_is_converted(
+    t: Transliterator,
+) -> None:
+    word = "x" * 1_000_001
+    result = t.transliteration(f"<p>the {word}</p>", markup=True)
+    assert [p.status for p in result.pieces()] == [Status.MATCHED, Status.UNMATCHED]
+
+
+# --- markup -------------------------------------------------------------------
+
+XHTML = """<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" epub:prefix="z3998: http://www.daisy.org/z3998/2012/vocab/structure/" xml:lang="en-US">
+\t<head>
+\t\t<title>The Cat</title>
+\t\t<style>p > i { font-style: normal; }</style>
+\t</head>
+\t<body epub:type="bodymatter z3998:fiction">
+\t\t<section id="chapter-1" epub:type="chapter">
+\t\t\t<h2 epub:type="title">The Cat</h2>
+\t\t\t<!-- a comment that says "the cat" -->
+\t\t\t<p>“The cat&#8217;s here,” said <abbr epub:type="z3998:name-title">Mr.</abbr>\u00a0Bennet\u2060—<i xml:lang="fr">mon chat</i> &amp; <em>read</em> (it).</p>
+\t\t\t<p><![CDATA[x < y]]> <b>T</b>he end<br/>of <span xml:lang="la">it <span xml:lang="en">the cat</span></span>.</p>
+\t\t</section>
+\t</body>
+</html>
+"""
+
+
+def structure(markup: str) -> list[tuple[str, dict[str, str]]]:
+    root = ElementTree.fromstring(markup.encode("utf-8"))
+    return [(element.tag, dict(element.attrib)) for element in root.iter()]
+
+
+def test_xhtml_with_an_xml_declaration_is_markup(t: Transliterator) -> None:
+    assert is_markup(XHTML)
+    assert is_markup("\ufeff  <html><p>hi</p></html>")
+    assert is_markup("<!DOCTYPE html><p>hi</p>")
+    assert not is_markup("<p>hi</p>")
+    assert not is_markup("the <html> element")
+    result = t.transliteration(XHTML)
+    assert result.markup
+    kept = [p.text for p in result.pieces() if p.status is Status.KEPT]
+    assert kept == ["mon", "chat", "it"]
+    assert qs("·Key·At·Tea") in result.text
+
+
+def test_xhtml_output_is_well_formed_with_the_same_elements_and_attributes(
+    t: Transliterator,
+) -> None:
+    out = t.transliterate(XHTML)
+    assert structure(out) == structure(XHTML)
+    assert out.startswith('<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n')
+    for kept in (
+        'epub:type="z3998:name-title"',
+        'xml:lang="fr"',
+        '<!-- a comment that says "the cat" -->',
+        "<![CDATA[x < y]]>",
+        "<style>p > i { font-style: normal; }</style>",
+        "&amp;",
+        "\u00a0",
+        "\u2060—",
+    ):
+        assert kept in out, kept
+
+
+def test_joining_the_segments_reconstructs_the_input(t: Transliterator) -> None:
+    for text in (
+        XHTML,
+        "the cat\r\n\n  sat on (the) mat… “xyzzy”\n",
+        "<p>a <b>broken</p> <i>tag & stray < sign\n<p>T<b>he</b>\u2060 end",
+        "",
+        "\ufeffno newline at the end",
+    ):
+        result = t.transliteration(text)
+        assert "".join(segment.source for segment in result.segments) == text
+        offset = 0
+        for segment in result.segments:
+            assert segment.start == offset
+            if isinstance(segment, Run):
+                assert segment.source == segment.before + "".join(
+                    p.source + p.after for p in segment.pieces
+                )
+            offset += len(segment.source)
+        for piece in result.pieces():
+            assert text[piece.start : piece.end] == piece.source
+
+
+def test_a_block_is_one_doc_across_inline_tags(t: Transliterator) -> None:
+    said = t.transliteration(
+        '<p>said <abbr epub:type="z3998:name-title">Mr.</abbr> Bennet</p>', markup=True
+    )
+    mr = next(p for p in said.pieces() if p.text == "Mr.")
+    assert mr.dot == "·"
+    has = by_text_markup(t, "<p>He has to <em>read</em> it.</p>")["has"]
+    assert has.spelling == qs("·He·At·See")
+
+
+def test_markup_is_not_counted_when_an_s_is_voiced(t: Transliterator) -> None:
+    got = by_text_markup(t, "<p>the <i>Alert</i>’s crew</p>")
+    assert got["’s"].spelling == qs("·See")
+
+
+def by_text_markup(t: Transliterator, text: str) -> dict[str, Piece]:
+    return {p.text: p for p in t.transliteration(text, markup=True).pieces()}
+
+
+def test_character_references_are_decoded_for_reading_and_copied_for_writing(
+    t: Transliterator,
+) -> None:
+    text = "<p>Jack&#8217;s hat &amp; AT&amp;T (1)&#160;dog&#x2019;s</p>"
+    result = t.transliteration(text, markup=True)
+    got = {p.source: p for p in result.pieces()}
+    assert (got["&#8217;s"].text, got["&#8217;s"].key) == ("’s", "'s")
+    assert got["&#8217;s"].spelling == qs("·See")
+    assert (got["&amp;"].text, got["&amp;"].spelling) == ("&", "&amp;")
+    assert (got["AT&amp;T"].status, got["AT&amp;T"].spelling) == (
+        Status.UNMATCHED,
+        "AT&amp;T",
+    )
+    assert got[")"].after == "&#160;"
+    assert PARENTHESES["("] + "1" + PARENTHESES[")"] + "&#160;" in result.text
+
+
+def test_comments_and_cdata_are_copied_and_do_not_end_a_block(
+    t: Transliterator,
+) -> None:
+    result = t.transliteration(
+        "<p>He has <!-- note --> to <![CDATA[ x ]]> go.</p>", markup=True
+    )
+    (run,) = result.runs
+    assert "<!-- note -->" in result.text and "<![CDATA[ x ]]>" in result.text
+    has = run.pieces[1]
+    assert has.spelling == qs("·He·At·See")
+
+
+def test_script_style_and_skipped_elements_are_not_converted(
+    t: Transliterator,
+) -> None:
+    text = "<html><head><title>the cat</title><script>if (a < b) { the(); }</script></head><body><p>the cat</p></body></html>"
+    out = t.transliterate(text)
+    assert "<script>if (a < b) { the(); }</script>" in out
+    assert "<title>" + qs("·They") in out
+    skipped = t.transliterate(text, rules=MarkupRules(skip=frozenset({"head"})))
+    assert "<title>the cat</title>" in skipped
+    assert "<p>" + qs("·They") in skipped
+
+
+def test_text_in_another_language_is_kept_in_latin(t: Transliterator) -> None:
+    text = '<p>“<i xml:lang="x-chthonic">Cthulhu fhtagn</i>,” he said, <span lang="fr">mon <b>chat</b> <span xml:lang="en-GB">the cat</span></span>.</p>'
+    result = t.transliteration(text, markup=True)
+    got = {p.text: p for p in result.pieces()}
+    for word in ("Cthulhu", "fhtagn", "mon", "chat"):
+        assert got[word].status is Status.KEPT, word
+        assert got[word].spelling == got[word].source == word
+        assert got[word].dot == ""
+    assert got["cat"].status is Status.MATCHED
+    assert result.unresolved() == []
+    assert '<i xml:lang="x-chthonic">Cthulhu fhtagn</i>,”' in result.text
+
+
+def test_html_attributes_are_read_in_any_case_and_need_no_space_after_a_quote(
+    t: Transliterator,
+) -> None:
+    def kept(text: str) -> list[str]:
+        result = t.transliteration(text, markup=True)
+        return [p.text for p in result.pieces() if p.status is Status.KEPT]
+
+    assert kept('<p LANG="fr">bonjour monsieur</p> <p>the cat</p>') == [
+        "bonjour",
+        "monsieur",
+    ]
+    # XML matches attribute names by case, so LANG is not lang there.
+    xml = '<?xml version="1.0"?><html><p LANG="fr">the cat</p></html>'
+    assert kept(xml) == []
+    assert kept('<p xml:lang="en_US">the cat</p>') == []
+    text = '<p class="a"title="the cat">Hello <i class="x"lang="fr">chat</i></p>'
+    result = t.transliteration(text, markup=True)
+    assert result.segments[0] == Verbatim(0, '<p class="a"title="the cat">')
+    assert [p.text for p in result.pieces()] == ["Hello", "chat"]
+    assert result.pieces()[1].status is Status.KEPT
+
+
+def test_the_keep_latin_predicate_is_the_callers(t: Transliterator) -> None:
+    def keep_code(name: str, attributes: Mapping[str, str]) -> bool | None:
+        return True if name == "code" else None
+
+    result = t.transliteration(
+        '<p>run <code>the cat</code> <i lang="fr">chat</i></p>',
+        markup=True,
+        rules=MarkupRules(keep_latin=keep_code),
+    )
+    got = {p.text: p for p in result.pieces()}
+    assert got["the"].status is Status.KEPT
+    assert got["chat"].status is not Status.KEPT
+
+
+def test_a_tag_inside_a_word_is_moved_after_the_word(t: Transliterator) -> None:
+    result = t.transliteration(
+        "<p><b>T</b>he <i>ca</i>t and <b>X</b>yzzy</p>", markup=True
+    )
+    the, cat, _, xyzzy = result.pieces()
+    assert the.source == "T</b>he" and the.markup == "</b>"
+    assert the.marked() == qs("·They") + "</b> <i>"
+    assert cat.markup == "</i>"
+    assert result.text == (
+        "<p><b>"
+        + qs("·They")
+        + "</b> <i>"
+        + qs("·Key·At·Tea")
+        + "</i> "
+        + qs("·No")
+        + " <b>X</b>yzzy✢</p>"
+    )
+    assert result.moved_markup() == [the, cat]
+    assert (xyzzy.status, xyzzy.markup, xyzzy.spelling) == (
+        Status.UNMATCHED,
+        "",
+        "X</b>yzzy",
+    )
+    structure("<r>" + result.text + "</r>")
+
+
+def test_a_line_break_does_not_end_the_block(t: Transliterator) -> None:
+    result = t.transliteration(
+        "<p><span>He has to</span><br/><span>read it.</span></p>", markup=True
+    )
+    (run,) = result.runs
+    assert run.analysis == "He has to read it."
+    assert [p.text for p in run.pieces] == ["He", "has", "to", "read", "it", "."]
+    assert run.pieces[1].spelling == qs("·He·At·See")
+    assert "<br/>" in run.pieces[2].after
+
+
+def test_whitespace_between_blocks_is_verbatim(t: Transliterator) -> None:
+    text = "<div>\n\t<p>the cat</p>\n\t<p>\n\t</p>\n</div>"
+    result = t.transliteration(text, markup=True)
+    (run,) = result.runs
+    assert (run.before, run.analysis) == ("", "the cat")
+    assert [s.source for s in result.segments if isinstance(s, Verbatim)] == [
+        "<div>\n\t<p>",
+        "</p>\n\t<p>\n\t</p>\n</div>",
+    ]
+
+
+def test_an_unmarked_rendering_chooses_an_alternative_per_piece(
+    t: Transliterator,
+) -> None:
+    result = t.transliteration("They fought against the xyzzy.")
+    second = result.render(marks=False, choice=lambda p: len(p.alternatives) - 1)
+    assert AGAINST[1] in second and "⬌" not in second and "✢" not in second
+    assert AGAINST[0] in result.render(marks=False)
+    with pytest.raises(ValueError):
+        result.render(choice=lambda p: 0)
+
+
+def test_a_title_attribute_can_be_wrapped_around_each_word(t: Transliterator) -> None:
+    result = t.transliteration(XHTML)
+    out = ""
+    for segment in result.segments:
+        if isinstance(segment, Verbatim):
+            out += segment.source
+            continue
+        out += segment.before
+        for p in segment.pieces:
+            if p.status in (Status.MATCHED, Status.AMBIGUOUS, Status.CONSTRUCTED):
+                title = html.escape(p.text, quote=True)
+                out += f'<span title="{title}">{p.dot}{p.alternatives[0]}</span>'
+                out += p.markup + p.after
+            else:
+                out += p.unmarked()
+    assert len(structure(out)) > len(structure(XHTML))
+    assert '<span title="cat">' in out
+
+
+# --- the --strict flag --------------------------------------------------------
+
+
+def run_main(
+    t: Transliterator, monkeypatch: pytest.MonkeyPatch, args: list[str]
+) -> int:
+    # main() builds its own Transliterator, and loading spaCy again for each test is slow.
+    monkeypatch.setattr(latin2qs, "Transliterator", lambda lexicon: t)
+    return main(args)
+
+
+def test_strict_lists_each_unresolved_word_and_fails(
+    t: Transliterator,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = tmp_path / "in.txt"
+    text = "The cat sat on the mat.\nThey fought against the xyzzy.\n"
+    source.write_text(text, encoding="utf-8")
+    assert run_main(t, monkeypatch, ["--strict", str(source)]) == 1
+    out, err = capsys.readouterr()
+    assert out == t.transliterate(text)
+    assert err.splitlines() == [
+        "line 2: ambiguous “against” in “They fought against the xyzzy.”",
+        "line 2: unmatched “xyzzy” in “They fought against the xyzzy.”",
+    ]
+
+
+def test_strict_shortens_the_excerpt_of_a_long_line(
+    t: Transliterator,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = tmp_path / "in.txt"
+    source.write_text(
+        "Far beyond the hills and rivers, the weary travelers met xyzzy at the "
+        "old inn beside the long road.\n",
+        encoding="utf-8",
+    )
+    assert run_main(t, monkeypatch, ["--strict", str(source)]) == 1
+    assert capsys.readouterr().err.splitlines() == [
+        "line 1: unmatched “xyzzy” in “…vers, the weary travelers met xyzzy "
+        "at the old inn beside the lon…”",
+    ]
+
+
+def test_strict_reports_an_html_run_by_its_input_line(
+    t: Transliterator,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = tmp_path / "in.html"
+    text = "<!doctype html>\n<p>one <b>xyzzy</b> &amp; two</p>\n"
+    source.write_text(text, encoding="utf-8")
+    assert run_main(t, monkeypatch, ["--strict", str(source)]) == 1
+    out, err = capsys.readouterr()
+    assert out == t.transliterate(text)
+    assert err.splitlines() == [
+        "line 2: unmatched “xyzzy” in “one xyzzy & two”",
+    ]
+
+
+def test_strict_passes_when_every_word_is_resolved(
+    t: Transliterator,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = tmp_path / "in.txt"
+    source.write_text("The cat sat on the mat.\n", encoding="utf-8")
+    assert run_main(t, monkeypatch, ["--strict", str(source)]) == 0
+    assert capsys.readouterr().err == ""
+
+
+CRLF_TEXT = "the cat\r\nsat on\rthe mat\n"
+
+
+def test_the_cli_keeps_crlf_and_cr_line_endings_of_a_file(
+    t: Transliterator,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = tmp_path / "in.txt"
+    source.write_bytes(CRLF_TEXT.encode("utf-8"))
+    markup = tmp_path / "in.xhtml"
+    xhtml = '<?xml version="1.0"?>\r\n<html>\r\n<p>the cat</p>\r</html>\r\n'
+    markup.write_bytes(xhtml.encode("utf-8"))
+    assert run_main(t, monkeypatch, [str(source)]) == 0
+    out = capsys.readouterr().out
+    assert out == t.transliterate(CRLF_TEXT)
+    assert (out.count("\r\n"), out.count("\r")) == (1, 2)
+    assert run_main(t, monkeypatch, [str(markup)]) == 0
+    assert capsys.readouterr().out == t.transliterate(xhtml)
+
+
+def test_the_cli_keeps_the_line_endings_of_stdin(
+    t: Transliterator,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # A text-mode stdin with universal newlines, as Windows gives, reads \r\n as \n.
+    stdin = io.TextIOWrapper(io.BytesIO(CRLF_TEXT.encode("utf-8")), encoding="utf-8")
+    monkeypatch.setattr(sys, "stdin", stdin)
+    assert run_main(t, monkeypatch, []) == 0
+    assert capsys.readouterr().out == t.transliterate(CRLF_TEXT)
+
+
+def test_without_strict_unresolved_words_do_not_fail(
+    t: Transliterator,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = tmp_path / "in.txt"
+    text = "They fought against the xyzzy.\n"
+    source.write_text(text, encoding="utf-8")
+    assert run_main(t, monkeypatch, [str(source)]) == 0
+    out, err = capsys.readouterr()
+    assert out == t.transliterate(text)
+    assert err == ""
+
+
 # --- the Manual’s specimen passages -------------------------------------------
 
-# Expected output for passage words the transliterator cannot write as the Manual does. no-how 38: the passage writes done as ·Day·No, an accept-only contraction, which the checker accepts but the transliterator does not write. parental-advice 11: the phrase “a little” matches first, so the word-level contraction layer never sees little. gown-shop 24: Read writes whatever as the what-sign plus ever, a contraction his own list does not have. marys-lamb 30: manual-passages.tsv cannot record the leading apostrophe of 'twas. marys-lamb 32: the row policy keeps both RRPVar pronunciations of against, so the output joins both spellings with ⬌.
+# Expected output for passage words the transliterator cannot write as the Manual does. no-how 38: the passage writes done as ·Day·No, an accept-only contraction, which the checker accepts but the transliterator does not write. parental-advice 11: the phrase “a little” matches first, so the word-level contraction layer is never applied to little. gown-shop 24: Read writes whatever as the what-sign plus ever, a contraction his own list does not have. marys-lamb 30: manual-passages.tsv cannot record the leading apostrophe of 'twas. marys-lamb 32: the row policy keeps both RRPVar pronunciations of against, so the output joins both spellings with ⬌.
 PASSAGE_EXPECTED_OUTPUTS = {
     ("no-how", 38): "·Day·Utter·No",
     ("parental-advice", 11): "·Low·It·Tea·Low",

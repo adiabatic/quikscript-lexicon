@@ -1,0 +1,460 @@
+"""Fix-ups: corrections to the transliterator's output, kept as TSV files instead of code.
+
+`load_fixups()` reads one or more directories of fix-up files, given in tier order, and returns a `Fixups`. `qslex.latin2qs.Transliterator.compile()` checks a `Fixups` against the transliterator's lexicon and returns the object that `Transliterator.transliteration(fixups=...)` takes. docs/fixups.md describes each file.
+
+This module needs neither spaCy nor the lexicon JSON. It spells the pronunciation rows with the build's own mapping and rules, so a pronunciation row is spelled as a lexicon row with the same IPA would be.
+"""
+
+from __future__ import annotations
+
+import csv
+import re
+import unicodedata
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from enum import Enum
+from pathlib import Path
+from types import MappingProxyType
+from typing import NamedTuple
+
+from qslex.build import speller
+from qslex.converter import ConverterError, converter, load_penn
+from qslex.csur import NAME_OF
+from qslex.letters import parse, render_qs, unknown_names
+from qslex.mapping import load_mapping
+from qslex.readlex import Row
+from qslex.tables import rows_of
+
+PROPER_NOUN = "NP0"
+
+# The clitics a clitics.tsv row can attach to its stem. CLITIC_LETTERS in latin2qs.py lists the ones that keep their apostrophe in the output.
+CLITICS = frozenset({"'d", "'ll", "'m", "'re", "'s", "'ve", "n't"})
+
+# A C5 tag, or C5 tags joined with + as the corpus joins them for a word with a clitic (NP0+POS).
+C5_TAG = re.compile(r"[A-Z][A-Z0-9]{2}(?:\+[A-Z][A-Z0-9]{2})*")
+
+# The substitutions that the transliterator's analysis copy makes (latin2qs.ANALYSIS_CHARACTERS): ’ and ʼ become ', ‘ becomes `, “ and ” become ", and the zero width space becomes a space. A phrase is matched against that copy, so it is normalized with the same table. latin2qs imports this module, so the table is repeated here, and tests/test_fixups.py checks that the two are equal.
+PHRASE_CHARACTERS = {
+    "‘": "`",
+    "’": "'",
+    "ʼ": "'",
+    "“": '"',
+    "”": '"',
+    "\u200b": " ",
+}
+
+# Characters that a spellings.tsv or initials.tsv spelling cannot hold, because the converter writes the spelling into markup as it is.
+MARKUP_CHARACTERS = frozenset("&<>")
+
+
+class FixupError(ValueError):
+    """A fix-up file that cannot be read, a row that is not valid, or a row that does not fit the lexicon. The message begins with the file and line of the row, or with the file when the whole file is at fault."""
+
+
+class Kind(Enum):
+    """The kinds of fix-up rule. Each kind is read from one file in each directory (`FILES`)."""
+
+    PRONUNCIATION = "pronunciation"
+    ALIAS = "alias"
+    RESPELLING = "respelling"
+    SPELLING = "spelling"
+    CLITIC = "clitic"
+    NAME = "name"
+    TITLE = "title"
+    INITIAL = "initial"
+
+
+class FileFormat(NamedTuple):
+    """The name of a kind's file and its header."""
+
+    name: str
+    header: tuple[str, ...]
+
+
+FILES: Mapping[Kind, FileFormat] = MappingProxyType(
+    {
+        Kind.PRONUNCIATION: FileFormat(
+            "pronunciations.tsv", ("word", "pos", "ipa", "note")
+        ),
+        Kind.ALIAS: FileFormat("aliases.tsv", ("word", "headword", "note")),
+        Kind.RESPELLING: FileFormat(
+            "respellings.tsv", ("word", "phrase", "ipa", "note")
+        ),
+        Kind.SPELLING: FileFormat("spellings.tsv", ("word", "spelling", "note")),
+        Kind.CLITIC: FileFormat("clitics.tsv", ("word", "stem", "clitic", "note")),
+        Kind.NAME: FileFormat("names.tsv", ("word", "note")),
+        Kind.TITLE: FileFormat("titles.tsv", ("word", "note")),
+        Kind.INITIAL: FileFormat(
+            "initials.tsv", ("initial", "name", "spelling", "note")
+        ),
+    }
+)
+
+# The kinds that say how a word the lexicon lacks is written. They share one set of keys, so a word can have rows in only one of these files in each tier.
+WORD_KINDS = frozenset({Kind.PRONUNCIATION, Kind.ALIAS, Kind.SPELLING, Kind.CLITIC})
+
+
+@dataclass(frozen=True, eq=False)
+class Rule:
+    """One row of a fix-up file.
+
+    - `kind`: the file the row is in.
+    - `fields`: the row's columns, keyed by the names in the file's header, `note` included.
+    - `source`: the file's path, as a string.
+    - `line`: the row's line in the file, counted from 1. The header is line 1.
+    - `tier`: the index, counted from 0, of the row's directory in the list `load_fixups()` was given.
+
+    A rule is equal only to itself, so two identical rows in different files are two rules.
+    """
+
+    kind: Kind
+    fields: Mapping[str, str]
+    source: str
+    line: int
+    tier: int
+
+    @property
+    def word(self) -> str:
+        """The lowercase word the rule applies to: the `word` column, or for an initials rule the `name` column."""
+        return self.fields["name" if self.kind is Kind.INITIAL else "word"]
+
+    @property
+    def key(self) -> tuple[str, ...]:
+        """What identifies the rule within its file: two rows of one file in one tier with the same key are an error.
+
+        The key is the word for every kind except three. A pronunciation row's key adds its `pos`. A respelling's key adds its phrase, normalized as it is matched (`normalized_phrase()`) and in lowercase. An initial's key is the initial and the name.
+
+        For names, titles, initials and respellings, a row in a later tier replaces the rows with its key in earlier tiers. The four word kinds (pronunciations, aliases, spellings and clitics) are keyed by the word alone for that purpose, across all four files, as `load_fixups()` describes.
+        """
+        if self.kind is Kind.PRONUNCIATION:
+            return (self.word, self.fields["pos"])
+        if self.kind is Kind.RESPELLING:
+            return (self.word, normalized_phrase(self.fields["phrase"]).lower())
+        if self.kind is Kind.INITIAL:
+            return (self.fields["initial"], self.word)
+        return (self.word,)
+
+    @property
+    def location(self) -> str:
+        """`source:line`, as error messages and reports write it."""
+        return f"{self.source}:{self.line}"
+
+    def describe(self) -> str:
+        """The rule's kind and key in words, such as respelling “wind” in “the wind had”."""
+        if self.kind is Kind.RESPELLING and normalized_phrase(self.fields["phrase"]):
+            return f"respelling “{self.word}” in “{self.fields['phrase']}”"
+        if self.kind is Kind.PRONUNCIATION:
+            return f"pronunciation “{self.word}” {self.fields['pos']}"
+        if self.kind is Kind.INITIAL:
+            return f"initial “{self.fields['initial']}” before “{self.word}”"
+        return f"{self.kind.value} “{self.word}”"
+
+    def __str__(self) -> str:
+        return f"{self.location}: {self.describe()}"
+
+
+class Columns(NamedTuple):
+    """A spelling in the lexicon's three columns, in Quikscript (PUA) letters. `qs_junior` and `qs_x` are empty where they are the same as `qs`, as in the lexicon JSON."""
+
+    qs: str
+    qs_junior: str = ""
+    qs_x: str = ""
+
+
+@dataclass(frozen=True)
+class Fixups:
+    """The fix-up rules read from one or more directories, with each key's rule taken from the last tier that has it.
+
+    - `directories`: the directories, in tier order.
+    - `rules`: every rule in effect, in tier order, then in the order of `FILES`, then in line order.
+    - `overridden`: the rules that a later tier replaced. They are not in `rules`, and the transliterator never uses them.
+    - `spellings`: the Quikscript spelling of each pronunciation, spelling and initials rule in `rules` and `overridden`. A pronunciation is spelled by the build's mapping and rules, and has all three columns. A spelling or initials rule has only `qs`, which every grade uses.
+    - `pronunciation_rows`: for each word with pronunciation rules, the converter table's rows for it (see `qslex.converter.converter()`), built from those rules as the lexicon's rows are built from its entries.
+
+    `load_fixups()` makes these. `qslex.latin2qs.Transliterator.compile()` checks them against a lexicon.
+    """
+
+    directories: tuple[Path, ...]
+    rules: tuple[Rule, ...]
+    overridden: tuple[Rule, ...]
+    spellings: Mapping[Rule, Columns]
+    pronunciation_rows: Mapping[str, list[dict[str, str]]]
+
+    def of_kind(self, kind: Kind) -> tuple[Rule, ...]:
+        """The rules in effect of one kind, in the order of `rules`."""
+        return tuple(rule for rule in self.rules if rule.kind is kind)
+
+    def unused(self, used: Iterable[Rule]) -> list[Rule]:
+        """The rules in effect that are not in `used`, in the order of `rules`.
+
+        `used` is normally every rule that decided a piece in the conversions that used these fix-ups: the union of `Transliteration.used_fixups()` over them.
+        """
+        seen = set(used)
+        return [rule for rule in self.rules if rule not in seen]
+
+
+def normalized_phrase(phrase: str) -> str:
+    """`phrase` as a respelling matches it: the characters in `PHRASE_CHARACTERS` substituted, the other format characters (Unicode category Cf) dropped, and each run of whitespace made one space, with none at either end. The transliterator's analysis copy makes the same substitutions, so a phrase copied from the input matches it."""
+    substituted = "".join(PHRASE_CHARACTERS.get(c, c) for c in phrase)
+    visible = "".join(c for c in substituted if unicodedata.category(c) != "Cf")
+    return " ".join(visible.split())
+
+
+def phrase_pattern(phrase: str) -> re.Pattern[str]:
+    """The regular expression a respelling's phrase is found with in a run's analysis copy.
+
+    It matches the normalized phrase in any case, with any run of whitespace where the phrase has a space, and only where no letter, digit or underscore is directly before or after it. A hyphen is not a letter, so purple-tinged is found inside the purple-tinged sky.
+    """
+    parts = normalized_phrase(phrase).split(" ")
+    body = r"\s+".join(re.escape(part) for part in parts)
+    return re.compile(rf"(?<!\w){body}(?!\w)", re.IGNORECASE)
+
+
+def _error(rule: Rule, message: str) -> FixupError:
+    return FixupError(f"{rule.location}: {message}")
+
+
+def _check_key(rule: Rule, column: str) -> None:
+    value = rule.fields[column]
+    if not value or value != value.strip():
+        raise _error(rule, f"{column} must not be empty or begin or end with a space")
+    if value != value.lower() or "’" in value:
+        raise _error(
+            rule,
+            f"{column} {value!r} must be lowercase and use a straight apostrophe, "
+            f"as the transliterator's lookup keys do",
+        )
+
+
+def _letters(rule: Rule, column: str) -> str:
+    """The column's ·-prefixed letter names in Quikscript letters. Punctuation between the names, such as the slash of and/or, is kept as written, except &, < and >, which would make the output ill-formed markup. Any other character outside a letter name is an error, so a misspelled name such as ·Fe is not written out in Latin letters."""
+    spelling = rule.fields[column]
+    if not spelling.startswith("·"):
+        raise _error(rule, f"{column} must be ·-prefixed letter names: {spelling!r}")
+    if found := sorted(MARKUP_CHARACTERS.intersection(spelling)):
+        raise _error(
+            rule,
+            f"{column} {spelling!r} has {found}, which the converter would write "
+            f"into markup unescaped",
+        )
+    unknown = [
+        name
+        for name in unknown_names(spelling)
+        if len(name) != 1 or name.isalnum() or name.isspace() or name == "·"
+    ]
+    if unknown:
+        raise _error(rule, f"unknown letter names {unknown}")
+    return render_qs(parse(spelling))
+
+
+def _check(rule: Rule) -> None:
+    kind = rule.kind
+    _check_key(rule, "name" if kind is Kind.INITIAL else "word")
+    fields = rule.fields
+    if kind is Kind.PRONUNCIATION:
+        if not C5_TAG.fullmatch(fields["pos"]):
+            raise _error(
+                rule, f"pos must be a C5 tag such as NN1 or NP0, got {fields['pos']!r}"
+            )
+        if not fields["ipa"]:
+            raise _error(rule, "ipa must not be empty")
+    elif kind is Kind.ALIAS:
+        _check_key(rule, "headword")
+        if fields["headword"] == fields["word"]:
+            raise _error(rule, "an alias's headword must differ from its word")
+    elif kind is Kind.RESPELLING:
+        if not fields["ipa"]:
+            raise _error(rule, "ipa must not be empty")
+        phrase = normalized_phrase(fields["phrase"]).lower()
+        if phrase and not re.search(rf"(?<!\w){re.escape(rule.word)}(?!\w)", phrase):
+            raise _error(
+                rule,
+                f"the phrase {fields['phrase']!r} does not contain the word {rule.word!r}",
+            )
+    elif kind is Kind.CLITIC:
+        _check_key(rule, "stem")
+        clitic = fields["clitic"]
+        if clitic not in CLITICS:
+            raise _error(
+                rule, f"clitic must be one of {sorted(CLITICS)}, got {clitic!r}"
+            )
+        if fields["word"] != fields["stem"] + clitic:
+            raise _error(
+                rule,
+                f"word {fields['word']!r} must be the stem followed by the clitic",
+            )
+    elif kind is Kind.INITIAL:
+        initial = fields["initial"]
+        if len(initial) != 1 or not initial.isalpha() or not initial.isupper():
+            raise _error(rule, f"initial must be one capital letter, got {initial!r}")
+
+
+def _namespace(rule: Rule) -> tuple[str, tuple[str, ...]]:
+    """The set of keys a rule's key is unique in: the word kinds share one."""
+    if rule.kind in WORD_KINDS:
+        return ("word", (rule.word,))
+    return (rule.kind.value, rule.key)
+
+
+def _read_tier(
+    directory: Path, tier: int
+) -> dict[tuple[str, tuple[str, ...]], list[Rule]]:
+    if not directory.exists():
+        return {}
+    if not directory.is_dir():
+        raise FixupError(f"{directory}: not a directory")
+    names = {fmt.name for fmt in FILES.values()}
+    for path in sorted(directory.glob("*.tsv")):
+        if path.name not in names:
+            raise FixupError(
+                f"{path}: not a fix-up file; the fix-up files are {sorted(names)}"
+            )
+    found: dict[tuple[str, tuple[str, ...]], list[Rule]] = {}
+    for kind, (name, header) in FILES.items():
+        path = directory / name
+        if not path.is_file():
+            continue
+        _check_encoding(path)
+        try:
+            for lineno, source, row in rows_of(path, name, list(header)):
+                rule = Rule(
+                    kind,
+                    MappingProxyType(dict(zip(header, row, strict=True))),
+                    source,
+                    lineno,
+                    tier,
+                )
+                _check(rule)
+                namespace = _namespace(rule)
+                earlier = found.get(namespace)
+                if earlier is None:
+                    found[namespace] = [rule]
+                    continue
+                # A word can have several pronunciation rows, so the row this one repeats is the one with its part of speech, or a row of another word kind.
+                conflict = next(
+                    (
+                        other
+                        for other in earlier
+                        if kind is not Kind.PRONUNCIATION
+                        or other.kind is not Kind.PRONUNCIATION
+                        or other.key == rule.key
+                    ),
+                    None,
+                )
+                if conflict is None:
+                    earlier.append(rule)
+                    continue
+                raise _error(
+                    rule,
+                    f"{rule.describe()} is already in this tier at {conflict.location}",
+                )
+        except FixupError:
+            raise
+        except ValueError as error:
+            raise FixupError(str(error)) from error
+        except csv.Error as error:
+            raise FixupError(f"{path}: {error}") from error
+    return found
+
+
+def _check_encoding(path: Path) -> None:
+    """Raise FixupError, naming the file and the line, when `path` is not UTF-8. Python's decoding error gives a byte offset and no file name."""
+    data = path.read_bytes()
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError as error:
+        line = data.count(b"\n", 0, error.start) + 1
+        raise FixupError(
+            f"{path}:{line}: not UTF-8: {error.reason} at byte {error.start}"
+        ) from error
+
+
+def _spelled(rules: Sequence[Rule]) -> dict[Rule, Columns]:
+    """The spelling of each pronunciation, spelling and initials rule in `rules`."""
+    spelled: dict[Rule, Columns] = {}
+    pronunciations = [rule for rule in rules if rule.kind is Kind.PRONUNCIATION]
+    spell_row = speller(load_mapping()) if pronunciations else None
+    for rule in rules:
+        if rule.kind is Kind.SPELLING or rule.kind is Kind.INITIAL:
+            spelled[rule] = Columns(_letters(rule, "spelling"))
+        elif rule.kind is Kind.PRONUNCIATION and spell_row is not None:
+            word, pos, ipa = rule.word, rule.fields["pos"], rule.fields["ipa"]
+            try:
+                entry = spell_row(Row(f"{word}_{pos}", word, "", pos, ipa, 0, ""))
+            except ValueError as error:
+                raise _error(rule, f"cannot spell {ipa!r}: {error}") from error
+            # A stress mark or a space alone tokenizes, but spells no letter, and the word would be written as nothing.
+            if not any(ord(c) in NAME_OF for c in entry.qs):
+                raise _error(rule, f"the IPA {ipa!r} spells no Quikscript letter")
+            spelled[rule] = Columns(entry.qs, entry.junior, entry.x_letter)
+    return spelled
+
+
+def _uncombinable(
+    group: Sequence[Rule], spellings: Mapping[Rule, Columns], penn: Mapping[str, object]
+) -> Rule:
+    """The row of a word's pronunciation rows that `qslex.converter.converter()` refused, as it checks them: the first row whose C5 tag c5-to-penn.tsv lacks, when the rows have more than one spelling, or else the first row whose Junior or X-letter form differs from an earlier row's with the same spelling."""
+    if len({spellings[rule].qs for rule in group}) > 1:
+        for rule in group:
+            if rule.fields["pos"] not in penn:
+                return rule
+    forms: dict[str, tuple[str, str]] = {}
+    for rule in group:
+        columns = spellings[rule]
+        these = (columns.qs_junior or columns.qs, columns.qs_x or columns.qs)
+        if forms.setdefault(columns.qs, these) != these:
+            return rule
+    return group[0]
+
+
+def load_fixups(directories: Sequence[Path]) -> Fixups:
+    """Read the fix-up files in `directories`, which are given in tier order, from the most general to the most specific.
+
+    Every file is optional, and a directory that does not exist is read as an empty tier, so the index of each directory in `directories` is always its tier. A `.tsv` file in a directory that is not one of `FILES` is an error, so a misspelled file name is not ignored.
+
+    Each file has a header row and a `note` column, as this project's other tables do. A row whose key is already in an earlier tier replaces the earlier row, and a key that is repeated within one tier is an error. The four word kinds (pronunciations, aliases, spellings and clitics) share their keys, so one word cannot be in two of those files in a tier. A word can have several pronunciation rows with different `pos` in one tier, and a later tier's pronunciation rows for a word replace all of the earlier tier's rows for it.
+
+    Raises FixupError, naming the file and line, for a file that is not UTF-8, a bad header, a row with the wrong number of fields, a repeated key, an empty or malformed column, a spelling with &, < or >, an IPA string the segment mapping cannot tokenize or that spells no Quikscript letter, or pronunciation rows for one word that `qslex.converter.converter()` cannot combine. Whether the rows fit a lexicon is checked later, by `qslex.latin2qs.Transliterator.compile()`.
+    """
+    tiers = [_read_tier(Path(d), tier) for tier, d in enumerate(directories)]
+    order = {kind: index for index, kind in enumerate(FILES)}
+
+    def ordered(rules: Iterable[Rule]) -> list[Rule]:
+        return sorted(rules, key=lambda r: (r.tier, order[r.kind], r.line))
+
+    # Every row is spelled, the ones a later tier replaces included, so an error in one tier is reported whatever the other tiers hold.
+    spellings = _spelled(
+        ordered(rule for found in tiers for group in found.values() for rule in group)
+    )
+    effective: dict[tuple[str, tuple[str, ...]], list[Rule]] = {}
+    overridden: list[Rule] = []
+    for found in tiers:
+        for namespace, group in found.items():
+            overridden.extend(effective.get(namespace, ()))
+            effective[namespace] = group
+    rules = ordered(rule for group in effective.values() for rule in group)
+    pronunciations = [rule for rule in rules if rule.kind is Kind.PRONUNCIATION]
+
+    by_word: dict[str, list[Rule]] = {}
+    for rule in pronunciations:
+        by_word.setdefault(rule.word, []).append(rule)
+    penn = load_penn()
+    pronunciation_rows: dict[str, list[dict[str, str]]] = {}
+    for word, group in by_word.items():
+        entries = [
+            (word, r.fields["pos"], s.qs, s.qs_junior, s.qs_x)
+            for r in group
+            for s in (spellings[r],)
+        ]
+        try:
+            pronunciation_rows.update(converter(entries, penn))
+        except ConverterError as error:
+            raise _error(_uncombinable(group, spellings, penn), str(error)) from error
+
+    return Fixups(
+        directories=tuple(Path(d) for d in directories),
+        rules=tuple(rules),
+        overridden=tuple(overridden),
+        spellings=MappingProxyType(spellings),
+        pronunciation_rows=MappingProxyType(pronunciation_rows),
+    )

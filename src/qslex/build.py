@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -108,6 +108,35 @@ class BuildSummary:
         )
 
 
+def speller(mapping: Mapping) -> Callable[[Row], Entry]:
+    """A function that spells one row as `convert` spells each of its rows.
+
+    The quirk, override and rule tables are loaded once, when this is called. A caller that spells rows from its own table uses this instead of `convert` to tell which row an error such as `TokenizeError` came from.
+    """
+    quirks = load_quirks()
+    overrides = load_overrides(mapping)
+    tables = load_tables()
+
+    def spell_row(row: Row) -> Entry:
+        ipa, _ = normalize(row.ipa, quirks)
+        tokens = tokenize(ipa, mapping, overrides)
+        context = Context(row.word.lower(), row.pos, ipa, tuple(tokens))
+        result = spell(context, tables)
+        return Entry(
+            headword=row.headword,
+            latin=row.word,
+            qs=render_qs(parse(result.senior)),
+            junior=render_qs(parse(result.junior)) if result.junior else "",
+            x_letter=render_qs(parse(result.x_letter)) if result.x_letter else "",
+            shavian=row.shavian,
+            pos=row.pos,
+            ipa=ipa,
+            frequency=row.frequency,
+        )
+
+    return spell_row
+
+
 def convert(rows: Iterable[Row], mapping: Mapping) -> tuple[Entry, ...]:
     """Spells each row it is given, in order.
 
@@ -115,29 +144,8 @@ def convert(rows: Iterable[Row], mapping: Mapping) -> tuple[Entry, ...]:
 
     The IPA written out is the quirk-normalized string rather than the corpus’s, so that each row’s IPA matches its spelling. Upstream’s unrepaired IPA is in the vendored corpus. Compare against that when diffing with ReadLex.
     """
-    quirks = load_quirks()
-    overrides = load_overrides(mapping)
-    tables = load_tables()
-    out: list[Entry] = []
-    for row in rows:
-        ipa, _ = normalize(row.ipa, quirks)
-        tokens = tokenize(ipa, mapping, overrides)
-        context = Context(row.word.lower(), row.pos, ipa, tuple(tokens))
-        result = spell(context, tables)
-        out.append(
-            Entry(
-                headword=row.headword,
-                latin=row.word,
-                qs=render_qs(parse(result.senior)),
-                junior=render_qs(parse(result.junior)) if result.junior else "",
-                x_letter=render_qs(parse(result.x_letter)) if result.x_letter else "",
-                shavian=row.shavian,
-                pos=row.pos,
-                ipa=ipa,
-                frequency=row.frequency,
-            )
-        )
-    return tuple(out)
+    spell_row = speller(mapping)
+    return tuple(spell_row(row) for row in rows)
 
 
 def _nested(value: object) -> str:
