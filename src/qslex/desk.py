@@ -44,6 +44,8 @@ FONTS = {
     "MONO_REGULAR": "AbbotsMortonSpaceportMono-Regular.woff2",
 }
 FONT_DIR = Path("data") / "abbots-morton-spaceport"
+# The OFL asks for the license to go with the fonts, so the books' web edition and EPUBs, which ship the font files, ship this file beside them.
+FONT_LICENSE = "LICENSE-OFL-1.1.txt"
 MARKED_JS = Path("data") / "marked" / "marked.umd.js"
 
 SHA256 = {

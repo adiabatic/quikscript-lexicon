@@ -8,6 +8,10 @@ edition-url = "https://standardebooks.org/ebooks/h-p-lovecraft/short-fiction"
 # The colophon's first sentence reads "Short Fiction is a collection of short stories and novellas by H. P. Lovecraft." When every story of the Standard Ebooks collection has been added, this sentence should give the dates as Standard Ebooks' colophon does ("was compiled from short stories and novellas written and published between 1905 and 1935 by"). The owner asked for the dates to be left out until then. That wording does not fit the template's "is {description} by", so the template or this key will need to change with it.
 description = "a collection of short stories and novellas"
 
+# The EPUB's first release date, its dc:date, and the date and time of its current revision in UTC, its dcterms:modified and the timestamp of every file in it. `make books` fails when the EPUB changes and revised is not later than the revision in revision.toml (docs/books.md#the-revision-record).
+released = 2026-12-14
+revised = 2026-12-14T20:00:00Z
+
 # Lovecraft's invented language and the two Greenlandic (kl) words are written in Quikscript, from fix-up rows. Lovecraft does not write other languages in their own scripts, so by the conventions in books/README.md his foreign words are converted.
 convert-languages = ["x-chthonic", "kl"]
 

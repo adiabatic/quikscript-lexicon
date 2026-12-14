@@ -9,7 +9,7 @@ from enum import Enum
 from pathlib import Path
 from typing import NamedTuple
 
-from qslex.books.manifest import BACK_MATTER, FRONT_MATTER, MANIFEST, Book
+from qslex.books.manifest import BACK_MATTER, FRONT_MATTER, MANIFEST, Book, shown
 from qslex.books.markup import (
     IDENTITY,
     Document,
@@ -239,14 +239,6 @@ def render(result: Transliteration) -> Rendered:
 
 
 # --- reports ------------------------------------------------------------------
-
-
-def shown(path: Path) -> str:
-    """`path` as reports show it: relative to the working directory when it is inside it."""
-    try:
-        return str(path.resolve().relative_to(Path.cwd().resolve()))
-    except ValueError:
-        return str(path)
 
 
 def _line_starts(text: str) -> list[int]:

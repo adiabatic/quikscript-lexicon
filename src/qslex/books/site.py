@@ -1,6 +1,6 @@
-"""The web edition of the books: for each book a contents page, which holds its cover and its front and back matter, and one page for each of its stories; an index of the books; and the stylesheets, script and fonts they share (docs/books.md#the-web-edition).
+"""The web edition of the books: for each book a contents page, which holds its cover and its front and back matter and links to the book's EPUB, and one page for each of its stories; an index of the books; and the stylesheets, script and fonts they share (docs/books.md#the-web-edition). Each book's EPUB, which qslex.books.epub makes, is written beside its contents page.
 
-The pages are made from committed files only: each book's book.toml, its generated text/ and images/, and its local.css, the templates in books/templates/, and the vendored fonts. Nothing this module imports loads qslex.latin2qs, qslex.fixups or any third-party package, so the Pages workflow runs it with a Python that has no packages installed. qslex/books/__main__.py runs it for `python -m qslex.books site` before the build command's modules are imported.
+The pages are made from committed files only: each book's book.toml, its generated text/, images/ and revision.toml, and its local.css, the templates in books/templates/, and the vendored fonts. Nothing this module imports loads qslex.latin2qs, qslex.fixups or any third-party package, so the Pages workflow runs it with a Python that has no packages installed. qslex/books/__main__.py runs it for `python -m qslex.books site` before the build command's modules are imported.
 """
 
 from __future__ import annotations
@@ -10,15 +10,17 @@ import hashlib
 import html
 import re
 import sys
-import unicodedata
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from qslex.books.epub import EpubError, build_epub, file_name
 from qslex.books.manifest import (
     BACK_MATTER,
     FRONT_MATTER,
+    LOCAL_STYLESHEET,
     MATTER,
+    TEXT,
     Book,
     ManifestError,
     discover,
@@ -26,29 +28,27 @@ from qslex.books.manifest import (
 )
 from qslex.books.markup import (
     ATTRIBUTE,
+    WEB,
     Tag,
     TransformError,
     end_tag,
     find,
+    for_edition,
     markup,
+    plain,
     with_attribute,
 )
 from qslex.books.matter import COVER_NAME, IMAGES
-from qslex.desk import FONT_DIR, FONTS, PageError, asset, substitute
+from qslex.desk import FONT_DIR, FONT_LICENSE, FONTS, PageError, asset, substitute
 from qslex.readlex import repo_root
 
 BOOKS = "books"
 TEMPLATES = "templates"
 ASSETS = "assets"
 FONT_FOLDER = "fonts"
-LOCAL_STYLESHEET = "local.css"
-FONT_LICENSE = "LICENSE-OFL-1.1.txt"
 INDEX = "index.html"
 
-# The directory a book's Senior text is in: qslex.books.build.SENIOR.directory, which this module cannot import because build.py imports the converter. tests/test_books.py checks that the two agree.
-TEXT = "text"
-
-# Senior for the text, and Mono, which upstream recommends as the fallback for characters the Sans fonts lack. The keys are those of qslex.desk.FONTS and of the placeholders in web.css.
+# Senior for the text, and Mono, which upstream recommends as the fallback for characters the Sans fonts lack. The keys are those of qslex.desk.FONTS and of the placeholders in web.css. The EPUB embeds the same fonts (qslex.books.epub.EPUB_FONTS).
 WEB_FONTS = ("SANS_SENIOR_REGULAR", "SANS_SENIOR_BOLD", "MONO_REGULAR")
 
 SHARED = ("core.css", "web.css", "gloss.js")
@@ -85,7 +85,6 @@ VOID = frozenset(
     }
 )
 
-GLOSS = re.compile(r'<span title="([^"]*)">[^<]*</span>')
 VIEW_BOX = re.compile(r'viewBox="[-0-9.]+[ ,]+[-0-9.]+[ ,]+([0-9.]+)[ ,]+([0-9.]+)"')
 HEADING = re.compile(r"h[1-6]")
 SEGMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
@@ -101,21 +100,6 @@ class SiteError(ValueError):
 def version(data: bytes) -> str:
     """The cache-busting query for a file with the bytes `data`: the first eight hex digits of its SHA-256, so a browser fetches the file again when it changes."""
     return "?v=" + hashlib.sha256(data).hexdigest()[:8]
-
-
-def slug(text: str) -> str:
-    """`text` as one segment of a URL, as Standard Ebooks writes an author or title in its URLs: lowercase ASCII letters and digits, with a hyphen for each run of other characters, accents removed and apostrophes dropped. "H. G. Wells" gives h-g-wells."""
-    decomposed = unicodedata.normalize("NFKD", text)
-    letters = "".join(c for c in decomposed if not unicodedata.combining(c))
-    letters = re.sub(r"['’]", "", letters.lower())
-    return re.sub(r"[^a-z0-9]+", "-", letters).strip("-")
-
-
-def plain(markup_text: str) -> str:
-    """The Latin text of a piece of a book's text: each gloss span replaced by its title, other tags removed, character references decoded and whitespace collapsed. A heading's namer dots are inside its gloss spans, so they go with them."""
-    text = GLOSS.sub(lambda m: m.group(1), markup_text)
-    text = re.sub(r"<[^>]*>", " ", text)
-    return " ".join(html.unescape(text).replace("⁠", "").split())
 
 
 def html_tag(written: str, tag: Tag, where: str) -> str:
@@ -192,10 +176,11 @@ def html_text(
 ) -> Text:
     """The file of a book's text `source`, which the book build wrote, as the parts of an HTML page.
 
-    `links` maps the name of each other file of the book, such as uncopyright.xhtml, to its place in the web edition relative to the page this file is shown on: a URL, or a fragment such as #uncopyright for a file shown on the same page. A link to such a file is written to that place, with its own fragment, if it has one, in place of a fragment there. Raises SiteError when the file has no `<title>` with an `xml:lang`, no `<body>`, markup that cannot be written as HTML, or a link to anything but a place on the page, an https: URL or a file in `links`."""
+    `links` maps the name of each other file of the book, such as uncopyright.xhtml, to its place in the web edition relative to the page this file is shown on: a URL, or a fragment such as #uncopyright for a file shown on the same page. A link to such a file is written to that place, with its own fragment, if it has one, in place of a fragment there. The elements that only the EPUB has are removed first (`for_edition()`). Raises SiteError when the file has no `<title>` with an `xml:lang`, no `<body>`, markup that cannot be written as HTML, or a link to anything but a place on the page, an https: URL or a file in `links`."""
     links = links or {}
     source = source.replace("\r\n", "\n").replace("\r", "\n")
     try:
+        source = for_edition(source, WEB)
         title = find(source, lambda t: t.name == "title")
         body = find(source, lambda t: t.name == "body")
         if title is None or body is None or not body.opening:
@@ -303,7 +288,7 @@ def _read_text(path: Path) -> str:
 
 
 def load_web_book(directory: Path) -> WebBook:
-    """The book in `directory`, read from its book.toml, text/, images/cover.svg and local.css. Raises ManifestError for a manifest that is not valid, and SiteError for a missing text file or cover, a text file whose name cannot be a URL segment, or an author or title that gives no URL segment."""
+    """The book in `directory`, read from its book.toml, text/, images/cover.svg and local.css. Raises ManifestError for a manifest that is not valid, and SiteError for a missing text file or cover, or a text file whose name cannot be a URL segment."""
     book = load_book(directory)
     stories = [source.stem for source in book.sources]
     for name in stories:
@@ -331,15 +316,10 @@ def load_web_book(directory: Path) -> WebBook:
     cover = directory / IMAGES / COVER_NAME
     if not cover.is_file():
         raise SiteError(f"{cover}: no such file; build the book with `make books`")
-    author, title = slug(book.author), slug(book.title)
-    if not author or not title:
-        raise SiteError(
-            f"{directory / 'book.toml'}: the author or title gives no URL segment"
-        )
     stylesheet = directory / LOCAL_STYLESHEET
     return WebBook(
         book,
-        f"{author}/{title}",
+        book.path,
         tuple(texts),
         matter,
         cover.read_bytes(),
@@ -449,7 +429,12 @@ def _cover(web_book: WebBook, src: str) -> str:
 
 
 def _contents_page(
-    template: str, web_book: WebBook, shared: Shared, local: str | None, cover: str
+    template: str,
+    web_book: WebBook,
+    shared: Shared,
+    local: str | None,
+    cover: str,
+    epub: str,
 ) -> str:
     book = web_book.book
     language = html.escape(web_book.language)
@@ -468,6 +453,10 @@ def _contents_page(
         lines.append(f'\t\t\t\t<p class="author">{web_book.author}</p>')
     lines.append(
         f'\t\t\t\t<p class="latin" lang="{language}"><cite>{title}</cite> by {author}</p>'
+    )
+    lines.append(
+        f'\t\t\t\t<p class="latin" lang="{language}"><a href="{html.escape(epub)}" '
+        f'type="application/epub+zip">EPUB edition</a></p>'
     )
     entries = [
         _title_entry(
@@ -506,7 +495,9 @@ def _contents_page(
 def build_site(books: Path, root: Path) -> dict[str, bytes]:
     """Every file of the web edition of the books in `books`, by its path under books/ on the site, in path order. `root` is the repository, which holds the vendored fonts.
 
-    Raises SiteError, ManifestError or qslex.desk.PageError, each with a message that names the file at fault, when there are no books, a book or template cannot be read, two books would have the same URL, or a font does not match its recorded SHA-256.
+    Each book's EPUB is written beside its contents page (qslex.books.epub.build_epub).
+
+    Raises SiteError, ManifestError, qslex.books.epub.EpubError or qslex.desk.PageError, each with a message that names the file at fault, when there are no books, a book or template cannot be read, two books would have the same URL, a font does not match its recorded SHA-256, or a book's EPUB cannot be made or does not match its record of the book's revision.
     """
     names = discover(books)
     if not names:
@@ -560,7 +551,11 @@ def build_site(books: Path, root: Path) -> dict[str, bytes]:
             local = LOCAL_STYLESHEET + version(web_book.stylesheet)
         files[f"{web_book.path}/{COVER_NAME}"] = web_book.cover
         cover = COVER_NAME + version(web_book.cover)
-        contents = _contents_page(contents_template, web_book, shared, local, cover)
+        epub = file_name(web_book.book)
+        files[f"{web_book.path}/{epub}"] = build_epub(web_book.book, books, root)
+        contents = _contents_page(
+            contents_template, web_book, shared, local, cover, epub
+        )
         files[f"{web_book.path}/{INDEX}"] = contents.encode("utf-8")
         for index, text in enumerate(web_book.texts):
             page = _text_page(text_template, web_book, index, shared, local)
@@ -597,8 +592,8 @@ def main(argv: list[str] | None = None) -> int:
         description=(
             "Write the web edition of the books: DIR/books/index.html, a contents "
             "page for each book at DIR/books/<author>/<title>/index.html with a "
-            "page for each of its text files under it, and the files they share "
-            "under DIR/books/assets/"
+            "page for each of its text files and the book's EPUB under it, and the "
+            "files they share under DIR/books/assets/"
         ),
     )
     parser.add_argument(
@@ -626,7 +621,7 @@ def main(argv: list[str] | None = None) -> int:
         return NOT_BUILT
     try:
         files = build_site(books, root)
-    except (SiteError, ManifestError, PageError) as error:
+    except (SiteError, ManifestError, EpubError, PageError) as error:
         print(f"the site cannot be built: {error}")
         return NOT_BUILT
     for name, data in files.items():

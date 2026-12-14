@@ -228,6 +228,7 @@ def values(book: Book, credits: Credits) -> dict[str, str]:
         "__QS_AUTHOR__": attribute_value(book.author),
         "__QS_DESCRIPTION__": attribute_value(book.description),
         "__QS_EDITION_URL__": attribute_value(book.edition_url),
+        "__QS_WEB_PATH__": attribute_value(book.path),
         "__QS_PRODUCERS__": credits.producers_list(),
         "__QS_SOURCES__": credits.sources,
         "__QS_PAINTING__": credits.painting,

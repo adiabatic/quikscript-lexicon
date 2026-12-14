@@ -1,4 +1,4 @@
-"""The command line: `python -m qslex.books`, which builds one or more books, or checks their committed text (docs/books.md#running-it). `python -m qslex.books site` runs qslex.books.site instead, without importing this module."""
+"""The command line: `python -m qslex.books`, which builds one or more books and records the revision of each one's EPUB, or checks their committed files (docs/books.md#running-it). `python -m qslex.books site` and `python -m qslex.books epub` run qslex.books.site and qslex.books.epub instead, without importing this module."""
 
 from __future__ import annotations
 
@@ -17,10 +17,19 @@ from qslex.books.build import (
     checked_out,
     no_subdirectories,
     not_checked_out,
-    shown,
 )
-from qslex.books.manifest import Book, ManifestError, discover, load_book
-from qslex.books.matter import IMAGES
+from qslex.books.epub import (
+    RECORD,
+    EpubError,
+    Record,
+    RevisionError,
+    contents,
+    read_record,
+    revision,
+)
+from qslex.books.manifest import Book, ManifestError, discover, load_book, shown
+from qslex.books.matter import COVER_NAME, IMAGES
+from qslex.desk import PageError
 from qslex.fixups import FixupError, Rule, load_fixups
 from qslex.latin2qs import Transliterator
 from qslex.readlex import repo_root
@@ -32,9 +41,14 @@ FAILED = 1
 NOT_BUILT = 2
 
 
+def _root(build: BookBuild, out: Path | None) -> Path:
+    """The directory the build writes `build`'s files in: the book's own, or its directory in `out`."""
+    return out / build.book.name if out is not None else build.book.directory
+
+
 def _outputs(build: BookBuild, out: Path | None) -> dict[Path, dict[str, bytes]]:
     """The directories the build writes for `build`, each with its files by name: the edition's text directory and images/."""
-    root = out / build.book.name if out is not None else build.book.directory
+    root = _root(build, out)
     # Encoded as UTF-8 here and written as bytes, so the upstream file's line endings are kept on every platform.
     text = {name: data.encode("utf-8") for name, data in build.files.items()}
     return {root / build.edition.directory: text, root / IMAGES: dict(build.images)}
@@ -65,6 +79,20 @@ def _stale(outputs: dict[Path, dict[str, bytes]]) -> list[str]:
             for path in _orphans(directory, files)
         )
     return stale
+
+
+def _stale_record(path: Path, expected: Record) -> list[str]:
+    try:
+        recorded = read_record(path)
+    except EpubError:
+        recorded = None
+        if path.is_file():
+            return [f"{shown(path)} differs from a fresh build"]
+    if recorded is None:
+        return [f"{shown(path)} is missing"]
+    if recorded != expected:
+        return [f"{shown(path)} differs from a fresh build"]
+    return []
 
 
 def _write(
@@ -131,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument(
         "--draft",
         action="store_true",
-        help="write each book's text and cover even when it fails a check, with proofreading marks on unresolved words, and still exit with status 1",
+        help="write each book's text and cover even when it fails a check, with proofreading marks on unresolved words, or when its EPUB changed without a later revision, and still exit with status 1",
     )
     parser.add_argument(
         "--books-dir",
@@ -145,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=None,
         metavar="DIR",
-        help="write each book's text and cover to DIR/<book>/text/ and DIR/<book>/images/, and with --check compare them there, instead of in the book's directory",
+        help="write each book's text, cover and revision record to DIR/<book>/text/, DIR/<book>/images/ and DIR/<book>/revision.toml, and with --check compare them there, instead of in the book's directory",
     )
     parser.add_argument("--lexicon", type=Path, default=None, metavar="DIR")
     args = parser.parse_args(argv)
@@ -197,17 +225,48 @@ def main(argv: list[str] | None = None) -> int:
             continue
         builds.append(build)
         outputs = _outputs(build, args.out)
-        if not build.ok:
+        record_path = _root(build, args.out) / RECORD
+        # The EPUB is made from the text as it would be written, so a book that fails a check has no EPUB to record.
+        expected: Record | None = None
+        record: Record | None = None
+        unrevised: str | None = None
+        if build.ok:
+            try:
+                digest = contents(
+                    book,
+                    build.files,
+                    build.images[COVER_NAME],
+                    root,
+                    repo_root(),
+                )
+                expected = Record(book.revised, digest)
+                if not args.check:
+                    record = revision(
+                        book, read_record(record_path), digest, record_path
+                    )
+            except RevisionError as error:
+                unrevised = str(error)
+            except (EpubError, PageError) as error:
+                print(f"{book.name} cannot be built: {error}")
+                worst(NOT_BUILT)
+                continue
+        if not build.ok or unrevised:
             print(f"FAILED: {book.name}")
             for line in build.failures():
                 print(f"  {line}")
+            if unrevised:
+                print(f"  {unrevised}")
             worst(FAILED)
         if args.check:
-            if build.ok:
+            if expected is not None:
                 stale.extend(_stale(outputs))
-                files += sum(len(written) for written in outputs.values())
-        elif build.ok or args.draft:
+                stale.extend(_stale_record(record_path, expected))
+                files += sum(len(written) for written in outputs.values()) + 1
+        elif (build.ok and not unrevised) or args.draft:
             _write(build, outputs, args.draft)
+            if record is not None:
+                record_path.write_text(record.text(), encoding="utf-8", newline="\n")
+                print(f"wrote {shown(record_path)}")
         print(f"{book.name}: {build.summary()}")
 
     if every and builds:

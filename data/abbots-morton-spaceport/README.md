@@ -1,6 +1,6 @@
 # Vendored Abbots Morton Spaceport fonts
 
-The five `.woff2` files are unmodified copies from [adiabatic/abbots-morton-spaceport](https://github.com/adiabatic/abbots-morton-spaceport). They are vendored so that the pages in [`site/`](../../site), the books’ web pages and the VS Code extension’s stylesheets can be rebuilt from a clean checkout without network access. Each page in `site/` inlines the fonts it uses as `data:` URIs, so those pages also work from a `file:` URL with nothing else installed. The books’ web pages load the fonts as files, which the site command copies next to them ([`docs/books.md`](../../docs/books.md#the-web-edition)).
+The five `.woff2` files are unmodified copies from [adiabatic/abbots-morton-spaceport](https://github.com/adiabatic/abbots-morton-spaceport). They are vendored so that the pages in [`site/`](../../site), the books’ web pages and the VS Code extension’s stylesheets can be rebuilt from a clean checkout without network access. Each page in `site/` inlines the fonts it uses as `data:` URIs, so those pages also work from a `file:` URL with nothing else installed. The books’ web pages load the fonts as files, which the site command copies next to them ([`docs/books.md`](../../docs/books.md#the-web-edition)), and the books’ EPUBs embed the same files ([`docs/books.md`](../../docs/books.md#the-stylesheets-and-the-fonts)). Both ship `LICENSE-OFL-1.1.txt` beside the fonts, because the OFL asks for the license to go with them.
 
 |          |                                                                                                                                                    |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,7 +19,7 @@ The five `.woff2` files are unmodified copies from [adiabatic/abbots-morton-spac
 ## Which font is used where
 
 - **Sans Junior** draws each letter separately. **Sans Senior** joins letters. The Desk’s Junior/Senior toggle switches the preview and the fix popover between these two fonts. It does not change the spellings.
-- **Sans Senior** is also the font the VS Code extension bundles for Markdown previews and the Fixes panel (see `src/qslex/preview.py`), and the font of the books’ web pages, where Mono is the fallback.
+- **Sans Senior** is also the font the VS Code extension bundles for Markdown previews and the Fixes panel (see `src/qslex/preview.py`), and the font of the books’ web pages and EPUBs, where Mono is the fallback.
 - **Mono** includes all of [Departure Mono](https://departuremono.com/) as well as the Quikscript letters. The Desk uses it on its own for the text area and for code. It is also the fallback after each Sans font in the Desk’s `font-family` lists, for characters the Sans fonts do not have.
 
 Only these five files are vendored. The release also contains `.otf` files and a Mono Bold, which nothing here uses.

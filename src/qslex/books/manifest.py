@@ -4,11 +4,17 @@ from __future__ import annotations
 
 import re
 import tomllib
+import unicodedata
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 MANIFEST = "book.toml"
+
+# The directory of a book that its Senior text is in, which is qslex.books.build.SENIOR.directory, and the book's stylesheet. qslex.books.site and qslex.books.epub read both, and cannot import qslex.books.build, which imports the converter. tests/test_books.py checks that the two names of the text directory agree.
+TEXT = "text"
+LOCAL_STYLESHEET = "local.css"
 
 KEYS = frozenset(
     {
@@ -17,15 +23,29 @@ KEYS = frozenset(
         "upstream",
         "edition-url",
         "description",
+        "released",
+        "revised",
         "convert-languages",
         "source",
     }
 )
-REQUIRED = ("title", "author", "upstream", "edition-url", "description", "source")
+REQUIRED = (
+    "title",
+    "author",
+    "upstream",
+    "edition-url",
+    "description",
+    "released",
+    "revised",
+    "source",
+)
 SOURCE_KEYS = frozenset({"file", "extract"})
 
 # The imprint and colophon link to the Standard Ebooks edition. The build checks the URL against the upstream content.opf; this prefix is checked here so the site command, which cannot read the upstream repository, can rely on it.
 EDITION_URL = "https://standardebooks.org/ebooks/"
+
+# The address GitHub Pages serves the site at. A book's web edition is at books/<author>/<title>/ under it, and that URL is the identifier of its EPUB.
+LIBRARY_URL = "https://library.quikscript.net/"
 
 # The front and back matter the build writes from books/templates/matter/ for every book, by file name without .xhtml, in the order a reader meets them: the front matter before the sources, the back matter after them.
 FRONT_MATTER = ("titlepage", "imprint")
@@ -35,6 +55,22 @@ MATTER = FRONT_MATTER + BACK_MATTER
 
 class ManifestError(ValueError):
     """A book.toml that cannot be read or does not follow the schema. The message begins with the file's path."""
+
+
+def shown(path: Path) -> str:
+    """`path` as reports show it: relative to the working directory when it is inside it."""
+    try:
+        return str(path.resolve().relative_to(Path.cwd().resolve()))
+    except ValueError:
+        return str(path)
+
+
+def slug(text: str) -> str:
+    """`text` as one segment of a URL, as Standard Ebooks writes an author or title in its URLs: lowercase ASCII letters and digits, with a hyphen for each run of other characters, accents removed and apostrophes dropped. "H. G. Wells" gives h-g-wells."""
+    decomposed = unicodedata.normalize("NFKD", text)
+    letters = "".join(c for c in decomposed if not unicodedata.combining(c))
+    letters = re.sub(r"['’]", "", letters.lower())
+    return re.sub(r"[^a-z0-9]+", "-", letters).strip("-")
 
 
 @dataclass(frozen=True)
@@ -68,6 +104,8 @@ class Book:
     - `upstream`: the name of the upstream repository's directory under books/upstream/.
     - `edition_url`: the URL of the Standard Ebooks edition the book is made from.
     - `description`: what the book is, as the colophon's first sentence gives it after the title and "is", such as "a collection of short stories and novellas".
+    - `released`: the date the book's EPUB was first released, which is its `dc:date`.
+    - `revised`: the date and time, in UTC, of the EPUB's current revision, which is its `dcterms:modified` and the timestamp of every file in it. It is no earlier than `released`.
     - `convert_languages`: the `xml:lang` tags, casefolded, whose text is converted to Quikscript instead of being kept in Latin letters.
     - `sources`: the files the book is built from, in manifest order. Their output names are distinct, and none is the name of a file of the front or back matter.
     """
@@ -78,6 +116,8 @@ class Book:
     upstream: str
     edition_url: str
     description: str
+    released: date
+    revised: datetime
     convert_languages: frozenset[str]
     sources: tuple[Source, ...]
 
@@ -85,6 +125,16 @@ class Book:
     def name(self) -> str:
         """The book's directory name, which names the book on the command line and in reports."""
         return self.directory.name
+
+    @property
+    def path(self) -> str:
+        """The book's directory under books/ on the site, author/title, each written as Standard Ebooks writes it in its URLs (`slug()`), such as h-g-wells/the-time-machine."""
+        return f"{slug(self.author)}/{slug(self.title)}"
+
+    @property
+    def url(self) -> str:
+        """The URL of the book's contents page in the web edition, which is also the identifier of its EPUB."""
+        return f"{LIBRARY_URL}books/{self.path}/"
 
     @property
     def texts(self) -> tuple[str, ...]:
@@ -163,6 +213,29 @@ def _languages(path: Path, value: Any) -> frozenset[str]:
     return frozenset(seen)
 
 
+def _released(path: Path, value: Any) -> date:
+    # A TOML date-time is read as a datetime, which is a subclass of date.
+    if not isinstance(value, date) or isinstance(value, datetime):
+        raise ManifestError(
+            f"{path}: released must be a TOML date with no time, such as 2026-12-14"
+        )
+    return value
+
+
+def _revised(path: Path, value: Any) -> datetime:
+    # The EPUB's dcterms:modified is written to the second in UTC, so a fraction of a second or another offset could not be written as given.
+    if (
+        not isinstance(value, datetime)
+        or value.utcoffset() != timedelta(0)
+        or value.microsecond
+    ):
+        raise ManifestError(
+            f"{path}: revised must be a TOML date-time in UTC to the second, "
+            f"such as 2026-12-14T18:30:00Z"
+        )
+    return value
+
+
 def discover(books: Path) -> list[str]:
     """The names of the directories in `books` that have a book.toml, sorted."""
     if not books.is_dir():
@@ -173,7 +246,7 @@ def discover(books: Path) -> list[str]:
 def load_book(directory: Path) -> Book:
     """Read and check `directory`/book.toml.
 
-    Raises ManifestError, with the file's path at the start of the message, when the file is missing or is not valid TOML; when a key is unknown or missing; when title, author, upstream, edition-url, description or a source's file is not a non-empty string; when upstream is not a single directory name; when edition-url is not a Standard Ebooks ebook URL; when a source's file is not a relative .xhtml path inside the upstream repository; when extract is empty or contains whitespace; when a convert-languages entry is English, contains whitespace or is repeated; when two sources have the same file name, so they would be written to the same output file; and when a source has the name of a file of the front or back matter, which the build writes from a template.
+    Raises ManifestError, with the file's path at the start of the message, when the file is missing or is not valid TOML; when a key is unknown or missing; when title, author, upstream, edition-url, description or a source's file is not a non-empty string; when title or author has no ASCII letter or digit for its URL segment; when released is not a date without a time, when revised is not a date-time in UTC to the second, or when revised is earlier than released; when upstream is not a single directory name; when edition-url is not a Standard Ebooks ebook URL; when a source's file is not a relative .xhtml path inside the upstream repository; when extract is empty or contains whitespace; when a convert-languages entry is English, contains whitespace or is repeated; when two sources have the same file name, so they would be written to the same output file; and when a source has the name of a file of the front or back matter, which the build writes from a template.
     """
     path = directory / MANIFEST
     if not path.is_file():
@@ -191,6 +264,12 @@ def load_book(directory: Path) -> Book:
             raise ManifestError(f"{path}: {key} is missing")
     title = _text(path, "", "title", table["title"])
     author = _text(path, "", "author", table["author"])
+    # The URL of the book's pages and the name of its EPUB are made from these.
+    if not slug(title) or not slug(author):
+        raise ManifestError(
+            f"{path}: title and author must each have an ASCII letter or digit, "
+            f"from which the book's URL is made"
+        )
     upstream = _text(path, "", "upstream", table["upstream"])
     if "/" in upstream or "\\" in upstream or upstream in {".", ".."}:
         raise ManifestError(
@@ -204,6 +283,12 @@ def load_book(directory: Path) -> Book:
             f"Ebooks edition, beginning with {EDITION_URL}"
         )
     description = _text(path, "", "description", table["description"])
+    released = _released(path, table["released"])
+    revised = _revised(path, table["revised"])
+    if revised.date() < released:
+        raise ManifestError(
+            f"{path}: revised {revised.date()} is earlier than released {released}"
+        )
     languages = _languages(path, table.get("convert-languages", []))
     tables = table["source"]
     if not isinstance(tables, list) or not tables:
@@ -229,6 +314,8 @@ def load_book(directory: Path) -> Book:
         upstream,
         edition_url,
         description,
+        released,
+        revised,
         languages,
         sources,
     )

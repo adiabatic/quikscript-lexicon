@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The navigation document of every book's EPUB, after Standard Ebooks' toc.xhtml, which Standard Ebooks releases into the public domain under CC0 1.0 Universal. qslex.books.epub writes the entries of the table of contents and of the landmarks from the book's text, with labels in Latin letters (docs/books.md#the-navigation-document). -->
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="__QS_LANGUAGE__">
+	<head>
+		<title>Table of Contents</title>
+	</head>
+	<body epub:type="frontmatter">
+		<nav aria-labelledby="toc-title" id="toc" epub:type="toc">
+			<h2 id="toc-title" epub:type="title">Table of Contents</h2>
+			<ol>
+__QS_TOC__
+			</ol>
+		</nav>
+		<nav aria-labelledby="landmarks-title" id="landmarks" epub:type="landmarks">
+			<h2 id="landmarks-title" epub:type="title">Landmarks</h2>
+			<ol>
+__QS_LANDMARKS__
+			</ol>
+		</nav>
+	</body>
+</html>
