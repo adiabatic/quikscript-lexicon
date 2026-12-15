@@ -1,3 +1,2 @@
 word	phrase	dot	note
-short	Short Fiction is	yes	the book’s title in the first sentence of the colophon takes one dot, on its first word, as it does in the imprint and as in the Lovecraft collection; spaCy marks no named entity for it here
-omnilingual	illustrations of “Omnilingual”	yes	the title of the story in the colophon’s credit for its illustrations takes one dot, as the titles of works in running text do; spaCy marks no named entity for it
+astounding	Astounding Science Fiction	no	the first word of the magazine’s name, in the colophon and the Uncopyright; a periodical’s name is a title, which takes no dot for being a title, by the owner’s ruling, and no word of it is a name; spaCy marks it as an organization’s name

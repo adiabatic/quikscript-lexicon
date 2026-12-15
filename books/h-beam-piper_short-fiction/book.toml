@@ -10,7 +10,7 @@ description = "a collection of short stories and novellas"
 
 # The EPUB's first release date, its dc:date, and the date and time of its current revision in UTC, its dcterms:modified and the timestamp of every file in it. `make books` fails when the EPUB changes and revised is not later than the revision in revision.toml (docs/books.md#the-revision-record).
 released = 2026-12-14
-revised = 2026-12-14T11:39:00Z
+revised = 2026-12-15T12:14:00Z
 
 # The Spanish soroche is written in Quikscript, from a fix-up row. Piper does not write other languages in their own scripts (every language Standard Ebooks tags in the collection is in Latin letters), so by the conventions in books/README.md his foreign words are converted. Only the languages of the stories added so far are listed.
 #

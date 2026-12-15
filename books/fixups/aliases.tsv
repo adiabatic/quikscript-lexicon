@@ -1,6 +1,7 @@
 word	headword	note
 archeological	archaeological	American spelling
 capt.	captain	the title Capt., read as Captain; spaCy splits it into Capt and the period, and the lexicon reads capt as a word
+crò-magnon	cro-magnon	the accented spelling of the lexicon’s Cro-Magnon, in “the first Crò-Magnon cave-artist”; spaCy splits it at the hyphen, and the lexicon’s phrase does not match the accented Crò
 molded	moulded	American spelling
 molding	moulding	American spelling
 odor	odour	American spelling

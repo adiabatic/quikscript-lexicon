@@ -11,6 +11,11 @@ if sys.argv[1:2] == ["epub"]:
 
     sys.exit(epub(sys.argv[2:]))
 
+if sys.argv[1:2] == ["reach"]:
+    from qslex.books.reach import main as reach
+
+    sys.exit(reach(sys.argv[2:]))
+
 from qslex.books.cli import main
 
 sys.exit(main())

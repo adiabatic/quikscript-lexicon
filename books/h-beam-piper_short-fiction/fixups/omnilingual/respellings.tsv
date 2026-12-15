@@ -1,22 +1,38 @@
-word	phrase	ipa	note
-axes	ice axes	ˈæksƏz	the plural of axe, not of axis
-bows	with bows and spears	bəʊz	weapons
-bows	swords and bows	bəʊz	weapons
-deserts	the high deserts	ˈdezəRts	
-deserts	barren deserts	ˈdezəRts	
-evening	the evening telecast	ˈiːvnɪŋ	
-evening	the next evening	ˈiːvnɪŋ	
-evening	that evening	ˈiːvnɪŋ	
-lead	in the lead	liːd	
-minute	minute delicacy	maɪˈnjuːt	tiny; spaCy tags it a noun
-minute	the minute life	maɪˈnjuːt	tiny
-putting	start putting in	ˈpʊtɪŋ	
-putting	not putting the thought	ˈpʊtɪŋ	
-reading	Reading Room	ˈriːdɪŋ	spaCy tags it a proper noun, which is the town
-represented	elements they represented	ˌreprɪˈzentƏd	
-swinging	swinging the portable floodlight	ˈswɪŋɪŋ	
-tinged	purple-tinged	tɪndʒd	from tinge
-used	people used to keep	juːzd	employed; the converter writes every “used to” as the habitual one
-wind	The wind had shifted	wɪnd	
-wind	where wind and dust	wɪnd	
-wind	wind-rotor	wɪnd	
+word	phrase	ipa	pos	note
+axes	ice axes	ˈæksƏz		the plural of axe, not of axis
+bows	with bows and spears	bəʊz		weapons
+bows	swords and bows	bəʊz		weapons
+deserts	the high deserts	ˈdezəRts		
+deserts	barren deserts	ˈdezəRts		
+evening	the evening telecast	ˈiːvnɪŋ		
+evening	the next evening	ˈiːvnɪŋ		
+evening	that evening	ˈiːvnɪŋ		
+lead	in the lead	liːd		
+minute	minute delicacy	maɪˈnjuːt		tiny; spaCy tags it a noun
+minute	the minute life	maɪˈnjuːt		tiny
+putting	start putting in	ˈpʊtɪŋ		
+putting	not putting the thought	ˈpʊtɪŋ		
+reading	Reading Room	ˈriːdɪŋ		spaCy tags it a proper noun, which is the town
+represented	elements they represented	ˌreprɪˈzentƏd		
+swinging	swinging the portable floodlight	ˈswɪŋɪŋ		
+tinged	purple-tinged	tɪndʒd		from tinge
+used	people used to keep	juːzd		employed, in “the shifts these people used to keep a civilization going here”; the converter writes both spellings where a noun stands before the subject
+wind	The wind had shifted	wɪnd		
+wind	where wind and dust	wɪnd		
+wind	wind-rotor	wɪnd		
+that	always find that	ðæt	DT0	the demonstrative pronoun, the object of find; spaCy tags it a conjunction
+that	find that, sometime	ðæt	DT0	the demonstrative pronoun, the object of find; spaCy tags it a conjunction
+that	meant that sounds	ðæt	CJT	the conjunction after meant, in “meant that sounds like -ng or -ch or -sh were single letters”; spaCy tags it a determiner
+that	that tall one	ðæt	DT0	the demonstrative before “tall one”; spaCy tags it a conjunction
+that	time that had come out	ðæt	DT0	the demonstrative pronoun, the subject of “had come out”; spaCy tags it a relative
+that	this, that would	ðæt	CJT	the relative, in “something like this, that would be self-explanatory”; spaCy tags it a determiner
+that	Or that later	ðæt	DT0	the demonstrative before “later but not less distinguished Hittitologist”; spaCy tags it a conjunction
+that	expected that to erase	ðæt	DT0	the demonstrative pronoun, the object of expected; spaCy tags it a conjunction
+that	that isn’t right	ðæt	DT0	the demonstrative pronoun, the subject of “isn’t right”; spaCy tags it a relative
+that	grade, that is	ðæt	DT0	the demonstrative pronoun of “that is” at the end of the sentence, meaning “I mean”; spaCy tags it a relative
+that	somewhere, that will give	ðæt	CJT	the relative, in “There must be something, somewhere, that will give us the meaning of a few words”; the tag chose this, and the dependency parse read it as a demonstrative subject
+that	completely that such activities	ðæt	CJT	the conjunction of the cleft sentence “it wasn’t till … about the time they died out completely that such activities as publishing ended”; the tag chose this, and the dependency parse read it as a determiner of activities
+that	experience that a language	ðæt	CJT	the conjunction, in “It’s against all archaeological experience that a language so completely dead as this one could be deciphered”; the tag chose this, and the dependency parse read it as a demonstrative subject
+that	departments—that had	ðæt	CJT	the relative, whose antecedent is the room, in “we hit a room—it must have been the reference library for one of the departments—that had close to five hundred books in it”; the tag chose this, and the dependency parse read it as a demonstrative subject
+grave	grave-robber	ɡreɪv		a tomb, in “grave-robber”; the lexicon’s other row is the accent ɡrɑːv; the tag chose this as an adjective, and the transformer model’s noun tag selects both rows
+that	wait that long	ðæt	AV0	the adverb of degree, in “We won’t need to wait that long”, which contractions.tsv writes with the sign; the tag chose this, and the transformer model tags it a determiner

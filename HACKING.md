@@ -7,7 +7,7 @@ make artifacts     # rewrite lexicon/
 make site          # rewrite site/index.html and site/lookup.html
 make payload       # rewrite editor/server/payload.json
 make preview       # rewrite the VS Code client's generated stylesheets
-make books         # rewrite each book's text/, images/ and revision.toml under books/
+make books         # rewrite each book's text/, decisions/, images/ and revision.toml under books/
 make pages         # write tmp/site: site/ plus the books' web pages and EPUBs, as GitHub Pages serves them
 make validate-epub # check the EPUBs in tmp/site with epubveri, which tools/epubveri.sh downloads on its first run
 make serve-locally # make pages, then serve tmp/site at http://localhost:8000/
@@ -20,6 +20,8 @@ git submodule update --init
 ```
 
 `make check` fails without them, and its message gives that command. [`books/README.md`](books/README.md) describes the books, and [`docs/books.md`](docs/books.md) the build.
+
+`uv run python -m qslex.books reach` reports what the fix-up rows shared by a book’s stories decide in the stories the book does not build yet ([`docs/books.md`](docs/books.md#the-reach-report)). It is run on demand, and `make check` does not run it.
 
 [`docs/pipeline.md`](docs/pipeline.md#regenerating) explains how `make check` catches an out-of-date `lexicon/`, and what a corpus bump involves.
 

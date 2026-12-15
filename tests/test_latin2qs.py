@@ -10,15 +10,20 @@ import pytest
 pytest.importorskip("spacy")
 
 from qslex import latin2qs  # noqa: E402
+from qslex.converter import FALLBACK  # noqa: E402
 from qslex.csur import NAME_OF  # noqa: E402
 from qslex.latin2qs import (  # noqa: E402
+    LETTER_WORDS,
+    MODEL,
     PARENTHESES,
     PREFIXES,
     SUFFIXES,
+    TAG_FALLBACKS,
     MarkupRules,
     Options,
     PhraseWord,
     Piece,
+    Pronunciation,
     Run,
     Status,
     Transliterator,
@@ -27,6 +32,8 @@ from qslex.latin2qs import (  # noqa: E402
     fold_accents,
     is_markup,
     main,
+    neighbor,
+    pipeline,
     render,
     strict_report,
     unresolved,
@@ -90,6 +97,55 @@ def test_that_splits_demonstrative_from_conjunction(t: Transliterator) -> None:
     out = words(t, "I know that that man is here.")
     assert out[2] == qs("·They·Tea")
     assert out[3] == qs("·They·At·Tea")
+
+
+SO_THAT = (
+    "except that",
+    "given that",
+    "now that",
+    "save that",
+    "so that",
+    "that is",
+)
+
+
+def test_a_phrase_that_only_chooses_between_rows_with_one_ipa_is_not_merged(
+    t: Transliterator,
+) -> None:
+    assert t.phrases - t.merged_phrases == set(SO_THAT)
+    out = by_text(t, "He did it so that the ends met.")
+    assert (out["so"].spelling, out["that"].spelling) == (
+        qs("·See"),
+        qs("·They·Tea"),
+    )
+    assert "so that" not in out
+    # The lexicon spells the phrase with the demonstrative's spelling, which is right at the Junior grade, where both rows of that are spelled so.
+    assert t.rows_of["so that"][-1]["qs"] == qs("·See·Owe") + " " + qs("·They·At·Tea")
+    junior = by_text(t, "He did it so that the ends met.", junior=True)
+    assert (junior["so"].spelling, junior["that"].spelling) == (
+        qs("·See·Owe"),
+        qs("·They·At·Tea"),
+    )
+
+
+def test_the_tag_decides_that_before_is(t: Transliterator) -> None:
+    relative = by_text(t, "It is an item that is in the public domain.")
+    assert relative["that"].spelling == qs("·They·Tea")
+    demonstrative = by_text(t, "That is why he left.")
+    assert demonstrative["That"].spelling == qs("·They·At·Tea")
+
+
+def test_a_phrase_still_decides_a_heteronym_whose_rows_differ_in_ipa(
+    t: Transliterator,
+) -> None:
+    # Alone, the noun lead is ambiguous. The phrase's IPA says which lead a lead singer is.
+    assert pieces(t, "It was the lead.")[3].status is Status.AMBIGUOUS
+    (phrase,) = [p for p in pieces(t, "She is the lead singer.") if " " in p.key]
+    assert "lead singer" in t.merged_phrases
+    assert (phrase.status, phrase.spelling.split(" ")[0]) == (
+        Status.MATCHED,
+        qs("·Low·Eat·Day"),
+    )
 
 
 def test_relative_that_is_the_conjunction(t: Transliterator) -> None:
@@ -257,6 +313,34 @@ def test_that_contracts_only_when_not_demonstrative(t: Transliterator) -> None:
     assert out[3] == qs("·They·At·Tea")
 
 
+def test_a_word_of_a_merged_phrase_takes_its_contraction(t: Transliterator) -> None:
+    # The lexicon spells the phrases “a little” and “a little more” from their IPA, with little in full and in two different ways.
+    full = [t.rows_of[phrase][-1]["qs"].split(" ")[1] for phrase in PHRASES]
+    assert full == [qs("·Low·It·Tea·Low"), qs("·Low·It·Tea·Utter·Low")]
+    text = "He ate a little bread and a little more cheese."
+    senior = pieces(t, text)
+    assert [p.key for p in senior if " " in p.key] == list(PHRASES)
+    assert [p.spelling.split(" ")[:2] for p in senior if " " in p.key] == [
+        [qs("·Utter"), qs("·Low·It·Low")]
+    ] * 2
+    plain = pieces(t, text, contractions=False)
+    assert [p.spelling.split(" ")[1] for p in plain if " " in p.key] == full
+    assert words(t, "He is little.")[2] == qs("·Low·It·Low") + "."
+
+
+def test_a_phrase_that_is_a_name_does_not_contract(t: Transliterator) -> None:
+    (place,) = [
+        p
+        for p in pieces(t, "He lived at Radcliffe on Trent for a year.")
+        if p.key == "radcliffe on trent"
+    ]
+    assert place.spelling.split(" ")[1] == qs("·Ox·No")
+    assert words(t, "He sat on it.")[2] == qs("·Ox")
+
+
+PHRASES = ("a little", "a little more")
+
+
 def test_a_name_never_contracts(t: Transliterator) -> None:
     assert words(t, "Will Smith arrived.", contractions=True)[0] == "·" + qs(
         "·Way·It·Low"
@@ -353,6 +437,41 @@ def test_an_all_caps_word_that_is_not_an_initialism_takes_no_dot(
     t: Transliterator,
 ) -> None:
     assert words(t, "PLEASE STOP")[0] == qs("·Pea·Low·Eat·Zoo")
+
+
+def test_an_initialism_written_with_periods_takes_one_dot(t: Transliterator) -> None:
+    # spaCy makes a token of each letter and of each period. The first letter has the dot, and the periods are copied.
+    out = t.transliterate("He joined the U.N. and saw the U.S.A. in 300 B.C.")
+    assert "·" + qs("·Ye·Ooze") + "." + qs("·Et·No") + ". " in out
+    # A letter of an initialism is the letter whatever its tag: the A is not the article ·Utter.
+    assert "·" + qs("·Ye·Ooze") + "." + qs("·Et·See") + "." + qs("·Eight") + ". " in out
+    assert "·" + qs("·Bay·Eat") + "." + qs("·See·Eat") + "." in out
+    # The I is not the pronoun, which takes no dot.
+    assert t.transliterate("an I.Q. test").split()[1] == (
+        "·" + qs("·I") + "." + qs("·Key·Ye·Ooze") + "."
+    )
+    # The initials of a name are written with a space after each period, and each is a letter of its own.
+    got = [(p.text, p.dot) for p in t.transliteration("by H. P. Robinson").pieces()]
+    assert [dot for text, dot in got if text in ("H", "P")] == ["·", "·"]
+
+
+def test_an_abbreviation_that_ends_a_clause_keeps_the_period(t: Transliterator) -> None:
+    saint = qs("·See·Utter·No·Tea")
+    text = '<p>He lived on Baker <abbr class="x eoc">St.</abbr> Then he moved.</p>'
+    result = t.transliteration(text, markup=True)
+    (piece,) = [p for p in result.pieces() if p.text == "St."]
+    assert (piece.spelling, piece.alternatives) == (saint + ".", (saint + ".",))
+    assert f'<abbr class="x eoc">{saint}.</abbr> ' in result.text
+    assert "".join(s.source for s in result.segments) == text
+    # Without the class the spelling replaces the period, as in plain text.
+    plain = text.replace(' class="x eoc"', "")
+    assert f"<abbr>{saint}</abbr> " in t.transliterate(plain, markup=True)
+    # A caller's own rule decides which elements end a clause.
+    never = MarkupRules(ends_clause=lambda name, attributes: False)
+    assert f">{saint}</abbr> " in t.transliterate(text, markup=True, rules=never)
+    # A token whose period is a token of its own loses nothing, and gets no second period.
+    text = '<p>He left, <abbr class="eoc">etc.</abbr> And more.</p>'
+    assert qs("·No·No·No") + ".</abbr>" in t.transliterate(text, markup=True)
 
 
 # --- punctuation and ordinals -------------------------------------------------
@@ -459,13 +578,108 @@ def test_a_constructed_ful_splits_on_the_part_of_speech(t: Transliterator) -> No
 # --- words that change before “to” --------------------------------------------
 
 
+JUST, JUZD = qs("·Ye·Ooze·See·Tea"), qs("·Ye·Ooze·Zoo·Day")
+HAS_TO, HAS = qs("·He·At·See"), qs("·He·At·Zoo")
+SUPPOST, SUPPOZD = qs("·See·Utter·Pea·Owe·See·Tea"), qs("·See·Utter·Pea·Owe·Zoo·Day")
+BOTH = "both"
+
+
+def before_to(t: Transliterator, text: str, word: str) -> tuple[str, bool | None]:
+    """The spelling of `word` in `text`, and what `before_to()` decides for it."""
+    result = t.transliteration(text)
+    (run,) = result.runs
+    ((piece, token),) = [
+        (p, tok) for p, tok in zip(run.pieces, run.doc, strict=True) if p.text == word
+    ]
+    decided = t.before_to(token)
+    assert decided is not None and decided.reason
+    assert (piece.status is Status.AMBIGUOUS) == (decided.form is None)
+    return piece.spelling, decided.form
+
+
 def test_have_to_devoices_before_an_infinitive(t: Transliterator) -> None:
     assert words(t, "I have to go now.", contractions=False)[1] == qs("·He·At·Fee")
     assert words(t, "I have two cats.", contractions=False)[1] == qs("·He·At·Vie")
+    assert before_to(t, "He has to go.", "has") == (HAS_TO, True)
+    assert before_to(t, "Anybody who has to work knows it.", "has") == (HAS_TO, True)
+    # “to” before something that is no verb is the preposition.
+    assert before_to(t, "She gave what she has to the poor.", "has") == (HAS, False)
+    assert t.before_to(t.tokenize("He has two cats.")[1]) is None
 
 
-def test_used_to_devoices_in_the_past_tense(t: Transliterator) -> None:
-    assert words(t, "I used to swim.")[1] == qs("·Ye·Ooze·See·Tea")
+@pytest.mark.parametrize(
+    "text",
+    [
+        "He looked upon all that the universe has to hold of horror.",
+        "You ought to hear what he has to say.",
+        "That was a question every paratimer has to answer.",
+    ],
+)
+def test_has_to_is_ambiguous_where_its_verbs_object_can_be_before_the_subject(
+    t: Transliterator, text: str
+) -> None:
+    assert before_to(t, text, "has") == (HAS_TO + "⬌" + HAS, None)
+
+
+def test_a_relative_pronoun_after_a_preposition_is_no_object(t: Transliterator) -> None:
+    text = "They were courses in which nobody ever has to do any work."
+    assert before_to(t, text, "has") == (HAS_TO, True)
+
+
+@pytest.mark.parametrize(
+    ("text", "form"),
+    [
+        # Accustomed to: “to” is a preposition, before a noun, a pronoun or a gerund.
+        ("I am used to it.", True),
+        ("He got used to walking.", True),
+        ("They had been so used to hearing nothing but inanities.", True),
+        ("He would become used to the proportional disparity.", True),
+        ("It was a community used to their queer ways.", True),
+        # What was once usual: before be, and with a pronoun or a proper noun as its subject.
+        ("It used to be a big thing.", True),
+        ("There is a little of what used to be called chauvinism.", True),
+        ("He said that he used to walk there.", True),
+        ("He was sure that he used to walk there.", None),
+        ("Edward used to call almost every evening.", True),
+        ("We boys used to overrun the place.", True),
+        ("He saw the tunnels that used to undermine the hill.", True),
+        # The passive of use: after a form of be, before a verb and its object.
+        ("The word can be used to describe the entire business.", False),
+        ("It was the power of the atom, being used to kindle a fire.", False),
+        ("Everything that could be used to build a barricade was gone.", False),
+        # Not settled: a noun before used can be the noun it describes, or the object of use.
+        ("The room used to store grain was damp.", None),
+        ("The women of the village, too, used to employ him.", None),
+        ("We saw the shifts these people used to keep a civilization going.", None),
+        ("He wondered what the Svants used to handle hot metal.", None),
+        ("He remembered the strange old books he used to read.", None),
+        ("Was it used to build the wall?", None),
+        ("I am not particularly used to combat.", None),
+    ],
+)
+def test_used_before_to_is_read_from_the_words_around_it(
+    t: Transliterator, text: str, form: bool | None
+) -> None:
+    written = {True: JUST, False: JUZD, None: JUST + "⬌" + JUZD}[form]
+    assert before_to(t, text, "used") == (written, form)
+
+
+@pytest.mark.parametrize(
+    ("text", "form"),
+    [
+        ("It was supposed to slide into the recess.", True),
+        ("Which side are you supposed to be on?", True),
+        ("He sent a message supposed to be from me.", True),
+        ("It was what I had supposed to be a rock.", False),
+        ("He found the rock they supposed to be a meteorite.", False),
+        ("He found the man the police supposed to be guilty.", None),
+    ],
+)
+def test_supposed_before_to_is_the_form_unless_it_is_the_verb_suppose(
+    t: Transliterator, text: str, form: bool | None
+) -> None:
+    written = {True: SUPPOST, False: SUPPOZD, None: SUPPOST + "⬌" + SUPPOZD}[form]
+    assert before_to(t, text, "supposed") == (written, form)
 
 
 # --- HTML ---------------------------------------------------------------------
@@ -750,13 +964,14 @@ def test_a_quote_beside_a_dash_is_split_from_the_word(t: Transliterator) -> None
     assert got["‘"].status is Status.COPIED
 
 
-A_LITTLE = qs("·Utter") + " " + qs("·Low·It·Tea·Low")
+# “a little” as the Senior output writes it: the phrase's ·Utter, and little as its §III contraction.
+A_LITTLE = qs("·Utter") + " " + qs("·Low·It·Low")
 
 
 def test_a_phrase_is_written_word_by_word_with_the_input_between_its_words(
     t: Transliterator,
 ) -> None:
-    assert A_LITTLE.split(" ") == t.rows_of["a little"][-1]["qs"].split(" ")
+    assert len(t.rows_of["a little"][-1]["qs"].split(" ")) == 2
     utter, little = A_LITTLE.split(" ")
     for between in ("&#160;", "\n    ", " <b>", " <!-- c --> ", "<br/>"):
         text = f"<p>He ate a{between}little bread.</p>"
@@ -1254,13 +1469,13 @@ def test_without_strict_unresolved_words_do_not_fail(
 
 # --- the Manual’s specimen passages -------------------------------------------
 
-# Expected output for passage words the transliterator cannot write as the Manual does. no-how 38: the passage writes done as ·Day·No, an accept-only contraction, which the checker accepts but the transliterator does not write. parental-advice 11: the phrase “a little” matches first, so the word-level contraction layer is never applied to little. gown-shop 24: Read writes whatever as the what-sign plus ever, a contraction his own list does not have. marys-lamb 30: manual-passages.tsv cannot record the leading apostrophe of 'twas. marys-lamb 32: the row policy keeps both RRPVar pronunciations of against, so the output joins both spellings with ⬌.
+# Expected output for passage words the transliterator cannot write as the Manual does. no-how 38: the passage writes done as ·Day·No, an accept-only contraction, which the checker accepts but the transliterator does not write. gown-shop 24: Read writes whatever as the what-sign plus ever, a contraction his own list does not have. marys-lamb 30: manual-passages.tsv cannot record the leading apostrophe of 'twas. marys-lamb 32: the row policy keeps both RRPVar pronunciations of against, so the output joins both spellings with ⬌. rip-van-winkle 67: “the women of the village, too, used to employ him” has a common noun before used, where the words around it do not say whether used is the habitual one or the participle of use, so the output joins both spellings.
 PASSAGE_EXPECTED_OUTPUTS = {
     ("no-how", 38): "·Day·Utter·No",
-    ("parental-advice", 11): "·Low·It·Tea·Low",
     ("gown-shop", 24): "·Why·Et·Vie",
     ("marys-lamb", 30): "’·Tea·Way·Ox·Zoo",
     ("marys-lamb", 32): "·Utter·Gay·Et·No·See·Tea⬌·Utter·Gay·Eight·No·See·Tea",
+    ("rip-van-winkle", 67): "·Ye·Ooze·See·Tea⬌·Ye·Ooze·Zoo·Day",
 }
 
 
@@ -1291,3 +1506,165 @@ def test_the_transliterator_reproduces_the_specimen_passages(
             f"{row.passage} {row.index} {row.latin}: "
             f"got {decoded(got)}, wanted {[decoded(a) for a in allowed]}"
         )
+
+
+# --- what a decision rests on ---------------------------------------------------
+# The public names a caller uses to say why a piece was written as it was, and to write a run again from a changed copy of its Doc. qslex.books.decisions is that caller.
+
+
+def test_a_second_pipeline_tokenizes_as_the_converter_does(t: Transliterator) -> None:
+    other = pipeline(MODEL, parser=True)
+    assert "parser" in other.pipe_names and "parser" not in t.nlp.pipe_names
+    assert "lemmatizer" not in other.pipe_names
+    # The quote beside the dash and the square brackets are split by the converter's own tokenizer rules.
+    text = "He said—`no'—and [left]."
+    assert [x.text for x in other(text)] == [x.text for x in t.nlp(text)]
+    assert "`" in [x.text for x in other(text)] and "[" in [x.text for x in other(text)]
+    assert all(x.dep_ for x in other(text))
+
+
+def test_a_model_that_is_not_installed_raises_oserror() -> None:
+    with pytest.raises(OSError, match="en_core_web_none"):
+        pipeline("en_core_web_none")
+
+
+def test_a_run_has_the_doc_its_pieces_were_written_from(t: Transliterator) -> None:
+    result = t.transliteration("At Rome, Jack ate a little.\nHe left.")
+    first, second = result.runs
+    assert first.doc.text == first.analysis
+    assert [x.text for x in first.doc] == [p.text for p in first.pieces]
+    assert [x.tag_ for x in first.doc] == [p.tag for p in first.pieces]
+    # The Doc has the merged phrase as one token and the entities the namer dot was read from.
+    assert "a little" in [x.text for x in first.doc]
+    assert [(e.text, e.label_) for e in first.doc.ents][:1] == [("Rome", "GPE")]
+    # Two runs with the same fields are equal whatever their Docs are.
+    again = t.transliteration("At Rome, Jack ate a little.\nHe left.").runs[0]
+    assert again == first and again.doc is not first.doc
+
+
+def test_a_run_is_written_again_from_a_copy_of_its_doc(t: Transliterator) -> None:
+    text = (
+        '<p>At Rome, <i xml:lang="la">Jack veni</i> Jones read the '
+        "<b>re</b>cord that Dr. Smith’s men kept.</p>"
+    )
+    (run,) = t.transliteration(text, markup=True).runs
+    kept = [i for i, p in enumerate(run.pieces) if p.status is Status.KEPT]
+    assert kept
+    again = t.pieces(run.doc.copy(), Options(), kept=kept)
+    for old, new in zip(run.pieces, again, strict=True):
+        assert (new.status, new.dot, new.key, new.tag) == (
+            old.status,
+            old.dot,
+            old.key,
+            old.tag,
+        )
+        if old.status is not Status.KEPT:
+            assert new.alternatives == old.alternatives
+    # Without `kept`, the Latin words would be converted or unmatched.
+    assert [p.status for p in t.pieces(run.doc.copy(), Options())] != [
+        p.status for p in run.pieces
+    ]
+
+
+def test_a_changed_copy_shows_what_a_tag_or_an_entity_decided(
+    t: Transliterator,
+) -> None:
+    (run,) = t.transliteration("At Rome, he said that it rained.").runs
+    index = {p.text: i for i, p in enumerate(run.pieces)}
+    assert run.pieces[index["Rome"]].dot == "·"
+    assert run.pieces[index["that"]].spelling == qs("·They·Tea")
+
+    bare = run.doc.copy()
+    bare.set_ents([], default="outside")
+    assert t.pieces(bare, Options())[index["Rome"]].dot == ""
+
+    retagged = run.doc.copy()
+    retagged[index["that"]].tag_ = "DT"
+    assert t.pieces(retagged, Options())[index["that"]].spelling == qs("·They·At·Tea")
+    # The run's own Doc and pieces are not changed.
+    assert run.doc[index["that"]].tag_ == "IN" and run.doc.ents
+
+
+def test_adjusted_gives_other_entities_the_converters_adjustments(
+    t: Transliterator,
+) -> None:
+    (run,) = t.transliteration("Then the Dr. Jones of the story left.").runs
+    doc = run.doc.copy()
+    words = [x.text for x in doc]
+    start = words.index("Jones")
+    doc.set_ents(
+        [doc[start : start + 1].char_span(0, 5, label="PERSON")], default="outside"
+    )
+    assert [e.text for e in doc.ents] == ["Jones"]
+    assert t.adjusted(doc) is doc
+    # A PERSON entity takes in the title before it, so the dot goes on the title.
+    assert [e.text for e in doc.ents] == ["Dr. Jones"]
+    written = {p.text: p.dot for p in t.pieces(doc, Options())}
+    assert (written["Dr."], written["Jones"]) == ("·", "")
+
+
+def test_row_for_says_how_the_tag_reached_its_row(t: Transliterator) -> None:
+    that = t.rows("that")
+    assert that is not None and that is t.rows_of["that"]
+    assert t.row_for(that, "DT").match == "DT"
+    # The relative's tag has no row and is read as the conjunction's.
+    assert TAG_FALLBACKS["WDT"] == "IN"
+    relative = t.row_for(that, "WDT")
+    assert relative.match == "IN"
+    assert t.row_spelling(relative.row, Options()) == qs("·They·Tea")
+    # A tag with no row and no fallback selects the last row, which holds every spelling.
+    other = t.row_for(that, "WRB")
+    assert other.match == FALLBACK and other.row is that[-1]
+    assert t.row_spelling(other.row, Options()) == qs("·They·Tea") + "⬌" + qs(
+        "·They·At·Tea"
+    )
+    record = t.rows_of["record"]
+    assert t.row_for(record, "NNP").match == "NN"
+    assert t.rows("xyzzy") is None
+
+
+def test_pronunciations_give_the_ipa_and_tags_of_a_spelling(t: Transliterator) -> None:
+    senior = Options()
+    assert t.pronunciations("that", qs("·They·At·Tea"), senior) == (
+        Pronunciation("DT0", "ðæt"),
+    )
+    sign = t.pronunciations("that", qs("·They·Tea"), senior)
+    assert {p.ipa for p in sign} == {"ðæt"}
+    assert {p.pos for p in sign} == {"AJ0", "AV0", "CJT"}
+    # At the Junior grade every row of that is written in full.
+    assert len(t.pronunciations("that", qs("·They·At·Tea"), Options(junior=True))) == 4
+    record = t.pronunciations("record", qs("·Roe·It·Key·Awe·Roe·Day"), senior)
+    assert {p.ipa for p in record} == {"rɪˈkɔːRd"}
+    # The converter puts ’ back into a contraction, and the lexicon's spelling has none.
+    (piece,) = [p for p in pieces(t, "they’ll go") if p.text == "they’ll"]
+    assert "’" in piece.spelling
+    assert t.pronunciations("they'll", piece.spelling, senior)
+    # A spelling no row has, such as the form of has before “to”.
+    assert t.pronunciations("has", qs("·He·At·See"), senior) == ()
+    assert t.pronunciations("xyzzy", "", senior) == ()
+
+
+def test_neighbor_skips_whitespace_tokens(t: Transliterator) -> None:
+    doc = t.tokenize("Mr.  Smith left")
+    assert [x.text for x in doc][:3] == ["Mr.", " ", "Smith"]
+    after = neighbor(doc[0], 1)
+    assert after is not None and after.text == "Smith"
+    before = neighbor(doc[2], -1)
+    assert before is not None and before.text == "Mr."
+    assert neighbor(doc[0], -1) is None
+
+
+def test_starts_entity_is_the_first_capitalized_word_of_a_name(
+    t: Transliterator,
+) -> None:
+    doc = t.tokenize("At Rome, Jack met Mr Harold Jones.")
+    starts = {x.text: t.starts_entity(x) for x in doc}
+    assert starts["Rome"] and starts["Jack"] and starts["Mr"]
+    assert not starts["Harold"] and not starts["Jones"] and not starts["met"]
+
+
+def test_the_letters_that_are_words_have_the_tags_of_the_words(
+    t: Transliterator,
+) -> None:
+    assert LETTER_WORDS == {"a": "DT", "i": "PRP", "o": "UH"}
+    assert "god" in t.common_words and "cthulhu" not in t.common_words

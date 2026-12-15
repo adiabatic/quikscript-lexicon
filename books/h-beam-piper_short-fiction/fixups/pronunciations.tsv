@@ -1,3 +1,4 @@
 word	pos	ipa	note
 omnilingual	AJ0	ˌɒmnɪˈlɪŋɡwəl	as bilingual
-rivolta	NP0	riːˈvɒltɑː	the Italian title of the cover’s painting, La Rivolta, written by its Italian sounds, [riˈvɔlta], because English speakers have no settled way of saying it (the owner’s ruling, books/README.md): i is ·Eat and a is ·Ah, as in the Japanese names of “Omnilingual”, and the open o of a closed syllable is ·Ox
+rivolta	NN1	riːˈvɒltɑː	the Italian title of the cover’s painting, La Rivolta, written by its Italian sounds, [riˈvɔlta], because English speakers have no settled way of saying it (the owner’s ruling, books/README.md): i is ·Eat and a is ·Ah, as in the Japanese names of “Omnilingual”, and the open o of a closed syllable is ·Ox; the tag is the common noun’s, rivolta being Italian for revolt, because an NP0 row would make the word a name, and a title of a work takes no dot for being a title
+terra	NP0	ˈterə	Piper’s name for the Earth; in this book’s tier because in another book terra can be the common noun of terra cotta, which is not a name

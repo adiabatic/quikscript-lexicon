@@ -1,21 +1,14 @@
 word	phrase	dot	note
-chinamen		no	a nationality word, which the converter does not dot; spaCy marks “the deathless Chinamen” as a named entity
-eskimos		no	a nationality word, which the converter does not dot; spaCy marks “degenerate Eskimos” and “diabolist Eskimos” as named entities
-kanakas		no	a people’s name used as a nationality word is, which the converter does not dot; spaCy marks “a queer and evil-looking crew of Kanakas” as a named entity
-lascar		no	a people’s name used as a nationality word is, which the converter does not dot; spaCy marks “Two Lascar sailors” as a named entity
-levantines		no	a nationality word, which the converter does not dot; spaCy marks “hysterical Levantines” as a named entity
-great	Great Old Ones	yes	the Great Old Ones is a name with one dot, on its first word, as the owner decided
-old	Great Old Ones	no	the second word of the name the Great Old Ones, which has its dot on Great; this row’s phrase is longer than that of the row for “Old Ones”, so this row decides Old here
-old	Old Ones	yes	the Old Ones is a name with one dot, on its first word, as the owner decided
+chinamen		no	a nationality word, which takes no dot; spaCy marks “the deathless Chinamen” as a named entity
+eskimos		no	a nationality word, which takes no dot; spaCy marks “degenerate Eskimos” and “diabolist Eskimos” as named entities
+kanakas		no	a people’s name used as a nationality word, which takes no dot; spaCy marks “a queer and evil-looking crew of Kanakas” as a named entity
+levantines		no	a nationality word, which takes no dot; spaCy marks “hysterical Levantines” as a named entity
 cthulhu	mglw’nafh Cthulhu R’lyeh	yes	the chant; spaCy marks mglw’nafh as the start of a named entity, so Cthulhu continued that name and took no dot
 r'lyeh	mglw’nafh Cthulhu R’lyeh	yes	the chant; without this row R’lyeh would continue the name that the row for Cthulhu begins, and take no dot
 standard	Standard Ebooks	yes	Standard Ebooks is an organization’s name, with one dot, on its first word; spaCy marks no named entity for it in the imprint’s “the Standard Ebooks edition”
 internet	Internet Archive	yes	the Internet Archive is an organization’s name, with one dot, on its first word; spaCy marks no named entity for it in the sources that Standard Ebooks’ colophons give
 project	Project Gutenberg	yes	Project Gutenberg is an organization’s name, with one dot, on its first word; spaCy marks no named entity for it in the sources that Standard Ebooks’ colophons give, and marks Gutenberg alone in “the Project Gutenberg edition”
 transcriber		no	the signature of a transcriber’s note in Standard Ebooks’ endnotes, “—Transcriber”, which names a role and not a person; spaCy marks it as a named entity
-cretan		no	a nationality word, which the converter does not dot; spaCy marks “Cretan Linear B script” as a named entity
-hittite		no	a people’s name used as a nationality word is, which the converter does not dot; spaCy marks “Hittite kings” and “Egyptian, Hittite” as named entities
-hittites		no	a people’s name used as a nationality word is, which the converter does not dot; spaCy marks “the Hittites and the Assyrians” as a named entity
-turco		no	the Turco of Turco-German, a nationality word, which the converter does not dot; spaCy marks “the Turco-German” as a named entity
-egyptology		no	the study of ancient Egypt, a common noun, which takes no dot, as the nationality words it is made from take none; spaCy marks it as a named entity
+egyptology		no	the study of ancient Egypt, the name of a discipline and a common noun, which takes no dot; spaCy marks it as a named entity
 hittitology		no	the study of the Hittites, a common noun, which takes no dot, as egyptology takes none; spaCy marks it as a named entity
+universal	Universal Public Domain Dedication	no	the first word after the license’s identifier in the title of the CC0 1.0 Universal Public Domain Dedication, the legal text the imprint and the Uncopyright cite; a title of a work takes no dot for being a title, by the owner’s ruling, and no word of it is a name; spaCy marks it as an organization’s name
