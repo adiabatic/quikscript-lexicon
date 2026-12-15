@@ -192,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument(
         "--draft",
         action="store_true",
-        help="write each book's text and cover even when it fails a check, with proofreading marks on unresolved words, or when its EPUB changed without a later revision, and still exit with status 1",
+        help="write each book's text, decisions files and cover even when it fails a check, with proofreading marks on unresolved words, or when its EPUB changed without a later revision, and still exit with status 1",
     )
     parser.add_argument(
         SKIP,
@@ -218,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=None,
         metavar="DIR",
-        help="write each book's text, cover and revision record to DIR/<book>/text/, DIR/<book>/images/ and DIR/<book>/revision.toml, and with --check compare them there, instead of in the book's directory",
+        help="write each book's text, decisions files, cover and revision record to DIR/<book>/text/, DIR/<book>/decisions/, DIR/<book>/images/ and DIR/<book>/revision.toml, and with --check compare them there, instead of in the book's directory",
     )
     parser.add_argument("--lexicon", type=Path, default=None, metavar="DIR")
     args = parser.parse_args(argv)

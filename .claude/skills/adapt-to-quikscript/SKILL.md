@@ -1,96 +1,172 @@
 ---
 name: adapt-to-quikscript
-description: Add a book or a story to the Quikscript editions under books/, and proofread one. Use when adding a Standard Ebooks book or story, writing fix-ups for unresolved words, setting namer dots, choosing pronunciations for names and words of other languages, or checking a book's Quikscript, pages and EPUB.
+description: Add a story or a book to the Quikscript editions under books/, or proofread one. Use when adding a Standard Ebooks book or story, building a draft, writing or changing fix-up rows for unresolved or doubtful words, setting namer dots, choosing pronunciations for names and words of other languages, reading a decisions file or the reach report, writing an exception, reviewing rows that another agent wrote, or checking a book's Quikscript, pages and EPUB.
 ---
 
-# Adapt a book to Quikscript
+# Adapt a story to Quikscript
 
-`make books` converts each story of a book with the transliterator and its fix-ups, and `make pages` writes the web edition and the EPUBs. Read these first, because this skill does not repeat them:
+`make books` converts each story of a book with the transliterator and the book's fix-up rows, and writes its text, a decisions file for each file of the text, and the EPUB's revision record. This skill is the order of work for adding a story and proofreading it. Its other files:
 
-- [`books/README.md`](../../../books/README.md): how to add a book or a story, the layout of a book's directory, and the owner's conventions for namer dots, initials, abbreviations, foreign words and invented languages.
-- [`docs/books.md`](../../../docs/books.md): the spec for the build, the manifest's keys, endnotes, illustrations, and the web and EPUB editions.
-- [`docs/fixups.md`](../../../docs/fixups.md): the fix-up files, their tiers, and which rule decides a word.
-- [`AGENTS.md`](../../../AGENTS.md): the rules for prose, including the `note` column of every fix-up row.
+- [failures.md](failures.md): every kind of mistake found so far, each with its real example, what reports it, and the row that fixes it. Read its headings before you write the first row, and the entry for a kind of row before you write one of that kind.
+- [review.md](review.md): the brief for the second agent that reviews the story (step 10), and the commands for reading Quikscript output and converting one sentence.
+- [hepburn.md](hepburn.md): how Japanese names are written.
 
-The rest of this skill records what went wrong or was not obvious when H. Beam Piper's "Omnilingual" was first adapted by hand, before the pipeline existed, and when it was added to the pipeline.
+"The Call of Cthulhu" and "Omnilingual" were adapted before the decisions files, the doubtful-word check, the convention checks and the reach report existed. Audits then found 27 wrong words in their committed text that nothing had reported, and 23 rows in the collection and book tiers that would have written later stories wrongly. Each step below is there because one of those mistakes was committed.
 
-## Order of work
+## Read first
 
-1. Add the submodule and `book.toml`, as `books/README.md` says.
-2. Build a draft, which writes the text with proofreading marks and lists every unresolved word with its upstream line:
+1. `AGENTS.md`. Its prose rules apply to every `note` and `reason` you write: American spelling, literal wording, pronunciations in IPA and never a respelling such as BRET-n.
+2. `books/README.md`, all of it. Its conventions are the owner's rulings. Where they do not settle a case, you do not settle it either (step 9).
+3. `docs/fixups.md`: the files, the tiers, how a phrase is matched, the `pos` of a respelling, the `yes`, `no` and `rules` values of a dots row, and exceptions.tsv.
+4. In `docs/books.md`: the checks, the convention checks, the decisions files, doubtful words and the reach report.
+5. In `docs/latin2qs.md`: the namer dot, titles, epithets, letters and initialisms, and the words before "to". They say what the converter does without a row, so that you do not write rows for it (the entries of failures.md marked "handled by the converter" list them).
 
-   ```sh
-   uv run python -m qslex.books --draft <author_title>
-   ```
+## Rules for every row
 
-3. Resolve the unresolved words with fix-ups ([below](#resolving-unresolved-words)), building again after each batch.
-4. Audit the namer dots and the heteronyms that the tagger chose without a mark ([namer dots](#namer-dots), [heteronyms](#heteronyms)). The build does not report these.
-5. Compare the text with any earlier edition of it ([checking](#checking)).
-6. When the book passes, adapt `local.css`, set `revised`, run `make books`, then `make pages validate-epub`, and look at the pages.
+- **The narrowest tier.** A row goes in the story tier, `books/<book>/fixups/<story>/`, unless it has to apply elsewhere. A row there decides nothing in another story. The book tier, `books/<book>/fixups/*.tsv`, is for a row that several files of the book need and that is right in every story of the author: the author's name and initials, which the front and back matter use, or a name the reach report shows to be the same person in each story. The collection tier, `books/fixups/`, is for a row that is true of any text of any book: the American spelling of one word, a word with one sense and one pronunciation, the words of the shared templates. A word row in either of these two wide tiers also takes the ✢ away in every story added later, so the build does not ask about the word there; only a `wide` row of that story's decisions file shows it. A row for the front or back matter of one book goes in that file's story tier, such as `fixups/colophon/`.
+- **A wide-tier row is read against the reach report before it is kept.** Add the row, then run `uv run python -m qslex.books reach --rule <word> --excerpts 200 --no-doubt-check` and read every excerpt: each is a sentence of a story that is not built yet, with what the row wrote there. If one is wrong, or is another person, sense or language, the row goes in the story tier or gets a phrase. The report converts only the stories of the books' upstream repositories that are not built yet; a collection-tier row also decides every book not added yet, which nothing reads.
+- **A phrase that matches only the place it is for.** A respelling, reading or dots row gets the words of its own sentence as its phrase, enough of them that the phrase occurs nowhere else in the story. Respellings and readings match in any case; a dots row matches in the case it is written in, except that a small first letter also matches a capital. To see every word a respelling or reading decided, search the decisions file for its file and line: `grep -F '<story>/respellings.tsv:12' books/<book>/decisions/<story>.tsv`. A dots row has no row in the decisions file, so search the story's text for its phrase.
+- **An earlier decision is followed or questioned, not repeated another way.** Before you write a row, search every tier for its word: `rg -i '^<word>\t' books/fixups books/*/fixups`. If another story already decides it, write the same IPA, tag or dot and say so in the note ("as the fix-ups for Omnilingual chose"), or ask the owner why yours differs.
+- **A note says what the row is based on, and a reviewer will check it.** Say what the word is in its sentence, which lexicon word the row follows, where a pronunciation comes from, and for a word or name of another language whether the row follows English usage or the language's own sounds. Cite the lexicon in a form the `note-lexicon` check reads, so the build tests the citation: "as the lexicon spells genetic dʒɪˈnetɪk", "the lexicon's audio", "end + notes as the lexicon has them". For any claim about other stories, say what was searched instead of writing "every".
+- **An exception records a deliberate departure, with the real reason.** When a convention check fails, fix the text or the row. Write an exceptions.tsv row only when the departure is meant, and give the reason that is true, which a reviewer can check: f.s. is written fps because the owner modernized it. Never write one to make the build pass.
+- **What the conventions do not settle goes to the owner** (step 9). Write the row that keeps the current practice, say in its note which practice it follows, and list the place for the owner.
+- **Generated files are not edited.** Change a story only through `book.toml` and the fix-up files. `books/upstream/` is read-only, and `text/`, `decisions/`, `images/` and `revision.toml` are written by `make books`.
 
-## Resolving unresolved words
+## The steps
 
-The report gives each word's status: unmatched (✢, left in Latin letters), constructed (⚠️, built from affixes, which can be wrong: Standish came out as stand + -ish) and ambiguous (⬌, two spellings for one part of speech). Each needs a row.
+### 1. Add the source
 
-- An American spelling, or the source's misspelling of a word the lexicon has, is an alias (odor → odour, dessicated → desiccated).
-- A word the lexicon lacks is a pronunciation row. Write its IPA in ReadLex's conventions, British, with `R` for an r that is not before a vowel, and let the build spell it; don't type Quikscript. Find a comparable lexicon word first, and name it in the note.
-- An abbreviation is a spellings row in letter names. An initialism follows the convention in `books/README.md`: the first letter of each word it stands for, with the source's periods (C.O. is ·Key.·Ox.).
-- An initial in a name is an initials row. Find out what the initial stands for: H. Beam Piper's H is Henry, ·He; H. P. Lovecraft's are Howard Phillips, ·He ·Fee.
-- A heteronym is a respelling scoped to a phrase ([heteronyms](#heteronyms)).
-- A word of another language that the book converts gets a row written as English speakers say it, or by the sounds of its own language when English speakers have no settled way of saying it, by the convention in `books/README.md`. A word of a language the book keeps in Latin letters, or of an invented language whose spellings the owner has not decided, needs no row. If Standard Ebooks forgot to tag such a word with `xml:lang`, it comes out unmatched: mark it with a `[[language]]` table rather than spelling it (Kukan, the Martian name of the city in "Omnilingual").
-- Every note says what the row is based on. If you are not sure of a pronunciation, say so in the note, and list the word for the owner. Don't guess silently.
-- Put each row in the right tier: the story tier by default, the book tier when several files of the book use it (the author's name, which the front and back matter use), and the collection tier only when the row is true of any book (an ordinary English word, an American spelling, a real-world name that is said one way). The build fails on a book or story row that decides nothing, and on a collection row that no book uses, so remove rows the build reports as unused.
-- Standard Ebooks' text differs from other editions of the same work. Where Project Gutenberg has jack-hammer, planet-wide and re-light, Standard Ebooks has jackhammer, planetwide and relight, each a word the lexicon lacks. Fix-ups written for another edition need checking against the Standard Ebooks text.
-- Standard Ebooks writes some abbreviations with a hair space ("Ph. D."). A fix-up key that merges the two parts replaces the hair space, and the build fails on replaced input, so give each part a row of its own.
+Add the story's `[[source]]` table, or the submodule and `book.toml` of a new book, as `books/README.md` says.
 
-## Pronunciation precedents
+### 2. Build a draft
 
-- German ch is ·Loch, as the lexicon spells Koch kɒx (ach, Friedrich). German W is ·Vie, as in the lexicon's Wagner and Wilhelm (Wincklemann). German J is ·Ye (Johannes). German th is t (Klaproth).
-- A French nasal vowel is `ɒn`, as the lexicon spells restaurant ˈrestərɒnt and Rouen ˈruːɒn (Laurent).
-- -men in a compound is said as in workmen and foremen (pickmen, spademen, basketmen).
-- A compound the lexicon has only with a hyphen or a space is spelled from its parts (jackhammer from jack and hammer, spraygun from the lexicon's spray-gun).
-- Japanese names follow [hepburn.md](hepburn.md): every vowel written in full, and ts as ·Tea·See.
-- A word of another language is written as English speakers say it: the Greenlandic angekok with the ·Gay that English says after its ng. When English speakers have no settled way of saying it, it is written by its own language’s sounds, with the vowels of [hepburn.md](hepburn.md): the Spanish soroche is ·See·Owe·Roe·Owe·Cheer·Et, and the Italian La Rivolta is ·Low·Ah ·Roe·Eat·Vie·Ox·Low·Tea·Ah.
-- An obsolete abbreviation is worth telling the owner about, with the modern form the note chooses: f.s., feet per second, is written as fps. That row is the owner's deliberate departure from the ruling for initialisms above, which would give ·Fee.·See. with one namer dot, because feet per second is written fps today. Don't take it as a model for another initialism.
-- In "sounds like -ng or -ch or -sh", each letter pair stands for one sound, so each is written as the one Quikscript letter for that sound (·-ing, ·Cheer, ·She), after the hyphen. The lexicon has sh; ng and ch need rows.
-- Don't take two spellings of a word to be variants without checking. "again" is one word said two ways, but the two spellings of "reprocessing" had different vowels, and the first had the vowel of procession.
-
-## Namer dots
-
-The converter dots what spaCy marks as a named entity, which is often wrong. `books/README.md` gives the conventions; these are the cases that came up.
-
-- spaCy misses names: "Sometimes Sachiko dropped in" put the dot on Sometimes, "Nuts, Sid" on Nuts, and "the Space Force officers" had none.
-- spaCy finds names that are not there: a capitalized word at the start of a sentence ("Braziers, made of", "Photographs, and"), an interjection ("Ach"), and an element's name ("Helium's", "Carbon-14").
-- A title before a name is the first word of the name, and takes the dot: Major in "Major Lindemann". The converter's list of titles lacks military ranks, which are titles.tsv rows. A title after a name takes no dot: Ph. D. after "Anthony Lattimer", as "Professor Emeritus" after a name in the Lovecraft collection.
-- von before a surname takes the dot when it begins the name ("von Ohlmhorst said"), and not after a given name ("Selim von Ohlmhorst").
-- A nationality or a people's name takes no dot (Cretan, Hittites, Turco-German), but it does as the first word of a name (the Hittite Empire). A discipline named after a people takes none (Egyptology, Hittitology).
-- A title of a work takes no dot for being a title. Its words are dotted as they would be in running text, so a title has dots only where it has names: "The Wizard of Oz" has one, on Oz; "Atlantis and the Lost Lemuria" has one on Atlantis and one on Lemuria; "Golden Bough", "Man Sawing Wood", and the titles "Short Fiction" and "Omnilingual" have none, in a sentence, a heading or the front and back matter. spaCy often marks a title as a named entity, which puts a dot on its first word, and a `no` dots row takes it away. The Necronomicon is a book and takes no dot. A periodical's name is a title too: "Astounding Science Fiction", "Sexy Stories" and "Quarterly Archaeological Review" take none, and "Sydney Bulletin" has one, on Sydney, a place.
-- An organization's name is a name, with one dot on its first word: Brown University, the Royal Society, Space Force, Standard Ebooks, Project Gutenberg.
-- A period of time takes no dot: "the Fifties", "the Stone Age", "the Dark Ages", "Seventeenth Century".
-- A common noun capitalized for one building takes no dot: "the University" in "Omnilingual", and "the Museum" in "The Call of Cthulhu".
-- "Miss Mars, 1996" keeps its dot on Miss, as on Mr. or Dr.
-- Capitalized God takes the dot, but inside a capitalized epithet the epithet's first word takes it ("the Fish-God", "Great God of Khift"). The converter does this where the epithet begins inside a sentence; check the ones that begin a sentence or a quotation.
-- Correct each with a dots row scoped to a phrase, so it cannot apply elsewhere.
-
-To audit, list every word written with the dot, and every capitalized word that is not at the start of a sentence and has none, and read each list. A word dotted in some places and not in others is worth a look. The dot is U+00B7 at the start of a gloss span's text:
-
-```python
-import collections, html, re
-
-text = open("books/<book>/text/<story>.xhtml", encoding="utf-8").read()
-spans = re.findall(r'<span title="([^"]*)">([^<]*)</span>', text)
-dotted = collections.Counter(html.unescape(t) for t, s in spans if s.startswith("·"))
+```sh
+uv run python -m qslex.books --draft --no-doubt-check <book>
 ```
 
-## Heteronyms
+This writes the book's `text/` with the proofreading marks ⬌, ⚠️ and ✢ on the unresolved words, and its `decisions/`, and exits with status 1 while anything fails. `--no-doubt-check` leaves out the doubtful-word check (step 5) and takes about a third of the time. The report under `FAILED: <book>` has these parts:
 
-An ambiguous word (⬌) needs a decision, but so does a word the tagger chose with no mark. "Reading Room" came out as the town, "minute" (tiny) as the unit of time, and every "used to" as the habitual one. List each word the lexicon spells more than one way, with its context and the IPA chosen, and read every occurrence. Scope each respelling to a phrase, so another meaning of the word elsewhere is not respelled. Both spellings of "that" have the IPA ðæt, so a list by IPA shows no difference between them: read every "that" by its letters, and give a row for it the C5 tag of the row it means in `pos`, DT0 for the demonstrative (·They·At·Tea) and CJT for the conjunction and the relative (·They·Tea).
+- "unresolved words": each word with its status, its first lines in the upstream file and an excerpt (step 3).
+- "failure of the check": a convention check (step 4).
+- "fix-up rules decided nothing": an unused row, with its file and line. Remove it, or fix its key or phrase.
+- Moved markup, replaced input, or a Latin letter left in the text: [docs/books.md](../../../docs/books.md#the-checks) says what each means. A key that merges the two parts of “Ph. D.” replaces Standard Ebooks' hair space between them (failures.md 4.5).
 
-## Checking
+Status 2 means the book cannot be built at all, and the message names the file at fault.
 
-- The build fails on a Latin letter outside an element kept in Latin letters. Also list what is kept, to be sure each run is meant: in "Omnilingual", the Martian words, one Roman numeral, and the names and URLs of the front and back matter.
-- After a change, rebuild and read `git diff` of the book's `text/`: only the words you meant to change should differ.
-- If there is an earlier edition of the text with glosses, align the two by the gloss titles and compare each word's letters and namer dot. The differences are the best evidence of a lost fix-up; the comparison for "Omnilingual" found missing dots, a missing initialism row and contractions that the converter now writes by the Manual's §III.
-- Quikscript is in the Private Use Area, which terminals and many editors show as nothing. In code, write the letters as escapes or build them from `qslex.letters`; in prose and notes, write letter names. `qslex.letters.CODEPOINT_OF` maps each letter name to its code point, so its inverse prints a spelling as letter names.
-- Headless Chrome will not make a window narrower than about 500px. For a phone-width screenshot, load the page in a 390px iframe of a page served from the same origin. Its color scheme follows the system's unless `--blink-settings=preferredColorScheme=0` (dark) or `=1` (light) is given. A URL fragment may not scroll the page before the screenshot is taken; scroll from the frame's page after `document.fonts.ready`.
-- To read the pages on a phone, run `make serve-locally` and open the `http://` address, because Safari may try HTTPS first.
+### 3. Resolve the unresolved words
+
+Write rows in the story tier and build again after each batch. Groups 1, 4 and 5 of failures.md have the details and the mistakes for each kind of row.
+
+- ✢ **A word the lexicon lacks** gets a pronunciation row: its IPA in ReadLex's conventions (British, with `R` for an r that is not before a vowel), a C5 tag, and a note that names the lexicon word it is built from. Don't type Quikscript; the build spells the IPA. `NP0` makes the word a name wherever it is capitalized, so a word that is also a common word, or a word of a title, gets its common tag (failures.md 2.6).
+- ✢ **An American spelling or a misspelling** of a lexicon word gets an alias.
+- ✢ **An abbreviation** gets a spellings row, or a reading with a phrase when it can stand for more than one word (failures.md 2.11). An initialism follows the convention in `books/README.md` (failures.md 4.1).
+- ✢ **A word of another language** that the book converts gets a row in the story tier, whose note says its basis (failures.md 5.3). A word that Standard Ebooks did not tag with `xml:lang` is first marked with a `[[language]]` table, and is then kept in Latin letters or converted, as its language is.
+- ⚠️ **A constructed word** is built from affixes and can be wrong (Standish came out as stand + -ish). Read its letters, and give it a row when they are wrong.
+- ⬌ **An ambiguous word** gets a respelling with a phrase. For have, has, used and supposed before "to" the IPA is that of the form (failures.md 1.6).
+
+Before going on: the draft reports no unresolved word.
+
+### 4. Answer the convention checks
+
+Each check fails on a departure from a convention, and the report gives the place and what was written:
+
+- `initialism`: write a story-tier spellings row with the first letter of each word the initialism stands for and the source's periods.
+- `foreign`: give the word a row in the story tier, with its basis in the note.
+- `folded`: give the accented word a row keyed with its accent.
+- `wide-respelling`: give the row a phrase, or move it to the story tier.
+- `note-lexicon`: correct the note, or the IPA it cites.
+- `homophone`: alias the word to the lexicon word with the same sounds, or use the lexicon's IPA for the part they share.
+
+Only when the departure is the owner's decision does it get an exceptions.tsv row, in the tier the report names. An exception that waives nothing fails the build as an unused row.
+
+Before going on: the draft reports no check failure.
+
+### 5. Decide the doubtful words
+
+```sh
+uv run python -m qslex.books --draft <book>
+```
+
+Without `--no-doubt-check` the build also reports each word whose spelling a tag chose and a second reading would write another way, with what the tag chose and what each reading says:
+
+```text
+“that”, written ðæt ·They·Tea (AJ0, AV0, CJT): tag IN; trf tag DT writes ·They·At·Tea; parse dem: dobj writes ·They·At·Tea
+  line 39: ““Yes. We always find [that]—except, of course, at places like”
+```
+
+Decide each one by reading its sentence, in the upstream file when the excerpt is too short, and not by taking either reading. On two stories nobody had proofread, the transformer model's disagreement covered 91% of the tagger's errors, and 82% of the words it flagged were wrong, so about one flagged word in five is right as the tag wrote it. Write a story-tier respelling with the sentence's phrase and the row it needs, whether or not that is the row the tag chose; a row that confirms the tag counts as used. Its note says what the word is there, which a reviewer checks against the phrase.
+
+For that, both rows have the IPA ðæt, so the row needs `pos`: `DT0` for the demonstrative, ·They·At·Tea, and `CJT` for the conjunction and the relative, ·They·Tea. Entry 1.1 of failures.md says how to tell them apart. A that of degree ("wait that long") gets `AV0`, which keeps the lexicon's ·They·Tea, and goes to the owner.
+
+Before going on: the build reports no doubtful word.
+
+### 6. Read the decisions file
+
+`books/<book>/decisions/<story>.tsv` has a row for each decision the converter made without a mark: about 700 rows for "The Call of Cthulhu" and 950 for "Omnilingual". For a new story, read every row: the census that found the 27 committed errors read these same decisions, and in a sample of 200 words that no second reading flagged, 1 was still wrong.
+
+```sh
+F=books/<book>/decisions/<story>.tsv
+cut -f4,8 "$F" | sort | uniq -c | sort -rn                  # the rows by kind
+awk -F'\t' '$4 == "tag"' "$F" | sort -f -t$'\t' -k2,2 -s    # the tag rows, word by word
+```
+
+Columns: the upstream line, the word, an excerpt, the kind, what was written, the alternatives, the evidence, and `wide` for a rule of the collection or book tier with no phrase. Spellings are given as IPA, letter names and C5 tags. What to check in each kind:
+
+- `tag`: is the spelling right for the word's sense? Read every that by its letter names, opening the upstream line (`sed -n '<line>p' books/upstream/<repository>/src/epub/text/<story>.xhtml`) when six words do not settle it; read and other verb tenses; a capitalized common word tagged NNP, which gets the proper noun's row (Reading); a dialect word written as another word (Col’ as colonel).
+- `respelling`, `reading`: is each word the row decided the place it was written for?
+- `pronunciation`, `alias`, `spelling`, `clitic`, `name`, `title`, `dot` (all `wide`): a row written for another text decided this word. Read it as if the word were unmatched: the right person, sense, language and dot?
+- `dot-entity`: is the word a name by the conventions? Not a title of a work, a period of time, a capitalized common noun, a nationality word, an interjection, or a capital that only begins a sentence.
+- `dot-title`: is the word after the title a name?
+- `no-dot-nnp`, `no-dot-mid`, `no-dot-inside`: is the word a name, or a word for a being, that needs a dot? `no-dot-norp`: is the nationality word the first word of a name (the Hittite Empire)?
+- `before-to`: the right form of have, has, used or supposed?
+- `letter`, `apostrophe`, `full-form`, `folded`: a, I or O written as a letter's name; a ’ written as nothing; a contracted word written in full; an accented word looked up as another word. Is each right?
+
+Write a row for every wrong decision, build again, and read the rows that changed: `git diff books/<book>/decisions/`.
+
+Before going on: every row has been read, and every wrong one has a row.
+
+### 7. Read for what no signal reports
+
+Some mistakes leave no row in the decisions file and fail no check. Group 8 of failures.md lists them with the search for each. At least:
+
+- Initials in names: an initial with no row is written as the letter's name, with a dot of its own and no mark. Search the story with `rg -n 'z3998:given-name'`, which finds the ones Standard Ebooks marks, and with `rg -n -o '\b[A-Z]\. [A-Z][a-z]+'` for the others, and give each initial an initials row.
+- Capitalized words for a being at the start of a sentence (They, His, It, Thing), which have no row.
+- Every story-tier row with an empty phrase, and every dots row: read each occurrence of its word or phrase in the story.
+- The text kept in Latin letters, to be sure each piece is meant to be: `sed -n '/<body/,$p' books/<book>/text/<story>.xhtml | rg -o '>[^<>]*[A-Za-z][^<>]*<' | sort | uniq -c`. In Omnilingual that is the Martian words; elsewhere it can be a Roman numeral, a name or URL of the front and back matter, or a word a `[[language]]` table keeps where it is English.
+- An earlier Quikscript edition of the story, if there is one: align it with the new text by the gloss titles and compare each word's letters and namer dot. For Omnilingual this found missing dots, a missing initialism row and contractions that the converter now writes by the Manual's §III.
+
+### 8. Read every wide-tier row against the reach report
+
+For each row you added to or changed in `books/fixups/` or `books/<book>/fixups/*.tsv`, run the reach report for it, as "Rules for every row" says, and read every excerpt. Then build every book (`uv run python -m qslex.books --draft`), because a wide row also changes the books already built, and read every changed row of their decisions files.
+
+### 9. Put the open questions to the owner
+
+List each case the conventions do not settle in your report to the owner, with the file and upstream line, the sentence quoted, what is written in letter names and IPA, the choices, and the row that follows the current practice meanwhile. These are open:
+
+- How far a foreign name follows its own language's sounds. No check enforces either way, and each row's note says which basis it follows (failures.md 5.3).
+- Capitalized pronouns and words for beings (They, Them, Thing). They are dotted today by an earlier decision; write `yes` dots rows as "The Call of Cthulhu" does, and list them.
+- Named events, such as the Thirty Days' War, which is dotted today.
+- The that of degree ("that long"), which the lexicon writes ·They·Tea; the Manual says only that that is "spelt in full only when demonstrative".
+
+The entries of failures.md that end in a question for the owner add to these.
+
+### 10. Have the story reviewed
+
+Start a second agent that has not seen your work, with the brief in [review.md](review.md) and its placeholders filled in. Do not tell it which rows you doubt. When it reports, correct each row it shows wrong, narrow each row it shows reaching too far, and add its questions to yours. Build again, and repeat steps 4 to 6 for the rows that changed.
+
+### 11. Finish the book
+
+Set `revised` in `book.toml` to the time of this revision in UTC, later than the one in `revision.toml`, and run `make books`. Run `git diff --stat books/`: the story's text, decisions file and fix-ups, `book.toml` and `revision.toml` change, and `text/endnotes.xhtml` when the story refers to a note. A changed decisions file of another story means a shared row reached it: read every changed row. Run `make check`, then `make pages validate-epub`, and read the story's page with `make serve-locally`. Commit only when the owner asks; `books/README.md` lists the files that belong in the commit.
+
+For the pages:
+
+- Open the `http://` address that `make serve-locally` prints; Safari on a phone may try HTTPS first.
+- Headless Chrome does not make a window narrower than about 500px. For a phone-width screenshot, load the page in a 390px iframe of a page served from the same origin. The color scheme follows the system's unless `--blink-settings=preferredColorScheme=0` (dark) or `=1` (light) is given. A URL fragment may not scroll the page before the screenshot is taken, so scroll from the frame's page after `document.fonts.ready`.
+
+## Changing a built story or a shared row
+
+After a change to a fix-up row, the lexicon or the converter, run `make books` and read every changed row of every decisions file (`git diff books/*/decisions/`). Each changed row is a word whose spelling or dot changed. The text files show the same change only as Private Use Area characters.
+
+## Reading Quikscript
+
+Quikscript is in the Private Use Area, which terminals and many editors show as nothing. In code, write the letters as escapes or build them from `qslex.letters`; in notes and reports, write letter names. The CLI has no option to print letter names; review.md, under "Tools", has the command that prints them and the command that converts one sentence with a story's tiers.
