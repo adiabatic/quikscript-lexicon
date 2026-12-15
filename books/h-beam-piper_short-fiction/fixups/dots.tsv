@@ -1,3 +1,3 @@
 word	phrase	dot	note
 short	Short Fiction is	yes	the book’s title in the first sentence of the colophon takes one dot, on its first word, as it does in the imprint and as in the Lovecraft collection; spaCy marks no named entity for it here
-omnilingual	illustrations of “Omnilingual”	yes	the title of the story in the colophon’s credit for its illustrations takes one dot, as the titles of works in running text do; spaCy marks no named entity for it
+omnilingual	illustrations of “Omnilingual”	yes	the title of the story in the colophon’s credit for its illustrations takes the dot on its first word, as a title of a work in running text does; spaCy marks no named entity for it

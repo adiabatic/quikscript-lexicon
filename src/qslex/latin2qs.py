@@ -716,6 +716,7 @@ class _Context(NamedTuple):
     - `readings`: the headword of each token a reading applies to, by index. The namer-dot rules look the token up by its headword.
     - `closing_quotes`: the indices of the ’ tokens that close a ‘ earlier in the Doc.
     - `dotted`: the dots.tsv decision of each token written in Quikscript that a dots row applies to, by index. `Transliterator._pieces()` adds each token's entry after writing the token, so it holds the tokens before the one being written, which are the ones the namer-dot rules read.
+    - `rows`: the dots.tsv decision of every token of the Doc that a dots row applies to, by index, whether or not the token has been written yet. The epithet rule reads it for the words after a word, which `dotted` does not hold yet.
     """
 
     fixups: CompiledFixups | None
@@ -724,6 +725,7 @@ class _Context(NamedTuple):
     readings: Mapping[int, str] = MappingProxyType({})
     closing_quotes: frozenset[int] = frozenset()
     dotted: Mapping[int, _DotChoice] = MappingProxyType({})
+    rows: Mapping[int, _DotChoice] = MappingProxyType({})
 
 
 def _closing_quotes(doc: Doc) -> frozenset[int]:
@@ -742,6 +744,14 @@ def _closing_quotes(doc: Doc) -> frozenset[int]:
             opened -= 1
             closing.add(token.i)
     return frozenset(closing)
+
+
+class _Epithet(NamedTuple):
+    """An epithet (docs/latin2qs.md, “Epithets”): its first word, which takes the namer dot, the fix-up name that ends it, and that name's name rows."""
+
+    first: Token
+    name: Token
+    rules: tuple[Rule, ...]
 
 
 class _Choice(NamedTuple):
@@ -785,6 +795,20 @@ def _row(columns: Columns) -> dict[str, str]:
     if columns.qs_x:
         row[X_COLUMN] = columns.qs_x
     return row
+
+
+def _columns(row: Mapping[str, str]) -> Columns:
+    """A converter row's three spelling columns, with the sparse ones empty where the row lacks them."""
+    return Columns(
+        row[SENIOR_COLUMN], row.get(JUNIOR_COLUMN, ""), row.get(X_COLUMN, "")
+    )
+
+
+def _full(columns: Columns) -> Columns:
+    """`columns` with its empty Junior and X-letter columns filled from the Senior one, so that two spellings can be compared column by column."""
+    return Columns(
+        columns.qs, columns.qs_junior or columns.qs, columns.qs_x or columns.qs
+    )
 
 
 class _Lines:
@@ -1415,11 +1439,18 @@ class CompiledFixups:
             self._matcher.add("fixups", patterns)
 
     def _respelling(self, rule: Rule, pronunciations: tuple[Rule, ...]) -> _Contextual:
-        word, ipa = rule.word, rule.fields["ipa"]
-        found = set(self.transliterator._columns_by_ipa.get((word, ipa), ()))
+        word, ipa, pos = rule.word, rule.fields["ipa"], rule.fields["pos"]
+        # The spellings of the word's rows with this IPA, by C5 tag: the lexicon's rows, and the word's pronunciation rows.
+        by_pos: dict[str, set[Columns]] = {
+            tag: set(columns)
+            for tag, columns in self.transliterator._columns_by_ipa.get(
+                (word, ipa), {}
+            ).items()
+        }
         decided = tuple(r for r in pronunciations if r.fields["ipa"] == ipa)
-        found.update(self.fixups.spellings[r] for r in decided)
-        if not found:
+        for r in decided:
+            by_pos.setdefault(r.fields["pos"], set()).add(self.fixups.spellings[r])
+        if not by_pos:
             known = sorted(
                 {i for (w, i) in self.transliterator._columns_by_ipa if w == word}
                 | {r.fields["ipa"] for r in pronunciations}
@@ -1431,11 +1462,34 @@ class CompiledFixups:
             raise FixupError(
                 f"{rule}: no row for {word!r} has the IPA {ipa!r}; its rows have {known}"
             )
-        if len(found) > 1:
+        every = set().union(*by_pos.values())
+        if not pos:
+            found = every
+            if len(found) > 1:
+                raise FixupError(
+                    f"{rule}: the rows for {word!r} with the IPA {ipa!r} are spelled "
+                    f"{len(found)} ways, so the IPA does not choose one; give the "
+                    f"row's C5 tag in pos, which is one of {sorted(by_pos)}"
+                )
+        elif pos not in by_pos:
             raise FixupError(
-                f"{rule}: the rows for {word!r} with the IPA {ipa!r} are spelled "
-                f"{len(found)} ways, so the IPA does not choose one"
+                f"{rule}: no row for {word!r} with the IPA {ipa!r} has the pos "
+                f"{pos!r}; those rows have {sorted(by_pos)}"
             )
+        elif len(every) == 1:
+            raise FixupError(
+                f"{rule}: the rows for {word!r} with the IPA {ipa!r} have one "
+                f"spelling, so the IPA chooses the row; leave pos empty"
+            )
+        else:
+            found = by_pos[pos]
+            decided = tuple(r for r in decided if r.fields["pos"] == pos)
+            if len(found) > 1:
+                raise FixupError(
+                    f"{rule}: the rows for {word!r} with the IPA {ipa!r} and the "
+                    f"pos {pos!r} are spelled {len(found)} ways, so they do not "
+                    f"choose one"
+                )
         (columns,) = found
         return _Contextual(
             rule, _pattern(rule), [_row(columns)], None, (rule, *decided)
@@ -1650,16 +1704,30 @@ class Transliterator:
             ),
             penn,
         )
-        # The spellings of each lowercase word and IPA, which a fix-up respelling chooses a row by.
-        self._columns_by_ipa: dict[tuple[str, str], set[Columns]] = {}
+        # The spellings of each lowercase word and IPA, by C5 tag, which a fix-up respelling chooses a row by.
+        self._columns_by_ipa: dict[tuple[str, str], dict[str, set[Columns]]] = {}
         for entry in entries:
             self._columns_by_ipa.setdefault(
-                (entry["Latn"].lower(), entry["ipa"]), set()
-            ).add(
+                (entry["Latn"].lower(), entry["ipa"]), {}
+            ).setdefault(entry["pos"], set()).add(
                 Columns(entry["qs"], entry.get("qs_junior", ""), entry.get("qs_x", ""))
             )
-        phrases = lexicon_json["phrases"]
-        self.phrases: frozenset[str] = frozenset(phrases)
+        # The words the lexicon has with a part of speech other than proper noun. A fix-up name that is one of them, such as God, can end an epithet (`_epithet()`).
+        self._common_words: frozenset[str] = frozenset(
+            entry["Latn"].lower() for entry in entries if entry["pos"] != PROPER_NOUN
+        )
+        self.phrases: frozenset[str] = frozenset(lexicon_json["phrases"])
+        # The phrases that are merged into one token: all but those whose words are written the same way apart (`_composes_by_ipa()`).
+        spellings: dict[str, list[set[Columns]]] = {}
+        for (word, _), by_pos in self._columns_by_ipa.items():
+            spellings.setdefault(word, []).append(
+                {_full(c) for found in by_pos.values() for c in found}
+            )
+        self.merged_phrases: frozenset[str] = frozenset(
+            phrase
+            for phrase in self.phrases
+            if not self._composes_by_ipa(phrase, spellings)
+        )
 
         self.contraction_words: dict[tuple[str, str], str] = {}
         self.contraction_end: dict[str, str] = dict(CONTRACTION_END)
@@ -1696,8 +1764,35 @@ class Transliterator:
 
         self.phrase_matcher = PhraseMatcher(self.nlp.vocab, attr="LOWER")
         self.phrase_matcher.add(
-            "phrases", [self.nlp.make_doc(phrase) for phrase in phrases]
+            "phrases",
+            [self.nlp.make_doc(phrase) for phrase in sorted(self.merged_phrases)],
         )
+
+    def _composes_by_ipa(
+        self, phrase: str, spellings: Mapping[str, list[set[Columns]]]
+    ) -> bool:
+        """Whether `phrase` is a lexicon phrase of several words whose words are written the same way apart, except for a choice between rows of one word that have one IPA. Such a phrase is not merged. `spellings` gives, for each lexicon word, the spellings of its rows, grouped by IPA. docs/latin2qs.md gives the conditions under “Lexicon phrases”.
+
+        The build lists a phrase when its spelling is not its words' fallback spellings joined, and the fallback of a word with two spellings is both of them, so a phrase with such a word is always listed. The lexicon spells a phrase from the phrase's IPA. Where a word's rows differ in IPA, the phrase's IPA is that of one row (the lead of lead singer), and merging the phrase keeps that row's spelling. Where two rows share one IPA, as the two spellings of that /ðæt/ do, the phrase's IPA fits both, and the word's own tag has to choose. Merging the phrase would write the spelling the lexicon gave it, which for “so that” is the demonstrative's.
+        """
+        words = phrase.split(" ")
+        rows = self.rows_of.get(phrase)
+        if len(words) < 2 or rows is None or len(rows) != 1:
+            return False
+        parts = [column.split(" ") for column in _full(_columns(rows[0]))]
+        if any(len(column) != len(words) for column in parts):
+            return False
+        undecided = False
+        for k, word in enumerate(words):
+            part = Columns(*(column[k] for column in parts))
+            groups = spellings.get(word)
+            if groups is None:
+                return False
+            same = [group for group in groups if part in group]
+            if not same or len(same) != len(groups):
+                return False
+            undecided = undecided or any(len(group) > 1 for group in same)
+        return undecided
 
     def _letter_row(self, letter: str) -> str:
         rows = self.rows_of[letter]
@@ -1709,12 +1804,12 @@ class Transliterator:
     def compile(self, fixups: Fixups) -> CompiledFixups:
         """`fixups` checked against this transliterator's lexicon, in the form `transliteration()` and the other conversion methods take as `fixups`.
 
-        Raises FixupError, naming the row's file and line, when a pronunciation, alias, spelling or clitic row is for a word the lexicon already spells; when an alias's or a reading's headword or a clitic's stem is spelled by neither the lexicon nor a pronunciation row; when a respelling's IPA matches no row of its word, or matches rows that are spelled differently; and when a title row is for a word that `TITLES` already has.
+        Raises FixupError, naming the row's file and line, when a pronunciation, alias, spelling or clitic row is for a word the lexicon already spells; when an alias's or a reading's headword or a clitic's stem is spelled by neither the lexicon nor a pronunciation row; when a respelling's IPA matches no row of its word, or matches rows that are spelled differently and the row gives no pos; when a respelling's pos is the tag of no row with its IPA, or is given where the IPA alone chooses the row; and when a title row is for a word that `TITLES` already has.
         """
         return CompiledFixups(self, fixups)
 
     def tokenize(self, text: str, fixups: CompiledFixups | None = None) -> Doc:
-        """`text` tokenized and tagged by spaCy, with the lexicon's phrases merged into single tokens and the named entities adjusted for the namer dot. A fix-up key that spaCy splits into several tokens is merged too. `text` is tokenized as given: the substitutions of the analysis copy are made by `transliteration()`, not here."""
+        """`text` tokenized and tagged by spaCy, with the lexicon's phrases in `merged_phrases` merged into single tokens and the named entities adjusted for the namer dot. A fix-up key that spaCy splits into several tokens is merged too. `text` is tokenized as given: the substitutions of the analysis copy are made by `transliteration()`, not here."""
         self._check(fixups)
         self._allow(len(text))
         return self._adjusted(self.nlp(text), fixups)
@@ -1733,7 +1828,7 @@ class Transliterator:
         spans = [
             Span(doc, start, end, label=match_id)
             for match_id, start, end in self.phrase_matcher(doc)
-            if doc[start:end].text.lower() in self.phrases
+            if doc[start:end].text.lower() in self.merged_phrases
         ]
         if fixups is not None:
             spans.extend(fixups._phrase_spans(doc))
@@ -1827,6 +1922,12 @@ class Transliterator:
             return "", joined
         if not marked and (in_name := self._in_name(before, ctx)) is not None:
             return "", in_name
+        if (epithet := self._epithet_of(token, ctx)) is not None and (
+            epithet.first.i != token.i
+        ):
+            # The epithet's first word has the dot. Without the name row that makes the epithet, its name would take the dot only if it is marked, and any other word of it that begins a name would take one.
+            named = epithet.name.i == token.i
+            return "", () if named and not marked else epithet.rules
         return NAMER_DOT, begins
 
     def _lookup(self, token: Token, ctx: _Context) -> str:
@@ -1889,6 +1990,68 @@ class Transliterator:
             return self._in_name(name, ctx)
         return None
 
+    def _word_before(self, token: Token) -> Token | None:
+        """The word that `token` follows, directly or after a hyphen: the Fish of Fish-God for God, and the Great of Great God."""
+        before = _neighbor(token, -1)
+        if before is not None and before.text == "-":
+            return _neighbor(before, -1)
+        return before
+
+    def _word_after(self, token: Token) -> Token | None:
+        """The word that follows `token`, directly or after a hyphen."""
+        after = _neighbor(token, 1)
+        if after is not None and after.text == "-":
+            return _neighbor(after, 1)
+        return after
+
+    def _epithet_word(self, token: Token, ctx: _Context) -> bool:
+        """Whether `token` can be a word of an epithet before its fix-up name: a capitalized word of two letters or more, all of them letters, that is not kept in Latin letters and that no dots.tsv row applies to. One letter is left out because O and I are capitalized wherever they stand (“hear us, O God”)."""
+        text = token.text
+        return (
+            len(text) > 1
+            and text[:1].isupper()
+            and text.isalpha()
+            and token.i not in ctx.kept
+            and token.i not in ctx.rows
+        )
+
+    def _epithet(self, name: Token, ctx: _Context) -> Token | None:
+        """The first word of the epithet that the fix-up name `name` ends, or None when `name` is not a fix-up name that ends one. docs/latin2qs.md defines an epithet under “Epithets”.
+
+        The epithet is `name` and the unbroken run of epithet words before it, each joined to the next by a space or a hyphen. `name` has to be a word the lexicon also has as a common word, as God is, with no dots.tsv row on it. The epithet counts only when the token before its first word is a word, a comma or a semicolon. Anywhere else the capital of the first word can be the capital that starts a sentence or a quotation (“Oh God”, “Thank God”), and the name keeps its dot.
+        """
+        if (
+            name.i in ctx.rows
+            or self._named(name, ctx) is None
+            or self._lookup(name, ctx) not in self._common_words
+        ):
+            return None
+        first: Token | None = None
+        word = self._word_before(name)
+        while word is not None and self._epithet_word(word, ctx):
+            first = word
+            word = self._word_before(word)
+        if first is None:
+            return None
+        before = _neighbor(first, -1)
+        if before is None:
+            return None
+        if before.text in (",", ";") or any(c.isalnum() for c in before.text):
+            return first
+        return None
+
+    def _epithet_of(self, token: Token, ctx: _Context) -> _Epithet | None:
+        """The epithet that `token` is a word of, or None when it is a word of none: `token` is the fix-up name that ends the epithet, or an epithet word with nothing but epithet words between it and that name."""
+        word: Token | None = token
+        while word is not None:
+            first = self._epithet(word, ctx)
+            if first is not None and first.i <= token.i:
+                return _Epithet(first, word, self._named(word, ctx) or ())
+            if not self._epithet_word(word, ctx):
+                return None
+            word = self._word_after(word)
+        return None
+
     def _starts_entity(self, token: Token) -> bool:
         """Whether `token` is the first capitalized word of a named entity of a kind that takes the namer dot. A lowercase word that spaCy puts at the start of an entity, such as the de of de Gaulle or the magenta of a magenta ball, is skipped."""
         if token.ent_type_ not in NAMER_DOT_ENTS:
@@ -1912,7 +2075,14 @@ class Transliterator:
             return self._name_like(after, ctx) if after is not None else None
         if ctx.fixups is not None and (initial := ctx.fixups._initial(token, ctx)):
             return (initial.rule,)
-        return self._named(token, ctx)
+        if (named := self._named(token, ctx)) is not None:
+            return named
+        # The first word of an epithet begins a name because of the name row of the fix-up name that ends the epithet.
+        if (epithet := self._epithet_of(token, ctx)) is not None and (
+            epithet.first.i == token.i
+        ):
+            return epithet.rules
+        return None
 
     def _is_initialism(self, token: Token, spelling: str) -> bool:
         lower = token.lower_
@@ -1955,12 +2125,16 @@ class Transliterator:
         return not (lower == "o" and token.tag_ == "UH")
 
     def _contracted(self, token: Token) -> str | None:
+        """What the §III contraction layer writes for `token`, or None when it does not contract it. It never contracts a proper noun or a token inside a named entity of a kind that takes the namer dot."""
         if token.ent_type_ in NAMER_DOT_ENTS or token.tag_ in ("NNP", "NNPS"):
             return None
-        lower = token.lower_.replace(APOSTROPHE, "'")
-        exact = self.contraction_words.get(
-            (lower, token.tag_)
-        ) or self.contraction_words.get((lower, ""))
+        return self._sign(token.lower_.replace(APOSTROPHE, "'"), token.tag_)
+
+    def _sign(self, lower: str, tag: str) -> str | None:
+        """The §III contraction of the word `lower` with the Penn tag `tag`, or None when contractions.tsv does not list it or a stem of it. With an empty `tag`, only the rows that have no tag are used."""
+        exact = self.contraction_words.get((lower, tag)) or self.contraction_words.get(
+            (lower, "")
+        )
         if exact is not None:
             return exact
         if lower.endswith("n't"):
@@ -1977,6 +2151,29 @@ class Transliterator:
                 return stem + _s_suffix(stem[-1])
             return stem + self.contraction_end[clitic]
         return None
+
+    def _phrase_contracted(self, token: Token, phrase: str, spelling: str) -> str:
+        """`spelling`, the lexicon's spelling of the merged phrase `phrase`, with each part whose word the §III layer contracts replaced by the contraction.
+
+        The lexicon spells a phrase from the phrase's IPA, so its spelling never has a contraction: the little of “a little” is spelled in full, where little alone is ·Low·It·Low. Only a spelling with one part for each word is changed, and a phrase that is a proper noun or lies in a named entity is not, as for a word (`_contracted()`). A merged word has no tag of its own, so the rows of contractions.tsv that have a tag, which are those of that, are not applied. The phrases with that are not merged (`_composes_by_ipa()`).
+        """
+        words = phrase.split(" ")
+        if len(words) < 2 or phrase not in self.merged_phrases:
+            return spelling
+        if token.ent_type_ in NAMER_DOT_ENTS or token.tag_ in ("NNP", "NNPS"):
+            return spelling
+        signs = [self._sign(word, "") for word in words]
+        alternatives = [a.split(" ") for a in spelling.split(JOIN)]
+        if not any(signs) or any(len(parts) != len(words) for parts in alternatives):
+            return spelling
+        written = [
+            " ".join(
+                sign if sign is not None else part
+                for sign, part in zip(signs, parts, strict=True)
+            )
+            for parts in alternatives
+        ]
+        return JOIN.join(dict.fromkeys(written))
 
     def convert(
         self, doc: Doc, options: Options, fixups: CompiledFixups | None = None
@@ -2042,6 +2239,7 @@ class Transliterator:
             },
             closing_quotes=_closing_quotes(doc),
             dotted=dotted,
+            rows=dots,
         )
         out: list[Piece] = []
         last = ""
@@ -2197,6 +2395,8 @@ class Transliterator:
             rows, key, decided = fixed
         if rows is not None:
             spelling = self._spelling(self._row_for(rows, token.tag_), options)
+            if options.contractions and fixed is None:
+                spelling = self._phrase_contracted(token, looked_up, spelling)
             alternatives = tuple(spelling.split(JOIN))
             if "'" in looked_up:
                 spelling = _apostrophized(looked_up, spelling)

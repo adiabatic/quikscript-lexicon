@@ -1,12 +1,23 @@
-word	phrase	ipa	note
-deserts	the pathless deserts	ˈdezəRts	dry regions
-evening	That evening	ˈiːvnɪŋ	the noun in two syllables, as the fix-ups for Omnilingual chose; the lexicon has two spellings of it
-graves	thousand opened graves	ɡreɪvz	burial places; the lexicon’s other row is the wine Graves
-inland	one inland trip	ˈɪnlənd	the adjective; spaCy tags it a noun, which the lexicon has no row for
-la	La Salle	lɑː	the French article, as the lexicon writes la
-present	no member present	ˈprezənt	being there; spaCy tags it a noun, and the lexicon’s noun rows have both pronunciations
-rejoined	rejoined his fellows	ˌriːˈdʒɔɪnd	joined again, not replied
-represented	It represented a monster	ˌreprɪˈzentƏd	depicted, not presented again
-representing	symbol representing a monster	ˌreprɪˈzentɪŋ	depicting, not presenting again
-rows	two rows of policemen	rəʊz	lines, not quarrels
-wind	when the wind shifted	wɪnd	moving air
+word	phrase	ipa	pos	note
+deserts	the pathless deserts	ˈdezəRts		dry regions
+evening	That evening	ˈiːvnɪŋ		the noun in two syllables, as the fix-ups for Omnilingual chose; the lexicon has two spellings of it
+graves	thousand opened graves	ɡreɪvz		burial places; the lexicon’s other row is the wine Graves
+inland	one inland trip	ˈɪnlənd		the adjective; spaCy tags it a noun, which the lexicon has no row for
+la	La Salle	lɑː		the French article, as the lexicon writes la
+present	no member present	ˈprezənt		being there; spaCy tags it a noun, and the lexicon’s noun rows have both pronunciations
+rejoined	rejoined his fellows	ˌriːˈdʒɔɪnd		joined again, not replied
+represented	It represented a monster	ˌreprɪˈzentƏd		depicted, not presented again
+representing	symbol representing a monster	ˌreprɪˈzentɪŋ		depicting, not presenting again
+rows	two rows of policemen	rəʊz		lines, not quarrels
+wind	when the wind shifted	wɪnd		moving air
+that	reproduce that cryptic	ðæt	DT0	the demonstrative before “cryptic regularity”; spaCy tags it a conjunction
+that	began that rambling	ðæt	DT0	the demonstrative before “rambling tale”; spaCy tags it a conjunction
+records	manuscript records	rɪˈkɔːRdz		the verb, in “the manuscript records daily calls of the young man”; spaCy tags it a plural noun
+that	know that panic	ðæt	CJT	the conjunction after know; spaCy tags it a determiner
+that	chant that hideous	ðæt	DT0	the demonstrative before “hideous phrase or ritual”, which is the subject of “would rise”; spaCy tags it a conjunction
+that	secret—that was	ðæt	DT0	the demonstrative pronoun, the subject of “was never spoken aloud”; spaCy tags it a relative
+that	vitals that dark	ðæt	DT0	the demonstrative before “dark terror”; spaCy tags it a relative
+that	together that which	ðæt	DT0	the demonstrative pronoun before which; spaCy tags it a conjunction
+read	document I read	red		the past tense, in “That was the document I read”; spaCy tags it as the present tense
+has	universe has to hold	hæz		has meaning possesses, in “all that the universe has to hold of horror”; the converter writes has before “to” and a verb as the has of “has to”, with ·See
+that	molding—that is	ðæt	DT0	the demonstrative pronoun of “that is” meaning “I mean”; spaCy tags it an adverb

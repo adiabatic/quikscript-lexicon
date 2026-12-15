@@ -298,6 +298,94 @@ def test_an_initial_inside_a_name_takes_no_second_dot(
     ]
 
 
+# --- epithets -----------------------------------------------------------------
+
+GOD = [["god", "capitalized God is a name"]]
+
+
+def dots(
+    t: Transliterator, text: str, fixups: CompiledFixups | None, *words: str
+) -> list[bool]:
+    """Whether each of `words`, in order, has the namer dot in `text`."""
+    return [bool(piece(t, text, word, fixups).dot) for word in words]
+
+
+@pytest.mark.parametrize(
+    ("text", "first"),
+    [
+        ("I thought of the legend of Dagon, the Fish-God; but I gave up.", "Fish"),
+        ("It was the supreme horror—the Unknown God of the Dead.", "Unknown"),
+        ("He mentioned Fasif, Great God of Khift, in a shocking manner.", "Great"),
+        ("He swore in the name of Mogga, Fire-God of Dool, in that tongue.", "Fire"),
+        ("They served the Dark Silent God of the pit.", "Dark"),
+    ],
+)
+def test_the_first_word_of_an_epithet_takes_the_dot_of_its_name(
+    t: Transliterator, tmp_path: Path, text: str, first: str
+) -> None:
+    fx = compiled(t, tmp_path, name=GOD)
+    assert dots(t, text, fx, first, "God") == [True, False]
+    # Without the row, neither word is a name.
+    assert dots(t, text, None, first, "God") == [False, False]
+    assert kinds(piece(t, text, first, fx)) == {Kind.NAME}
+    assert piece(t, text, "God", fx).fixups == ()
+    if first == "Dark":
+        assert dots(t, text, fx, "Silent") == [False]
+
+
+@pytest.mark.parametrize(
+    ("text", "before"),
+    [
+        ("God knows what he meant.", None),
+        ("God of the sea, hear us.", None),
+        # A capital that can be the one that starts a sentence or a quotation says nothing about the word.
+        ("Oh God, what a night!", "Oh"),
+        ("Thank God he came.", "Thank"),
+        ("“Good God!” he cried.", "Good"),
+        # O is capitalized wherever it stands.
+        ("Hear us, O God of battles.", "O"),
+    ],
+)
+def test_a_name_keeps_its_dot_where_no_epithet_begins_inside_a_sentence(
+    t: Transliterator, tmp_path: Path, text: str, before: str | None
+) -> None:
+    fx = compiled(t, tmp_path, name=GOD)
+    assert dots(t, text, fx, "God") == [True]
+    if before is not None:
+        assert dots(t, text, fx, before) == [False]
+
+
+def test_no_word_of_an_epithet_but_its_first_takes_a_dot(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    # Lord is a title before the name God, so without the epithet it takes the dot.
+    text = "He prayed to the Almighty Lord God for rain."
+    assert dots(t, text, None, "Almighty", "Lord", "God") == [False, True, False]
+    fx = compiled(t, tmp_path, name=GOD)
+    assert dots(t, text, fx, "Almighty", "Lord", "God") == [True, False, False]
+    assert kinds(piece(t, text, "Lord", fx)) == {Kind.NAME}
+
+
+def test_only_a_name_that_is_also_a_common_word_ends_an_epithet(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    # The lexicon has god as a noun and abdul only as a proper noun, so Arab is not the first word of a name here.
+    fx = compiled(t, tmp_path, name=[["abdul", ""]])
+    text = "It was in the book of the mad Arab Abdul Alhazred."
+    assert dots(t, text, fx, "Arab", "Abdul") == [False, True]
+
+
+def test_a_dots_row_on_a_word_of_an_epithet_turns_the_rule_off(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    text = "He mentioned Fasif, Great God of Khift, in a shocking manner."
+    for word, dot in (("great", "no"), ("god", "yes")):
+        fx = compiled(
+            t, tmp_path / word, name=GOD, dot=[[word, "Great God of Khift", dot, ""]]
+        )
+        assert dots(t, text, fx, "Great", "God") == [False, True]
+
+
 # --- readings -----------------------------------------------------------------
 
 
@@ -387,19 +475,19 @@ def test_the_latest_tiers_reading_or_respelling_decides_a_word(
 ) -> None:
     text = "The wind had shifted."
     breeze = t.rows_of["breeze"][-1]["qs"]
-    collection = tier(tmp_path / "c1", respelling=[["wind", "", "wɪnd", ""]])
+    collection = tier(tmp_path / "c1", respelling=[["wind", "", "wɪnd", "", ""]])
     book = tier(tmp_path / "b1", reading=[["wind", "the wind had", "breeze", ""]])
     got = piece(t, text, "wind", t.compile(load_fixups([collection, book])))
     assert (got.spelling, kinds(got)) == (breeze, {Kind.READING})
     collection = tier(tmp_path / "c2", reading=[["wind", "the wind had", "breeze", ""]])
-    book = tier(tmp_path / "b2", respelling=[["wind", "", "wɪnd", ""]])
+    book = tier(tmp_path / "b2", respelling=[["wind", "", "wɪnd", "", ""]])
     got = piece(t, text, "wind", t.compile(load_fixups([collection, book])))
     assert (got.spelling, kinds(got)) == (WIND, {Kind.RESPELLING})
     # In one tier, a rule with a phrase decides before one without.
     one = compiled(
         t,
         tmp_path / "one",
-        respelling=[["wind", "", "wɪnd", ""]],
+        respelling=[["wind", "", "wɪnd", "", ""]],
         reading=[["wind", "the wind had", "breeze", ""]],
     )
     assert piece(t, text, "wind", one).spelling == breeze
@@ -411,7 +499,7 @@ def test_a_reading_and_a_respelling_that_both_decide_a_word_are_an_error(
     fx = compiled(
         t,
         tmp_path,
-        respelling=[["wind", "wind had shifted", "wɪnd", ""]],
+        respelling=[["wind", "wind had shifted", "wɪnd", "", ""]],
         reading=[["wind", "the wind had", "breeze", ""]],
     )
     with pytest.raises(FixupError, match="a respelling and a reading cannot both"):
@@ -419,7 +507,7 @@ def test_a_reading_and_a_respelling_that_both_decide_a_word_are_an_error(
     # With the same word and phrase, they share a key, so one tier cannot hold both.
     directory = tier(
         tmp_path / "same",
-        respelling=[["wind", "the wind had", "wɪnd", ""]],
+        respelling=[["wind", "the wind had", "wɪnd", "", ""]],
         reading=[["wind", "the wind had", "breeze", ""]],
     )
     assert error_of(directory) == (
@@ -540,7 +628,7 @@ WIND = qs("·Way·It·No·Day")
 def test_a_respelling_applies_inside_its_phrase_and_nowhere_else(
     t: Transliterator, tmp_path: Path
 ) -> None:
-    fx = compiled(t, tmp_path, respelling=[["wind", "the wind had", "wɪnd", ""]])
+    fx = compiled(t, tmp_path, respelling=[["wind", "the wind had", "wɪnd", "", ""]])
     first, second = [
         p
         for p in pieces(t, "The wind had shifted. The wind rose.", fx)
@@ -559,9 +647,9 @@ def test_a_respelling_phrase_is_found_across_inline_tags_and_hyphens(
         t,
         tmp_path,
         respelling=[
-            ["wind", "the wind had", "wɪnd", ""],
-            ["wind", "wind-rotor", "wɪnd", ""],
-            ["tinged", "purple-tinged", "tɪndʒd", "from tinge"],
+            ["wind", "the wind had", "wɪnd", "", ""],
+            ["wind", "wind-rotor", "wɪnd", "", ""],
+            ["tinged", "purple-tinged", "tɪndʒd", "", "from tinge"],
         ],
     )
     text = "<p>The <i>wind</i> had shifted under a purple-tinged sky; the wind-rotor turned.</p>"
@@ -577,14 +665,14 @@ def test_a_respelling_phrase_is_found_across_inline_tags_and_hyphens(
 def test_a_respelling_phrase_matches_in_any_case(
     t: Transliterator, tmp_path: Path
 ) -> None:
-    fx = compiled(t, tmp_path, respelling=[["wind", "THE WIND HAD", "wɪnd", ""]])
+    fx = compiled(t, tmp_path, respelling=[["wind", "THE WIND HAD", "wɪnd", "", ""]])
     assert piece(t, "The wind had shifted.", "wind", fx).spelling == WIND
 
 
 def test_a_respelling_with_no_phrase_applies_everywhere(
     t: Transliterator, tmp_path: Path
 ) -> None:
-    fx = compiled(t, tmp_path, respelling=[["against", "", "əˈɡenst", ""]])
+    fx = compiled(t, tmp_path, respelling=[["against", "", "əˈɡenst", "", ""]])
     got = piece(t, "They fought against the king.", "against", fx)
     assert (got.status, got.alternatives) == (
         Status.MATCHED,
@@ -596,7 +684,10 @@ def test_a_respelling_follows_the_options(t: Transliterator, tmp_path: Path) -> 
     fx = compiled(
         t,
         tmp_path,
-        respelling=[["axes", "ice axes", "ˈæksƏz", ""], ["always", "", "ˈɔːlweɪz", ""]],
+        respelling=[
+            ["axes", "ice axes", "ˈæksƏz", "", ""],
+            ["always", "", "ˈɔːlweɪz", "", ""],
+        ],
     )
     text = "ice axes are always sharp"
     assert piece(t, text, "axes", fx).spelling == qs("·At·Excite·Zoo")
@@ -607,6 +698,52 @@ def test_a_respelling_follows_the_options(t: Transliterator, tmp_path: Path) -> 
     )
 
 
+THAT_IN_FULL = qs("·They·At·Tea")
+THAT_SIGN = qs("·They·Tea")
+
+
+def test_a_respellings_pos_chooses_between_rows_with_one_ipa(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    # Both lexicon rows of that have the IPA ðæt, so the IPA cannot say which one a row means.
+    fx = compiled(
+        t,
+        tmp_path,
+        respelling=[
+            ["that", "always find that", "ðæt", "DT0", "the demonstrative"],
+            ["that", "meant that sounds", "ðæt", "CJT", "the conjunction"],
+        ],
+    )
+    text = "We always find that. It meant that sounds like these were letters."
+    first, second = [p for p in pieces(t, text, fx) if p.key == "that"]
+    assert (first.spelling, second.spelling) == (THAT_IN_FULL, THAT_SIGN)
+    assert kinds(first) == kinds(second) == {Kind.RESPELLING}
+    # The conjunction's row has a Junior column, which spells it in full.
+    junior = [p for p in pieces(t, text, fx, junior=True) if p.key == "that"]
+    assert [p.spelling for p in junior] == [THAT_IN_FULL, THAT_IN_FULL]
+
+
+def test_a_respellings_pos_chooses_between_pronunciation_rows_with_one_ipa(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    # The Manual's terminal -ful depends on the part of speech, so these two rows have one IPA and two spellings.
+    fx = compiled(
+        t,
+        tmp_path,
+        pronunciation=[
+            ["zorbful", "NN1", "ˈzɔːbfʊl", ""],
+            ["zorbful", "AJ0", "ˈzɔːbfʊl", ""],
+        ],
+        respelling=[["zorbful", "zorbful and", "ˈzɔːbfʊl", "NN1", ""]],
+    )
+    got = piece(t, "He was zorbful and glad.", "zorbful", fx)
+    assert got.spelling == qs("·Zoo·Awe·Bay·Fee·Foot·Low")
+    assert sorted(rule.describe() for rule in got.fixups) == [
+        "pronunciation “zorbful” NN1",
+        "respelling “zorbful” in “zorbful and”",
+    ]
+
+
 def test_a_respelling_counts_as_used_when_the_tag_agrees(
     t: Transliterator, tmp_path: Path
 ) -> None:
@@ -615,12 +752,12 @@ def test_a_respelling_counts_as_used_when_the_tag_agrees(
     fx = compiled(
         t,
         tmp_path,
-        respelling=[["used", "people used to keep", "juːzd", "employed"]],
+        respelling=[["used", "people used to keep", "juːzd", "", "employed"]],
     )
     got = piece(t, text, "used", fx)
     assert got.spelling == qs("·Ye·Ooze·Zoo·Day")
     fx = compiled(
-        t, tmp_path / "again", respelling=[["lead", "you lead the way", "liːd", ""]]
+        t, tmp_path / "again", respelling=[["lead", "you lead the way", "liːd", "", ""]]
     )
     lead = piece(t, "You lead the way.", "lead", fx)
     assert lead.spelling == piece(t, "You lead the way.", "lead", None).spelling
@@ -630,7 +767,7 @@ def test_a_respelling_counts_as_used_when_the_tag_agrees(
 def test_a_respelling_applies_where_occurrences_of_its_phrase_overlap(
     t: Transliterator, tmp_path: Path
 ) -> None:
-    fx = compiled(t, tmp_path, respelling=[["wind", "wind and wind", "waɪnd", ""]])
+    fx = compiled(t, tmp_path, respelling=[["wind", "wind and wind", "waɪnd", "", ""]])
     winds = [p for p in pieces(t, "Wind and wind and wind.", fx) if p.key == "wind"]
     assert [kinds(p) for p in winds] == [{Kind.RESPELLING}] * 3
     assert len({p.spelling for p in winds}) == 1
@@ -648,8 +785,8 @@ def test_respellings_that_disagree_about_a_word_are_an_error(
         t,
         tmp_path,
         respelling=[
-            ["wind", "the wind had", "wɪnd", ""],
-            ["wind", "wind had shifted", "waɪnd", ""],
+            ["wind", "the wind had", "wɪnd", "", ""],
+            ["wind", "wind had shifted", "waɪnd", "", ""],
         ],
     )
     with pytest.raises(FixupError, match="both apply to “wind”"):
@@ -682,9 +819,9 @@ def test_the_latest_tiers_respelling_decides_a_word(
     t: Transliterator, tmp_path: Path
 ) -> None:
     collection = tier(
-        tmp_path / "collection", respelling=[["wind", "the wind had", "waɪnd", ""]]
+        tmp_path / "collection", respelling=[["wind", "the wind had", "waɪnd", "", ""]]
     )
-    book = tier(tmp_path / "book", respelling=[["wind", "", "wɪnd", ""]])
+    book = tier(tmp_path / "book", respelling=[["wind", "", "wɪnd", "", ""]])
     fx = t.compile(load_fixups([collection, book]))
     got = piece(t, "The wind had shifted.", "wind", fx)
     assert got.spelling == WIND
@@ -767,8 +904,13 @@ def test_two_pronunciations_need_different_parts_of_speech(tmp_path: Path) -> No
         ("pronunciation", [["zzq", "NN1", "  ", ""]], ":2: the IPA '  ' spells no"),
         (
             "respelling",
-            [["wind", "the gale had", "wɪnd", ""]],
+            [["wind", "the gale had", "wɪnd", "", ""]],
             ":2: the phrase 'the gale had' does not contain",
+        ),
+        (
+            "respelling",
+            [["that", "", "ðæt", "conjunction", ""]],
+            ":2: pos must be empty or a C5 tag",
         ),
         ("clitic", [["level'll", "level", "'l", ""]], ":2: clitic must be one of"),
         (
@@ -886,10 +1028,27 @@ def test_a_bad_header_and_an_unknown_file_are_errors(tmp_path: Path) -> None:
         ),
         (
             "respelling",
-            ["wind", "", "wiːnd", ""],
+            ["wind", "", "wiːnd", "", ""],
             "no row for 'wind' has the IPA 'wiːnd'",
         ),
-        ("respelling", ["that", "", "ðæt", ""], "are spelled 2 ways"),
+        (
+            "respelling",
+            ["that", "", "ðæt", "", ""],
+            "are spelled 2 ways, so the IPA does not choose one; give the row's C5 tag "
+            "in pos, which is one of ['AJ0', 'AV0', 'CJT', 'DT0']",
+        ),
+        (
+            "respelling",
+            ["that", "", "ðæt", "NN1", ""],
+            "no row for 'that' with the IPA 'ðæt' has the pos 'NN1'; those rows have "
+            "['AJ0', 'AV0', 'CJT', 'DT0']",
+        ),
+        (
+            "respelling",
+            ["wind", "", "wɪnd", "NN1", ""],
+            "the rows for 'wind' with the IPA 'wɪnd' have one spelling, so the IPA "
+            "chooses the row; leave pos empty",
+        ),
         ("title", ["captain", ""], "'captain' is already in TITLES"),
     ],
 )
@@ -922,8 +1081,8 @@ def test_the_rules_no_conversion_used_are_reported_with_file_and_line(
         t,
         tmp_path,
         respelling=[
-            ["wind", "the wind had", "wɪnd", ""],
-            ["wind", "where wind and dust", "wɪnd", ""],
+            ["wind", "the wind had", "wɪnd", "", ""],
+            ["wind", "where wind and dust", "wɪnd", "", ""],
         ],
         alias=[["odor", "odour", ""], ["vise", "vice", ""]],
         title=[["major", ""]],
@@ -998,7 +1157,7 @@ def test_using_fixups_leaves_the_transliterator_unchanged(
     fx = compiled(
         t,
         tmp_path,
-        respelling=[["wind", "the wind had", "wɪnd", ""]],
+        respelling=[["wind", "the wind had", "wɪnd", "", ""]],
         spelling=[["f.s.", "·Fee·Pea·See", ""]],
         alias=[["odor", "odour", ""]],
         name=[["sid", ""]],
@@ -1015,7 +1174,7 @@ def test_text_kept_in_latin_is_not_touched(t: Transliterator, tmp_path: Path) ->
         t,
         tmp_path,
         alias=[["odor", "odour", ""]],
-        respelling=[["wind", "wind", "wɪnd", ""]],
+        respelling=[["wind", "wind", "wɪnd", "", ""]],
         # This reading and the respelling both apply to the kept wind and would be an error on a word written in Quikscript.
         reading=[["odor", "", "smell", ""], ["wind", "odor wind", "breeze", ""]],
     )
@@ -1183,8 +1342,8 @@ def determinism_tier(directory: Path) -> Path:
         directory,
         pronunciation=[["lattimer", "NP0", "ˈlætɪməR", ""]],
         respelling=[
-            ["wind", "the wind had", "wɪnd", ""],
-            ["against", "", "əˈɡenst", ""],
+            ["wind", "the wind had", "wɪnd", "", ""],
+            ["against", "", "əˈɡenst", "", ""],
         ],
         spelling=[["f.s.", "·Fee·Pea·See", ""]],
         alias=[["odor", "odour", ""], ["vise", "vice", ""]],

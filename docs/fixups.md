@@ -90,13 +90,16 @@ The word is written as its headword is, with the headword’s rows and the token
 | `word`   | a word the lexicon spells more than one way, or that the tag spells the wrong way |
 | `phrase` | the text it occurs in, or empty for every occurrence                            |
 | `ipa`    | the IPA of the row it means, exactly as the lexicon’s `ipa` column writes it     |
+| `pos`    | the C5 tag of the row it means, when the IPA alone does not choose a row, and otherwise empty |
 | `note`   |                                                                                 |
 
 ```tsv
-word	phrase	ipa	note
-wind	The wind had shifted	wɪnd
-tinged	purple-tinged	tɪndʒd	from tinge
-again		əˈɡen	one word said two ways
+word	phrase	ipa	pos	note
+wind	The wind had shifted	wɪnd		
+tinged	purple-tinged	tɪndʒd		from tinge
+again		əˈɡen		one word said two ways
+that	always find that	ðæt	DT0	the demonstrative pronoun; spaCy tags it a conjunction
+that	meant that sounds	ðæt	CJT	the conjunction; spaCy tags it a determiner
 ```
 
 A respelling writes each occurrence of its word inside an occurrence of its phrase with the spelling of the row whose IPA it gives. With an empty phrase it writes every occurrence of the word that way, which suits a word whose two spellings are one word said two ways, such as again and against.
@@ -109,7 +112,11 @@ The phrase is matched against the analysis copy of each [run](latin2qs.md#the-st
 - Occurrences of the phrase can overlap: the row for wind in `wind and wind` applies to all three winds of “Wind and wind and wind”.
 - The word must be in its phrase as a whole word, or loading the file fails.
 
-The IPA must match the `ipa` of at least one of the word’s rows in the lexicon, or of its pronunciation rows. Those rows must all have one spelling, or compiling the fix-ups fails. The only word in the lexicon whose rows with one IPA have different spellings is that /ðæt/, which the part of speech decides. The chosen row’s spelling follows the options as any lexicon row does: the X-letter column when X-letters are on, and the Junior column at the Junior grade.
+The IPA must match the `ipa` of at least one of the word’s rows in the lexicon, or of its pronunciation rows. When those rows all have one spelling, the IPA chooses the row, and `pos` is empty. A `pos` on such a row is an error when the fix-ups are compiled, so a row has a `pos` only where the IPA does not choose.
+
+When the rows with that IPA have more than one spelling, `pos` names the one that is meant by its C5 tag, as the lexicon’s `pos` column or a pronunciation row’s `pos` writes it. Compiling the fix-ups fails when `pos` is empty, when no row with that IPA has that tag, and when the rows with that IPA and that tag still have more than one spelling. The only word in the lexicon whose rows with one IPA have different spellings is that /ðæt/: `DT0` is the demonstrative, written ·They·At·Tea, and `CJT` is the conjunction and the relative, written ·They·Tea, as its `AJ0` and `AV0` rows are. Two pronunciation rows of a fix-up word can share an IPA too, as the noun and the adjective of a word in -ful do, because the build spells that ending by the part of speech.
+
+The chosen row’s spelling follows the options as any lexicon row does: the X-letter column when X-letters are on, and the Junior column at the Junior grade. So a `CJT` respelling of that is written ·They·At·Tea at the Junior grade, as every that is there.
 
 A respelling is applied before the §III contraction layer and the forms before “to”, because it names the row that the occurrence means. “people used to keep” with /juːzd/ is written ·Ye·Ooze·Zoo·Day, where the converter otherwise writes every “used to” as the habitual ·Ye·Ooze·See·Tea.
 
@@ -186,7 +193,7 @@ word	note
 sid	spaCy marks no named entity for it in “Sid, you get the camera”
 ```
 
-A capitalized occurrence of the word begins a name, and takes the namer dot, where spaCy marks no entity, unless it continues the name before it ([The namer dot](latin2qs.md#the-namer-dot)). It also counts as a name after a title and after von. A lowercase occurrence is never a name. A pronunciation row with the tag `NP0` makes its word a name in the same way. The converter looks a word up in those rows before names.tsv, so a names.tsv row for such a word is never used and is reported as unused.
+A capitalized occurrence of the word begins a name, and takes the namer dot, where spaCy marks no entity, unless it continues the name before it ([The namer dot](latin2qs.md#the-namer-dot)). A name that is also a common word in the lexicon, as God is, gives its dot to the first word of a capitalized epithet that it ends: “the ·Fish-God”, “·Great God of Khift” ([Epithets](latin2qs.md#epithets)). It also counts as a name after a title and after von. A lowercase occurrence is never a name. A pronunciation row with the tag `NP0` makes its word a name in the same way. The converter looks a word up in those rows before names.tsv, so a names.tsv row for such a word is never used and is reported as unused.
 
 ### titles.tsv
 
@@ -297,6 +304,8 @@ A name, title or initial row is used for a namer dot only when the word’s dot 
 - **The word takes no dot because it is a name after a title.** The title’s title row is used, if it has one. The word’s own name row is used too when the word is marked and spaCy does not tag it as a proper noun. When the word is not marked, its name row is not used: without the row it would take no dot either.
 - **The word takes no dot because it follows von, or a hyphen that follows part of a name.** After a hyphen, the row that makes the word before the hyphen part of a name is used: its title row, or its name row. No row is used after von, or when the word before the hyphen is in a named entity of a kind that takes the dot or is in `TITLES`.
 - **The word takes no dot because the word before it is part of a name.** This applies only to a word that is not marked. The row that makes the word before it part of a name is used, as after a hyphen. The word’s own name row is not used, because without it the word would take no dot either.
+- **The word takes the dot because it is the first word of an [epithet](latin2qs.md#epithets).** The name row of the fix-up name that ends the epithet is used: without it the first word would take no dot.
+- **The word takes no dot because it is a word of an epithet other than its first.** For the fix-up name that ends the epithet, its name row is used only when the name is marked, because a name that is not marked would take no dot without the row either. For any other word, which begins a name by another rule, the name row of the epithet’s name is used.
 
 An initial that an initials row writes begins a name because of that row, which is used for writing it in any case. When the initial continues the name before it and takes no dot, the rows used are those of the rule that makes it continue the name, as for any word. When a dots row applies to a word, it is the only rule used for the word’s dot.
 
@@ -319,8 +328,8 @@ It exits with status 1 if any word is unresolved, or if any unused rule is from 
 
 `FixupError` is a `ValueError`. Its message begins with the file and line of the row at fault, or with the file when the whole file is at fault.
 
-`load_fixups()` raises it for a file that is not one of the ten, a file that is not UTF-8, a bad header, a row with the wrong number of fields, a key repeated within a tier, an empty or malformed column, a phrase that does not contain its word, a reading whose headword is its word, a dot that is not `yes` or `no`, a word key that is not lowercase or has a curly apostrophe, a spelling with an unknown letter name or with `&`, `<` or `>`, an IPA string the segment mapping cannot tokenize or that spells no Quikscript letter, and pronunciation rows for one word that the converter table cannot combine. The message names the row at fault: for a key repeated within a tier, the later row, and the earlier row it repeats; for rows that cannot be combined, the row with a C5 tag that `c5-to-penn.tsv` lacks, or the row whose Junior or X-letter spelling differs from an earlier row’s with the same spelling. For a file that is not UTF-8 it names the line of the first byte that cannot be decoded.
+`load_fixups()` raises it for a file that is not one of the ten, a file that is not UTF-8, a bad header, a row with the wrong number of fields, a key repeated within a tier, an empty or malformed column, a phrase that does not contain its word, a reading whose headword is its word, a dot that is not `yes` or `no`, a respelling’s `pos` that is not empty and not a C5 tag, a word key that is not lowercase or has a curly apostrophe, a spelling with an unknown letter name or with `&`, `<` or `>`, an IPA string the segment mapping cannot tokenize or that spells no Quikscript letter, and pronunciation rows for one word that the converter table cannot combine. The message names the row at fault: for a key repeated within a tier, the later row, and the earlier row it repeats; for rows that cannot be combined, the row with a C5 tag that `c5-to-penn.tsv` lacks, or the row whose Junior or X-letter spelling differs from an earlier row’s with the same spelling. For a file that is not UTF-8 it names the line of the first byte that cannot be decoded.
 
-`Transliterator.compile()` raises it for rows that do not fit the lexicon: a word row for a word the lexicon spells, an alias’s or reading’s headword or a clitic’s stem that nothing spells, a respelling whose IPA matches no row or matches rows spelled differently, and a title the converter already has.
+`Transliterator.compile()` raises it for rows that do not fit the lexicon: a word row for a word the lexicon spells, an alias’s or reading’s headword or a clitic’s stem that nothing spells, a respelling whose IPA matches no row, a respelling with no `pos` whose IPA matches rows spelled differently, a respelling whose `pos` is the tag of no row with its IPA or is given where the IPA alone chooses the row, and a title the converter already has.
 
 The conversion raises it for rules that disagree about one word: respellings and readings that the converter keeps and that choose differently, and dots rows that it keeps and that disagree. It also raises it for a `yes` dots row on a word written in Latin letters.

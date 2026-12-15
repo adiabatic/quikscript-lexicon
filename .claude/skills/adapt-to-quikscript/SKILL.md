@@ -51,7 +51,7 @@ The report gives each word's status: unmatched (✢, left in Latin letters), con
 - A compound the lexicon has only with a hyphen or a space is spelled from its parts (jackhammer from jack and hammer, spraygun from the lexicon's spray-gun).
 - Japanese names follow [hepburn.md](hepburn.md): every vowel written in full, and ts as ·Tea·See.
 - A word of another language is written as English speakers say it: the Greenlandic angekok with the ·Gay that English says after its ng. When English speakers have no settled way of saying it, it is written by its own language’s sounds, with the vowels of [hepburn.md](hepburn.md): the Spanish soroche is ·See·Owe·Roe·Owe·Cheer·Et, and the Italian La Rivolta is ·Low·Ah ·Roe·Eat·Vie·Ox·Low·Tea·Ah.
-- An obsolete abbreviation is worth telling the owner about, with the modern form the note chooses: f.s., feet per second, is written as fps.
+- An obsolete abbreviation is worth telling the owner about, with the modern form the note chooses: f.s., feet per second, is written as fps. That row is the owner's deliberate departure from the ruling for initialisms above, which would give ·Fee.·See. with one namer dot, because feet per second is written fps today. Don't take it as a model for another initialism.
 - In "sounds like -ng or -ch or -sh", each letter pair stands for one sound, so each is written as the one Quikscript letter for that sound (·-ing, ·Cheer, ·She), after the hyphen. The lexicon has sh; ng and ch need rows.
 - Don't take two spellings of a word to be variants without checking. "again" is one word said two ways, but the two spellings of "reprocessing" had different vowels, and the first had the vowel of procession.
 
@@ -64,7 +64,8 @@ The converter dots what spaCy marks as a named entity, which is often wrong. `bo
 - A title before a name is the first word of the name, and takes the dot: Major in "Major Lindemann". The converter's list of titles lacks military ranks, which are titles.tsv rows. A title after a name takes no dot: Ph. D. after "Anthony Lattimer", as "Professor Emeritus" after a name in the Lovecraft collection.
 - von before a surname takes the dot when it begins the name ("von Ohlmhorst said"), and not after a given name ("Selim von Ohlmhorst").
 - A nationality or a people's name takes no dot (Cretan, Hittites, Turco-German), but it does as the first word of a name (the Hittite Empire). A discipline named after a people takes none (Egyptology, Hittitology).
-- A title of a work in running text takes one dot, on its first word after any article (the Wizard of Oz has its dot on Wizard).
+- A title of a work in running text takes the dot on its first word after any article (the Wizard of Oz has its dot on Wizard). A name inside the title takes a dot of its own: "Atlantis and the Lost Lemuria" has one on Atlantis and one on Lemuria.
+- Capitalized God takes the dot, but inside a capitalized epithet the epithet's first word takes it ("the Fish-God", "Great God of Khift"). The converter does this where the epithet begins inside a sentence; check the ones that begin a sentence or a quotation.
 - Correct each with a dots row scoped to a phrase, so it cannot apply elsewhere.
 
 To audit, list every word written with the dot, and every capitalized word that is not at the start of a sentence and has none, and read each list. A word dotted in some places and not in others is worth a look. The dot is U+00B7 at the start of a gloss span's text:
@@ -79,7 +80,7 @@ dotted = collections.Counter(html.unescape(t) for t, s in spans if s.startswith(
 
 ## Heteronyms
 
-An ambiguous word (⬌) needs a decision, but so does a word the tagger chose with no mark. "Reading Room" came out as the town, "minute" (tiny) as the unit of time, and every "used to" as the habitual one. List each word the lexicon spells more than one way, with its context and the IPA chosen, and read every occurrence. Scope each respelling to a phrase, so another meaning of the word elsewhere is not respelled.
+An ambiguous word (⬌) needs a decision, but so does a word the tagger chose with no mark. "Reading Room" came out as the town, "minute" (tiny) as the unit of time, and every "used to" as the habitual one. List each word the lexicon spells more than one way, with its context and the IPA chosen, and read every occurrence. Scope each respelling to a phrase, so another meaning of the word elsewhere is not respelled. Both spellings of "that" have the IPA ðæt, so a list by IPA shows no difference between them: read every "that" by its letters, and give a row for it the C5 tag of the row it means in `pos`, DT0 for the demonstrative (·They·At·Tea) and CJT for the conjunction and the relative (·They·Tea).
 
 ## Checking
 

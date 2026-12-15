@@ -9,7 +9,7 @@ d	Ph. D.	no	the D of the degree after the name Anthony Lattimer: a title after a
 dark	Dark Ages	yes	the Dark Ages is a name with one dot, on its first word; spaCy marks only one of its two occurrences
 group		no	a group of the periodic table (“Group One”), which is not a name; spaCy marks one occurrence as a named entity
 helium		no	the element at the start of a sentence (“Helium’s four-plus”); spaCy marks it as a named entity
-hittite	Hittite Empire	yes	the Hittite Empire is a name with one dot, on its first word; this row is in a later tier than the collection tier’s row for hittite, so it decides Hittite here
+hittite	Hittite Empire	yes	the Hittite Empire is a name with one dot, on its first word; this row’s phrase is longer than the empty phrase of this tier’s other row for hittite, so this row decides Hittite here
 hydrogen		no	the element at the start of a sentence (“Hydrogen’s one-plus”); spaCy marks it as a named entity
 journal	Something like ‘Journal	no	one of the words Martha offers as a translation of the magazine’s title, as are ‘Review’ and ‘Quarterly’, which take no dot; spaCy marks it as a named entity
 linear	Linear B	yes	Linear B is the name of a script, with one dot, on its first word; spaCy marks “Cretan Linear B” as one name, so the dot went on Cretan
@@ -26,3 +26,8 @@ space	the Space Force officers	yes	Space Force is a name with one dot, on its fi
 stone	Martian Stone Age	yes	the Stone Age is a name with one dot, on its first word; see the row for martian
 thirty	Thirty Days’ War	yes	the Thirty Days’ War is a name with one dot, on its first word; spaCy marks no named entity for it
 university	The University was left	yes	the University, the Martian building the expedition calls so, takes the dot here as in its other occurrences; spaCy marks no named entity for it here
+cretan		no	a nationality word, which takes no dot, in each of its three occurrences in this story; spaCy marks “Cretan Linear B script” as a named entity
+hittite		no	a people’s name used as a nationality word, which takes no dot, in every occurrence in this story but “Hittite Empire”, which has a row of its own; spaCy marks “Hittite kings” and “Egyptian, Hittite” as named entities
+hittites		no	a people’s name, which takes no dot as a nationality word takes none, in both of its occurrences in this story; spaCy marks “the Hittites and the Assyrians” as a named entity
+turco		no	the Turco of Turco-German, a nationality word, which takes no dot, in each of its four occurrences in this story; spaCy marks “the Turco-German” as a named entity
+chamberlain	Chamberlain shrugged	yes	the surname Chamberlain at the start of a sentence, which takes the dot as in its other occurrences; spaCy marks no named entity for it here

@@ -1,2 +1,5 @@
 word	phrase	dot	note
-short	Short Fiction is	yes	the book’s title in the first sentence of the colophon takes one dot, on its first word, as it does in the imprint and as the titles of books in the stories do (Golden Bough, Necronomicon); spaCy marks no named entity for it here
+short	Short Fiction is	yes	the book’s title in the first sentence of the colophon takes the dot on its first word, as it does in the imprint and as the titles of books in the stories do (Golden Bough, Necronomicon); spaCy marks no named entity for it here
+great	Great Old Ones	yes	the Great Old Ones is a name with one dot, on its first word, as the owner decided
+old	Great Old Ones	no	the second word of the name the Great Old Ones, which has its dot on Great; this row’s phrase is longer than that of the row for “Old Ones”, so this row decides Old here
+old	Old Ones	yes	the Old Ones is a name with one dot, on its first word, as the owner decided

@@ -92,6 +92,55 @@ def test_that_splits_demonstrative_from_conjunction(t: Transliterator) -> None:
     assert out[3] == qs("·They·At·Tea")
 
 
+SO_THAT = (
+    "except that",
+    "given that",
+    "now that",
+    "save that",
+    "so that",
+    "that is",
+)
+
+
+def test_a_phrase_that_only_chooses_between_rows_with_one_ipa_is_not_merged(
+    t: Transliterator,
+) -> None:
+    assert t.phrases - t.merged_phrases == set(SO_THAT)
+    out = by_text(t, "He did it so that the ends met.")
+    assert (out["so"].spelling, out["that"].spelling) == (
+        qs("·See"),
+        qs("·They·Tea"),
+    )
+    assert "so that" not in out
+    # The lexicon spells the phrase with the demonstrative's spelling, which is right at the Junior grade, where both rows of that are spelled so.
+    assert t.rows_of["so that"][-1]["qs"] == qs("·See·Owe") + " " + qs("·They·At·Tea")
+    junior = by_text(t, "He did it so that the ends met.", junior=True)
+    assert (junior["so"].spelling, junior["that"].spelling) == (
+        qs("·See·Owe"),
+        qs("·They·At·Tea"),
+    )
+
+
+def test_the_tag_decides_that_before_is(t: Transliterator) -> None:
+    relative = by_text(t, "It is an item that is in the public domain.")
+    assert relative["that"].spelling == qs("·They·Tea")
+    demonstrative = by_text(t, "That is why he left.")
+    assert demonstrative["That"].spelling == qs("·They·At·Tea")
+
+
+def test_a_phrase_still_decides_a_heteronym_whose_rows_differ_in_ipa(
+    t: Transliterator,
+) -> None:
+    # Alone, the noun lead is ambiguous. The phrase's IPA says which lead a lead singer is.
+    assert pieces(t, "It was the lead.")[3].status is Status.AMBIGUOUS
+    (phrase,) = [p for p in pieces(t, "She is the lead singer.") if " " in p.key]
+    assert "lead singer" in t.merged_phrases
+    assert (phrase.status, phrase.spelling.split(" ")[0]) == (
+        Status.MATCHED,
+        qs("·Low·Eat·Day"),
+    )
+
+
 def test_relative_that_is_the_conjunction(t: Transliterator) -> None:
     out = words(t, "all the words that have been said")
     assert out[3] == qs("·They·Tea")
@@ -255,6 +304,34 @@ def test_that_contracts_only_when_not_demonstrative(t: Transliterator) -> None:
     out = words(t, "I know that that man left.", contractions=True)
     assert out[2] == qs("·They·Tea")
     assert out[3] == qs("·They·At·Tea")
+
+
+def test_a_word_of_a_merged_phrase_takes_its_contraction(t: Transliterator) -> None:
+    # The lexicon spells the phrases “a little” and “a little more” from their IPA, with little in full and in two different ways.
+    full = [t.rows_of[phrase][-1]["qs"].split(" ")[1] for phrase in PHRASES]
+    assert full == [qs("·Low·It·Tea·Low"), qs("·Low·It·Tea·Utter·Low")]
+    text = "He ate a little bread and a little more cheese."
+    senior = pieces(t, text)
+    assert [p.key for p in senior if " " in p.key] == list(PHRASES)
+    assert [p.spelling.split(" ")[:2] for p in senior if " " in p.key] == [
+        [qs("·Utter"), qs("·Low·It·Low")]
+    ] * 2
+    plain = pieces(t, text, contractions=False)
+    assert [p.spelling.split(" ")[1] for p in plain if " " in p.key] == full
+    assert words(t, "He is little.")[2] == qs("·Low·It·Low") + "."
+
+
+def test_a_phrase_that_is_a_name_does_not_contract(t: Transliterator) -> None:
+    (place,) = [
+        p
+        for p in pieces(t, "He lived at Radcliffe on Trent for a year.")
+        if p.key == "radcliffe on trent"
+    ]
+    assert place.spelling.split(" ")[1] == qs("·Ox·No")
+    assert words(t, "He sat on it.")[2] == qs("·Ox")
+
+
+PHRASES = ("a little", "a little more")
 
 
 def test_a_name_never_contracts(t: Transliterator) -> None:
@@ -750,13 +827,14 @@ def test_a_quote_beside_a_dash_is_split_from_the_word(t: Transliterator) -> None
     assert got["‘"].status is Status.COPIED
 
 
-A_LITTLE = qs("·Utter") + " " + qs("·Low·It·Tea·Low")
+# “a little” as the Senior output writes it: the phrase's ·Utter, and little as its §III contraction.
+A_LITTLE = qs("·Utter") + " " + qs("·Low·It·Low")
 
 
 def test_a_phrase_is_written_word_by_word_with_the_input_between_its_words(
     t: Transliterator,
 ) -> None:
-    assert A_LITTLE.split(" ") == t.rows_of["a little"][-1]["qs"].split(" ")
+    assert len(t.rows_of["a little"][-1]["qs"].split(" ")) == 2
     utter, little = A_LITTLE.split(" ")
     for between in ("&#160;", "\n    ", " <b>", " <!-- c --> ", "<br/>"):
         text = f"<p>He ate a{between}little bread.</p>"
@@ -1254,10 +1332,9 @@ def test_without_strict_unresolved_words_do_not_fail(
 
 # --- the Manual’s specimen passages -------------------------------------------
 
-# Expected output for passage words the transliterator cannot write as the Manual does. no-how 38: the passage writes done as ·Day·No, an accept-only contraction, which the checker accepts but the transliterator does not write. parental-advice 11: the phrase “a little” matches first, so the word-level contraction layer is never applied to little. gown-shop 24: Read writes whatever as the what-sign plus ever, a contraction his own list does not have. marys-lamb 30: manual-passages.tsv cannot record the leading apostrophe of 'twas. marys-lamb 32: the row policy keeps both RRPVar pronunciations of against, so the output joins both spellings with ⬌.
+# Expected output for passage words the transliterator cannot write as the Manual does. no-how 38: the passage writes done as ·Day·No, an accept-only contraction, which the checker accepts but the transliterator does not write. gown-shop 24: Read writes whatever as the what-sign plus ever, a contraction his own list does not have. marys-lamb 30: manual-passages.tsv cannot record the leading apostrophe of 'twas. marys-lamb 32: the row policy keeps both RRPVar pronunciations of against, so the output joins both spellings with ⬌.
 PASSAGE_EXPECTED_OUTPUTS = {
     ("no-how", 38): "·Day·Utter·No",
-    ("parental-advice", 11): "·Low·It·Tea·Low",
     ("gown-shop", 24): "·Why·Et·Vie",
     ("marys-lamb", 30): "’·Tea·Way·Ox·Zoo",
     ("marys-lamb", 32): "·Utter·Gay·Et·No·See·Tea⬌·Utter·Gay·Eight·No·See·Tea",

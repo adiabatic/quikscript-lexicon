@@ -80,7 +80,7 @@ FILES: Mapping[Kind, FileFormat] = MappingProxyType(
         ),
         Kind.ALIAS: FileFormat("aliases.tsv", ("word", "headword", "note")),
         Kind.RESPELLING: FileFormat(
-            "respellings.tsv", ("word", "phrase", "ipa", "note")
+            "respellings.tsv", ("word", "phrase", "ipa", "pos", "note")
         ),
         Kind.READING: FileFormat(
             "readings.tsv", ("word", "phrase", "headword", "note")
@@ -285,6 +285,11 @@ def _check(rule: Rule) -> None:
     elif kind is Kind.RESPELLING:
         if not fields["ipa"]:
             raise _error(rule, "ipa must not be empty")
+        if fields["pos"] and not C5_TAG.fullmatch(fields["pos"]):
+            raise _error(
+                rule,
+                f"pos must be empty or a C5 tag such as CJT or DT0, got {fields['pos']!r}",
+            )
     elif kind is Kind.READING:
         _check_key(rule, "headword")
         if fields["headword"] == fields["word"]:
@@ -443,7 +448,7 @@ def load_fixups(directories: Sequence[Path]) -> Fixups:
 
     Each file has a header row and a `note` column, as this project's other tables do. A row whose key is already in an earlier tier replaces the earlier row, and a key that is repeated within one tier is an error. The four word kinds (pronunciations, aliases, spellings and clitics) share their keys, so one word cannot be in two of those files in a tier. Respellings and readings share their keys too, so one word and phrase cannot be in both files in a tier. A word can have several pronunciation rows with different `pos` in one tier, and a later tier's pronunciation rows for a word replace all of the earlier tier's rows for it.
 
-    Raises FixupError, naming the file and line, for a file that is not UTF-8, a bad header, a row with the wrong number of fields, a repeated key, an empty or malformed column, a phrase that does not contain its word, a dot that is not yes or no, a spelling with &, < or >, an IPA string the segment mapping cannot tokenize or that spells no Quikscript letter, or pronunciation rows for one word that `qslex.converter.converter()` cannot combine. Whether the rows fit a lexicon is checked later, by `qslex.latin2qs.Transliterator.compile()`.
+    Raises FixupError, naming the file and line, for a file that is not UTF-8, a bad header, a row with the wrong number of fields, a repeated key, an empty or malformed column, a phrase that does not contain its word, a dot that is not yes or no, a respelling's pos that is not a C5 tag, a spelling with &, < or >, an IPA string the segment mapping cannot tokenize or that spells no Quikscript letter, or pronunciation rows for one word that `qslex.converter.converter()` cannot combine. Whether the rows fit a lexicon is checked later, by `qslex.latin2qs.Transliterator.compile()`.
     """
     tiers = [_read_tier(Path(d), tier) for tier, d in enumerate(directories)]
     order = {kind: index for index, kind in enumerate(FILES)}

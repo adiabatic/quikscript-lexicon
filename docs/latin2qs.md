@@ -5,7 +5,7 @@ This is the spec for [`src/qslex/latin2qs.py`](../src/qslex/latin2qs.py), which 
 The architecture is upstream’s:
 
 - spaCy tokenizes and tags the text.
-- A phrase matcher merges entries that the tokenizer would otherwise split.
+- A phrase matcher merges entries that the tokenizer would otherwise split ([Lexicon phrases](#lexicon-phrases)).
 - Each word is looked up in the [converter table](pipeline.md#the-converter-table), and the part-of-speech tag chooses between the spellings of a heteronym.
 - Affix fallbacks construct words that the lexicon lacks.
 
@@ -92,9 +92,31 @@ The scanner follows the tags as they are written. An element ends at its own end
 
 **A tag inside a word.** The Quikscript replaces all of a word’s letters, so a tag between them, as in `<b>T</b>he`, cannot stay where it was. The converter writes such markup directly after the word and its mark, in its original order: `<b>T</b>he` becomes `<b>·They</b>`. The word takes the formatting of its first letter. No tag changes its order, so the output is well-formed whenever the input is. The piece records the moved markup in `markup`, and `Transliteration.moved_markup()` lists every such piece, so a caller can fail on them. A word written in Latin letters (unmatched, kept or copied) is copied with its markup in place.
 
-**A phrase of several words.** The lexicon’s phrases, such as a little, are merged into one token. When the phrase’s spelling has one space-separated part for each word, the parts are written one by one in place of the words, and the input between the words is copied, whatever it is: `a&#160;little`, a line break and indentation, or `a <b>little</b>`. So no whitespace is replaced and no markup is moved, and the piece lists the words in `words`. Otherwise, as for uh huh, which the lexicon spells as one word, the spelling replaces the whole phrase: the markup between the words is moved after it, and the whitespace, character references and format characters between them are replaced. The piece records those in `replaced`. The same happens when a word of the phrase other than the last has markup inside it, or when an ambiguous phrase has markup between its words. `Transliteration.rewritten()` lists every piece whose `markup` or `replaced` is not empty.
+**A phrase of several words.** The lexicon’s phrases, such as a little, are merged into one token ([Lexicon phrases](#lexicon-phrases)). When the phrase’s spelling has one space-separated part for each word, the parts are written one by one in place of the words, and the input between the words is copied, whatever it is: `a&#160;little`, a line break and indentation, or `a <b>little</b>`. So no whitespace is replaced and no markup is moved, and the piece lists the words in `words`. Otherwise, as for uh huh, which the lexicon spells as one word, the spelling replaces the whole phrase: the markup between the words is moved after it, and the whitespace, character references and format characters between them are replaced. The piece records those in `replaced`. The same happens when a word of the phrase other than the last has markup inside it, or when an ambiguous phrase has markup between its words. `Transliteration.rewritten()` lists every piece whose `markup` or `replaced` is not empty.
 
 The output of well-formed XHTML is well-formed XHTML with the same elements and attributes.
+
+## Lexicon phrases
+
+The lexicon’s [phrase list](pipeline.md#qs_converter_phrasestxt) names the entries that a tokenizer has to match whole: a contraction such as don't, a hyphenated word such as Cro-Magnon, and a phrase of several words such as a little or lead singer. The converter merges each match into one token and writes it with the entry’s spelling. [A phrase of several words](#markup) says how the input between the words is kept.
+
+The lexicon spells a phrase of several words from the phrase’s own IPA. That IPA decides a word whose rows differ in pronunciation: the lead of lead singer is /liːd/, where the noun lead alone is ambiguous, so the phrase is written with one spelling. Two things do not follow from the phrase’s IPA, and the converter decides those for the words of a phrase as it does for a word that stands alone.
+
+- **The §III contraction.** A phrase’s spelling never has a contraction, because the build writes none into a spelling column. With the [contraction layer](#the-grade-and-the-two-facilities-it-defaults) on, each part of a merged phrase whose word the layer contracts is replaced by the contraction. So a little is ·Utter ·Low·It·Low, as the Manual’s Parental Advice passage writes it, where the lexicon’s phrase has ·Low·It·Tea·Low, and the little of a little more is the same ·Low·It·Low, where the lexicon’s phrase has ·Low·It·Tea·Utter·Low. Three conditions limit this:
+  - The spelling has one space-separated part for each word of the phrase.
+  - spaCy does not tag the merged phrase as a proper noun or put it in a named entity of a kind that takes the namer dot, which is the layer’s condition for a single word. The on of Radcliffe on Trent stays ·Ox·No.
+  - The word’s row in `contractions.tsv` has no tag. The rows with a tag are those of that, and a word inside a merged token has no tag of its own.
+
+  A hyphenated entry is one word, not a phrase of several, and keeps the lexicon’s spelling.
+- **A choice between rows with one IPA.** The two spellings of that both have the IPA /ðæt/, and the word’s tag chooses between them. A phrase’s IPA does not, so the lexicon gives every phrase that contains that the demonstrative’s spelling, ·They·At·Tea. A phrase is therefore left as separate words when nothing but such a choice distinguishes it from its words written apart. All of these must hold:
+  - The phrase has one converter row, whose spelling has one part for each word, in each of the three spelling columns.
+  - Each word has lexicon rows of its own, and one of them is spelled as the word’s part of the phrase is.
+  - Every row of each word has the IPA of a row that is spelled as that part is.
+  - At least one word has two spellings for one IPA.
+
+  Six phrases meet them: except that, given that, now that, save that, so that and that is. `Transliterator.phrases` is the lexicon’s list, and `Transliterator.merged_phrases` is the list without these six. Their words are separate tokens, so each is written as it is anywhere else: so is the contraction ·See, and that is written by its own tag, as the conjunction’s ·They·Tea in “so that the ends met” and in “an item that is in the public domain”, and as the demonstrative’s ·They·At·Tea in “That is why”. A [respelling](fixups.md#respellingstsv) reaches such a that, as it reaches any word, where the tagger is wrong.
+
+  The build lists these six because it compares a phrase’s spelling with its words’ fallback spellings joined, and the fallback of a word with two spellings is both of them, so a phrase with such a word never composes ([the phrase list](pipeline.md#qs_converter_phrasestxt)). The same is true of lead singer, at present and a bit. Those stay merged, because a row of lead, present or a has another IPA, and the phrase’s IPA is that of one row only.
 
 ## The grade, and the two facilities it defaults
 
@@ -127,6 +149,7 @@ The §III contraction layer uses the word list in `contractions.tsv`. The build 
 - It replaces a listed word with its contraction.
 - It attaches clitics to a contracted stem: she's = ·She·Zoo, we'll = ·Way’·Low.
 - It applies `n't` to a listed stem whose `n't` form is not itself listed: shouldn't = ·She·Day·No·Tea.
+- It replaces a listed word inside a merged phrase of several words: the little of a little ([Lexicon phrases](#lexicon-phrases)).
 
 It never contracts a proper noun or a token inside a named entity of a kind that takes a namer dot, so Will Smith keeps his name.
 
@@ -183,6 +206,7 @@ A word written in Quikscript takes the dot when it begins a name and does not co
 
 - It is capitalized, and it is the first capitalized word of a named entity of a kind that takes the dot, or it is an initialism. A lowercase word never begins a name this way, even at the start of an entity. When spaCy marks “no Rosetta Stone” as an entity, the dot goes on Rosetta. Such a word is *marked*.
 - It is not marked, and it is a title before a name, von before a name, an initial that an initials.tsv row writes, or a fix-up name.
+- It is not marked, and it is the first word of an [epithet](#epithets).
 
 A word that begins a name continues the name before it, and takes no dot, in these cases, which are checked in this order:
 
@@ -191,12 +215,31 @@ A word that begins a name continues the name before it, and takes no dot, in the
 3. It is a name after a title. The title has the dot: Dr. Dane is ·Dr. Dane, where spaCy marks no entity.
 4. It follows von, or a hyphen that follows part of a name: Selim von Ohlmhorst, Crò-Magnon.
 5. It is not marked, and the word before it is part of a name.
+6. It is a word of an [epithet](#epithets) other than its first word. The epithet’s first word has the dot.
 
 A word that does not begin a name takes no dot. The words before and after a word are found without counting whitespace tokens ([The analysis copy](#the-analysis-copy)). [Fix-ups: What counts as used](fixups.md#what-counts-as-used) says which fix-up rules each of these decisions credits.
 
 An initial that a fix-up writes follows these rules as any word that begins a name does, because one name takes one dot. So it takes the dot only when it does not continue the name before it: in “H. A. Wilcox”, with rows for both initials, the dot is on the H, and the A is the name after the initial H; in “Inspector John R. Legrasse” the dot is on the title, and the R continues the name that John is part of.
 
 A [dots.tsv](fixups.md#dotstsv) row that applies to a word sets its dot after these rules, whatever they decided. A word with a `no` row is not part of a name and not a title for the word after it, and a word with a `yes` row begins a name for the word after it, as rule 2 says.
+
+### Epithets
+
+A capitalized God inside the capitalized epithet of a being does not take the dot, and the epithet’s first word does: “Dagon, the ·Fish-God”, “the ·Unknown God of the Dead”, “Fasif, ·Great God of Khift”, “Mogga, ·Fire-God of Dool”. This is the owner’s ruling ([`books/README.md`](../books/README.md#conventions)), and it follows from one name taking one dot, on its first word.
+
+An *epithet* is a fix-up name and the run of *epithet words* directly before it, when all of these hold:
+
+- The fix-up name is a word the lexicon also has as a common word: one of its lexicon rows has a part of speech other than `NP0`. God is one, with a noun row, and it is a name because of its names.tsv row. Abdul, Selim and Cthulhu are not: the lexicon has such a word only as a proper noun, or does not have it. A capitalized word before a name of that kind is treated as another word of the sentence and not as part of the name, so in “the mad Arab ·Abdul Alhazred” the dot stays on Abdul. A word with an `NP0` pronunciation row is one the lexicon lacks, so in practice the name is a names.tsv word.
+- An *epithet word* is a token of two letters or more, all of them letters, that begins with a capital, is not kept in Latin letters, and has no dots.tsv row that applies to it. One-letter words are left out because O and I are capitalized wherever they stand (“hear us, O ·God”).
+- Each epithet word is followed by the next word of the epithet directly, or with one hyphen between them. The run is taken back from the name for as long as the word before is an epithet word, so the epithet of “the Dark Silent God” begins at Dark.
+- No dots.tsv row applies to the name. A row on the name or on a word before it turns the rule off there, and the rows then decide.
+- The token before the epithet’s first word is a word, a comma or a semicolon. A token is a word here when it has a letter or a digit. At the start of a run, and after any other punctuation mark, such as a period, a dash or an opening quotation mark, the capital of the first word can be the capital that starts a sentence or a quotation, and then it says nothing about the word. So in “Oh God, what a night!”, “Thank God he came.” and “‘Good God!’ he cried.” there is no epithet, and God takes the dot.
+
+The first word of an epithet begins a name, and takes the dot unless one of the cases above makes it continue the name before it. No other word of the epithet takes a dot, by case 6: the fix-up name takes none, and neither does a word between the two that would begin a name by another rule, such as the Lord of “the ·Almighty Lord God”. The rule uses the capitals and the tokens named here, and not spaCy’s tags or entities. It decides the dots of the epithet’s own words only: in “the Unknown God of the Dead”, spaCy marks Dead as an entity, and a dots.tsv row has to take that dot away.
+
+A fix-up name with no capitalized word before it is not in an epithet and takes the dot by the rules above, at the start of a sentence too: “·God knows”, and “·God of the sea, hear us”, where the capital of God may only start the sentence. The converter cannot tell that case from the name, and a dots.tsv row decides it. The same holds for an epithet that begins a sentence or a quotation (“Great God of Khift, hear us”), where the dot stays on God.
+
+### Letters and initialisms
 
 Two rules are new, because Shavian marks these cases differently or not at all:
 
@@ -315,7 +358,8 @@ Apart from the points above, the code is a direct port. It differs from `latin2s
 
    `y'all` was the only word whose halves that row joined, so the `y'` half is dropped too. Lowercase *y'all* is split by the tokenizer. It comes out as a Latin `y’✢`, followed by the dictionary’s ·Awe·Low. Capitalized *Y'all* stays one token and is copied through as Latin with a ✢, with its apostrophe as written. A [fix-up](fixups.md) for `y'all` resolves either form.
 9. **The input is not rewritten before it is converted, and the output is not rewritten after.** Upstream runs unidecode over the whole plain-text input, which turns curly quotes, dashes, ellipses and accented letters into ASCII, and it puts spaces around square brackets. After converting, it runs smartypants over the output to educate the quotes, dashes and ellipses again, and passes plain text through BeautifulSoup, which escapes markup characters (`1 < 2` comes back as `1 &lt; 2`) and adds a closing tag to anything it can read as a tag. This port copies everything but words from the input and tokenizes an [analysis copy](#the-analysis-copy) instead. It folds accents only in the lookup key of a word the lexicon lacks as written ([Accent folding](#accent-folding)), and it does not educate punctuation. Neither unidecode nor smartypants is a dependency.
-10. **Markup is read in blocks and copied byte for byte.** Upstream reads input as HTML only when it begins with `<!doctype html`, splits it at every tag with a regular expression, and converts each text run between two tags as a Doc of its own, so tagging, phrase matching and names stop at every inline tag. This port also reads XHTML that begins with an XML declaration, tokenizes each block as one Doc across its inline tags, keeps text in other languages in Latin letters, and decodes character references for reading while copying them for writing ([Markup](#markup)).
+10. **Six phrases are not merged, and a merged phrase takes the §III contractions of its words.** Upstream merges every phrase on its list and writes it as its converter row spells it. This port leaves the phrases that only choose between the two spellings of that as separate words, so the tag chooses, and writes the contraction of a word inside a merged phrase ([Lexicon phrases](#lexicon-phrases)).
+11. **Markup is read in blocks and copied byte for byte.** Upstream reads input as HTML only when it begins with `<!doctype html`, splits it at every tag with a regular expression, and converts each text run between two tags as a Doc of its own, so tagging, phrase matching and names stop at every inline tag. This port also reads XHTML that begins with an XML declaration, tokenizes each block as one Doc across its inline tags, keeps text in other languages in Latin letters, and decodes character references for reading while copying them for writing ([Markup](#markup)).
 
 ## Known limitations
 
@@ -330,17 +374,17 @@ Apart from the points above, the code is a direct port. It differs from `latin2s
 `tests/test_latin2qs.py` tests the port against the acceptance criteria:
 
 - **Heteronyms**: read/read by tense; lead and live by part of speech; use as noun or verb; that as demonstrative, conjunction or relative. It also tests that against, which no tag can decide, is written as its ⬌-joined alternatives.
-- **Clitics**: devoiced, sibilant and voiced possessives; dropped and kept apostrophes; solid n't; the voicing of a constructed plural; and the contraction layer’s stems, clitics, and the cases where it does not contract.
+- **Lexicon phrases**: the six phrases that are not merged, so that and that is written by the tag of that at both grades, and lead singer still decided by the phrase.
+- **Clitics**: devoiced, sibilant and voiced possessives; dropped and kept apostrophes; solid n't; the voicing of a constructed plural; and the contraction layer’s stems, clitics, the words of a merged phrase, and the cases where it does not contract.
 - **The Manual’s specimen passages**, all 674 words. The test runs the transliterator over each passage’s Latin and compares the output with the Manual’s spelling. Senior passages use the defaults (X-letters and contractions on) and Junior passages use `--junior`.
   - Each word is compared according to its `outcome` column in `manual-passages.tsv`. `absent` rows are skipped. A `differs` row accepts either the Manual’s spelling or the row’s `ours` spelling. Every other row must match the Manual’s spelling.
-  - `PASSAGE_EXPECTED_OUTPUTS` gives the expected output for five words that the transliterator cannot write as the Manual does:
+  - `PASSAGE_EXPECTED_OUTPUTS` gives the expected output for four words that the transliterator cannot write as the Manual does:
     - 'twas: `manual-passages.tsv` cannot record the leading apostrophe.
-    - little: the phrase “a little” matches first, so the word-level contraction layer never sees little.
     - whatever: the passage writes the what-sign followed by ever, a contraction that is not on Read’s own list.
     - done: the checker accepts the contraction, but the transliterator does not write it.
     - against: the row policy keeps both RRPVar pronunciations, so the output joins them with ⬌.
 - **The structured result**: the status of each kind of token, the words of a phrase written word by word, `strict_report()` and `excerpt()`, the offsets and lookup keys, rendering with and without marks and with a chosen alternative, the alternatives of an ambiguous and of a constructed word, the runs of plain text and markup, and `--strict`’s report and exit status.
 - **The source is copied**: quotes, dashes, ellipses, word joiners and no-break spaces come through unchanged, a ‘ is never read as an apostrophe, a ’ that closes a ‘ is copied after a word ending in s, a format character inside a word goes with the word, a phrase is written word by word with the input between its words, accents are folded only for a word the lexicon lacks as written, whitespace tokens are skipped by the rules that use the next or last word, a block over spaCy’s length limit is converted, the CLI keeps `\r\n` and `\r` line endings from a file and from standard input, and joining the segments’ input text gives back the input, for plain text and for markup.
-- **Fix-ups** (`tests/test_fixups.py`): each kind of rule, tier precedence, a reading inside and outside its phrase, a reading’s key that spaCy splits merged only inside its phrase, a reading’s namer dot decided by its headword, the choice between a reading and a respelling, a dots row setting the dot and deciding whether the next word continues a name, the longest phrase of a dots row deciding, a `yes` dots row on a word in Latin letters, an initial inside a name taking no second dot, the errors for a repeated key, a bad row, a file that is not UTF-8 and rows that cannot be combined, with their file and line, a respelling inside and outside its phrase, across an inline tag and a hyphen and in overlapping occurrences of its phrase, the options a respelling follows, the report of unused rules and `--strict`’s exit status, that the transliterator’s output without fix-ups is the same after a call with them, that kept text is not changed, each namer-dot rule and when it counts as used, that a token with a letter and no row is unmatched, and that the output is the same on repeated calls, for two transliterators, and for two `PYTHONHASHSEED` values.
+- **Fix-ups** (`tests/test_fixups.py`): each kind of rule, tier precedence, a reading inside and outside its phrase, a reading’s key that spaCy splits merged only inside its phrase, a reading’s namer dot decided by its headword, the choice between a reading and a respelling, a dots row setting the dot and deciding whether the next word continues a name, the longest phrase of a dots row deciding, a `yes` dots row on a word in Latin letters, an initial inside a name taking no second dot, the errors for a repeated key, a bad row, a file that is not UTF-8 and rows that cannot be combined, with their file and line, a respelling inside and outside its phrase, across an inline tag and a hyphen and in overlapping occurrences of its phrase, the options a respelling follows, a respelling’s `pos` choosing between lexicon rows and between pronunciation rows with one IPA, and the errors for a `pos` that is not a tag, that no row has, or that is not needed, the report of unused rules and `--strict`’s exit status, that the transliterator’s output without fix-ups is the same after a call with them, that kept text is not changed, each namer-dot rule and when it counts as used, the epithet rule for the owner’s four examples, the cases where the name keeps its dot, a name that is not a common word, and a dots row that turns the rule off, that a token with a letter and no row is unmatched, and that the output is the same on repeated calls, for two transliterators, and for two `PYTHONHASHSEED` values.
 - **Markup**: an XHTML file with an XML declaration, a doctype and namespaced attributes comes out well-formed, and parsing it with `xml.etree` gives the same elements and attributes. Other tests cover context across inline tags, character references, including one that stands for several code points, comments and CDATA, script, style and skipped elements, kept text and a caller’s own `keep_latin`, attribute names in any case and attributes with no space after a quoted value, a tag inside a word, `<br/>` inside a paragraph, the whitespace between blocks, and a `<span title>` written around each word from the segments.
 - **Match rate compared with `latin2shaw.py`**: on *Alice’s Adventures in Wonderland* (27,336 word tokens), both converters fail to match the same 49 tokens (Roman numerals and Carroll’s nonce words) and construct the same 2. This comparison is not a committed test, because it needs upstream’s converter artifacts. To repeat it, put ReadLex’s `latin2shaw.py` and its `static/` converter JSON files next to a Gutenberg *Alice* with the boilerplate removed. Run it and `qslex.latin2qs` over the same text, and compare the tokens each one marks ✢ and ⚠️.

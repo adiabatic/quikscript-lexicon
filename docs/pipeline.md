@@ -290,6 +290,8 @@ An entry is listed by a compositionality test, not a character test. It is liste
 
 `src/qslex/data/phrase-exceptions.tsv` adds more entries: HTML entities, which are not lexicon entries, and words that spaCy’s tokenizer splits, which no property of the lexicon shows.
 
+A word with two spellings never composes, because its fallback spelling is both of them joined, so every phrase with that, lead or a in it is listed. The transliterator does not merge the six of them whose words are written the same way apart ([Lexicon phrases](latin2qs.md#lexicon-phrases)).
+
 The list is longer than upstream’s. Quikscript’s terminal and prefix conventions depend more on context than Shavian’s spelling does, so hundreds of compounds fail to compose in Quikscript where their Shavian spellings compose. The list was longer still, at 2,171 entries, until the rules were applied to each element of a compound ([#9](https://github.com/adiabatic/quikscript-lexicon/issues/9)). 571 of those entries were listed only because an element was spelled one way alone and another way in the compound. The list is regenerated from the spellings either way, so it always matches them.
 
 In some places it is *shorter* than upstream’s. at-home, lean-to, set-to, aged care and school-aged compose in Quikscript, because a standard word-outline gives one spelling to a stressed/unstressed pair that Shavian spells two ways.
