@@ -1,0 +1,29 @@
+line	word	excerpt	kind	chosen	alternatives	evidence	flags
+11	Uncopyright	[Uncopyright]	pronunciation	ʌnˈkɒpiraɪt ·Utter·No·Key·Ox·Pea·It·Roe·I·Tea (NN1)		books/fixups/pronunciations.tsv:159	wide
+21	that	Copyright pages exist to tell you [that] you can’t do something. Unlike them,	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+21	Uncopyright	can’t do something. Unlike them, this [Uncopyright] page exists to tell you that	pronunciation	ʌnˈkɒpiraɪt ·Utter·No·Key·Ox·Pea·It·Roe·I·Tea (NN1)		books/fixups/pronunciations.tsv:159	wide
+21	Uncopyright	can’t do something. Unlike them, this [Uncopyright] page exists to tell you that	no-dot-nnp	no dot	dot	tag NNP; trf entity ORG “Uncopyright”	trf-entity
+21	that	Uncopyright page exists to tell you [that] the writing and artwork in this	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+21	United	are believed to be in the [United] States public domain; that is, they	dot-entity	dot	no dot	entity GPE “United States”; tag NNP; also a common word	
+21	that	in the United States public domain; [that] is, they are believed to be	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/uncopyright/respellings.tsv:2; tag DT alone writes ·They·At·Tea; parse sign: advmod writes ·They·Tea	parse
+21	United	free of copyright restrictions in the [United] States. The United States public domain	dot-entity	dot	no dot	entity GPE “United States”; tag NNP; also a common word	
+21	United	restrictions in the United States. The [United] States public domain represents our collective	dot-entity	dot	no dot	entity GPE “United States”; tag NNP; also a common word	
+21	represents	States. The United States public domain [represents] our collective cultural heritage, and items	respelling	ˌreprɪˈzents ·Roe·Et·Pea·Roe·It·Zoo·Et·No·Tea·See (VVZ)	ˌriːprɪˈzents ·Roe·Eat·Pea·Roe·It·Zoo·Et·No·Tea·See (VVZ)	books/fixups/respellings.tsv:5	
+21	United	are free for anyone in the [United] States to do almost anything at	dot-entity	dot	no dot	entity GPE “United States”; tag NNP; also a common word	
+22	United	If you’re not located in the [United] States, you must check your local	dot-entity	dot	no dot	entity GPE “United States”; tag NNP; also a common word	
+22	United	in any country other than the [United] States.	dot-entity	dot	no dot	entity GPE “United States”; tag NNP; also a common word	
+24	that	Non-authorship activities performed on items [that] are in the public domain—so-called “sweat	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+24	That	brow” work—don’t create a new copyright. [That] means that nobody can claim a	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+24	that	create a new copyright. That means [that] nobody can claim a new copyright	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+24	that	a new copyright on an item [that] is in the public domain for,	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+24	digitization	for, among other things, work like [digitization], markup, or typography. Regardless, the	pronunciation	ˌdɪdʒɪtaɪˈzeɪʃən ·Day·It·Jay·It·Tea·I·Zoo·Eight·She·No (NN1)		books/fixups/pronunciations.tsv:43	wide
+24	markup	among other things, work like digitization, [markup], or typography. Regardless, the contributors	pronunciation	ˈmɑːRkʌp ·May·Ah·Roe·Key·Utter·Pea (NN1)		books/fixups/pronunciations.tsv:92	wide
+24	Universal	the terms in the CC0 1.0 [Universal] Public Domain Dedication, thus dedicating to	dot-entity	dot	no dot	entity ORG “Universal Public Domain Dedication”; tag NNP; also a common word; trf entity LAW “the CC0 1.0 Universal Public Domain Dedication”	trf-entity
+24	titlepage	but not limited to metadata, the [titlepage], imprint, colophon, this Uncopyright, the	pronunciation	ˈtaɪtəlpeɪdʒ ·Tea·I·Tea·Utter·Low·Pea·Eight·Jay (NN1)		books/fixups/pronunciations.tsv:154	wide
+24	colophon	limited to metadata, the titlepage, imprint, [colophon], this Uncopyright, the Quikscript spellings	pronunciation	ˈkɒləfɒn ·Key·Ox·Low·Utter·Fee·Ox·No (NN1)		books/fixups/pronunciations.tsv:34	wide
+24	Uncopyright	metadata, the titlepage, imprint, colophon, this [Uncopyright], the Quikscript spellings and the	pronunciation	ʌnˈkɒpiraɪt ·Utter·No·Key·Ox·Pea·It·Roe·I·Tea (NN1)		books/fixups/pronunciations.tsv:159	wide
+24	Uncopyright	metadata, the titlepage, imprint, colophon, this [Uncopyright], the Quikscript spellings and the	no-dot-mid	no dot	dot	tag NN	
+24	Quikscript	titlepage, imprint, colophon, this Uncopyright, the [Quikscript] spellings and the data they are	name	dot	no dot	books/fixups/names.tsv:7	wide
+24	markup	any changes or enhancements to, or [markup] on, the original text and artwork.	pronunciation	ˈmɑːRkʌp ·May·Ah·Roe·Key·Utter·Pea (NN1)		books/fixups/pronunciations.tsv:92	wide
+24	that	give back to the unrestricted culture [that] has given all of us so	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+24	us	culture that has given all of [us] so much.	tag	ʌs ·Utter·See (PNP)	ˌjuːˈes ·Ye·Ooze·Et·See (NN0, NP0)	tag PRP	

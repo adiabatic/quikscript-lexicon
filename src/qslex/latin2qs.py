@@ -11,9 +11,10 @@ import json
 import re
 import sys
 import unicodedata
+import warnings
 from bisect import bisect_right
-from collections.abc import Callable, Iterable, Iterator, Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
+from dataclasses import dataclass, field
 from enum import Enum
 from html.entities import html5
 from pathlib import Path
@@ -21,6 +22,7 @@ from types import MappingProxyType
 from typing import NamedTuple
 
 import spacy
+from spacy.language import Language
 from spacy.matcher import PhraseMatcher
 from spacy.tokenizer import Tokenizer
 from spacy.tokens import Doc, Span, Token
@@ -49,6 +51,9 @@ from qslex.readlex import repo_root
 from qslex.words import load_contractions
 
 LEXICON_JSON = "quikscript-lexicon.json"
+
+# The spaCy model the converter tokenizes, tags and finds named entities with.
+MODEL = "en_core_web_sm"
 
 SENIOR_COLUMN = "qs"
 JUNIOR_COLUMN = "qs_junior"
@@ -182,6 +187,9 @@ FUL_NOUN = _qs("Fee", "Foot", "Low")
 NAMER_DOT_ENTS = frozenset(
     {"PERSON", "FAC", "ORG", "GPE", "LOC", "PRODUCT", "EVENT", "WORK_OF_ART", "LAW"}
 )
+
+# The single letters that are also words, and the Penn tag each has as a word: the article a, the pronoun I and the vocative O. With any other tag the token is the letter, written as the letter's name with a namer dot.
+LETTER_WORDS = {"a": "DT", "i": "PRP", "o": "UH"}
 
 TITLES = frozenset(
     {
@@ -519,6 +527,7 @@ class Run:
     - `before`: the input before the first piece, written unchanged: markup, and the whitespace and format characters the analysis copy drops. For a run with no pieces it is the whole run.
     - `pieces`: one `Piece` for each token, in order.
     - `analysis`: the copy of the run that spaCy tokenized. Each piece's token is in it, but its characters can differ from the input's (see `Transliterator.transliteration()`).
+    - `doc`: the spaCy Doc the pieces were written from, with one token for each piece, in order. Its text is `analysis`. It has the tags and the adjusted named entities that the converter read, which a piece does not record, so a caller can say what a decision rests on, or write the run again from a changed copy with `Transliterator.pieces()`. It is not compared when two runs are compared.
 
     The run's input is `before` followed by each piece's `source` and `after`.
     """
@@ -528,6 +537,7 @@ class Run:
     before: str
     pieces: tuple[Piece, ...]
     analysis: str
+    doc: Doc = field(compare=False, repr=False)
 
     @property
     def source(self) -> str:
@@ -645,6 +655,36 @@ class MarkupRules:
     keep_latin: Callable[[str, Mapping[str, str]], bool | None] = lang_is_not_english
 
 
+def pipeline(model: str = MODEL, *, parser: bool = False) -> Language:
+    """The spaCy pipeline `model`, loaded as the converter loads its own: without the lemmatizer, without the parser unless `parser` is true, and with the converter's tokenizer rules, so that it divides a text into the tokens the converter does before the converter merges phrases.
+
+    `Transliterator` converts with `pipeline()`. A caller that wants a second reading of the same text, such as another model's tags or the dependency parse, loads it here and finds a converter token in the other Doc by its character offset. Raises what `spacy.load()` raises for a model that is not installed: OSError, and ImportError or ValueError for a model whose components need a package that is not installed.
+    """
+    exclude = ["lemmatizer"] if parser else ["parser", "lemmatizer"]
+    with warnings.catch_warnings():
+        # spacy.load() imports every installed package that registers spaCy components. With spacy-curated-transformers installed, which en_core_web_trf needs, that import calls torch.jit.script, and PyTorch warns on stderr that it is deprecated, in every run, whichever model is loaded.
+        warnings.filterwarnings(
+            "ignore",
+            message=r"`torch\.jit\.script` is deprecated",
+            category=FutureWarning,
+        )
+        nlp = spacy.load(model, exclude=exclude)
+    tokenizer = nlp.tokenizer
+    assert isinstance(tokenizer, Tokenizer)
+    prefixes = list(nlp.Defaults.prefixes or []) + [r"""^[-–—]+"""]
+    tokenizer.prefix_search = compile_prefix_regex(prefixes).search
+    # Square brackets are a separate alternative so that they split from the punctuation next to them, as in )[ and "[. Upstream spaced them apart in the text before tokenizing it, which the converter cannot do because it does not change the text it writes. A single quote beside a dash is split off too: spaCy strips quotes only from the ends of a whitespace-separated chunk, so in said—`no' (said—‘no’ in the input) the quote after the dash would stay on the word.
+    infixes = list(nlp.Defaults.infixes or []) + [
+        r"""[.,?!:;\-–—"~\(\)]+""",
+        r"""[\[\]]""",
+        r"""(?<=[-–—])['`]|['`](?=[-–—])""",
+    ]
+    tokenizer.infix_finditer = compile_infix_regex(infixes).finditer
+    suffixes = list(nlp.Defaults.suffixes or []) + [r"""[-–—]+$"""]
+    tokenizer.suffix_search = compile_suffix_regex(suffixes).search
+    return nlp
+
+
 def is_markup(text: str) -> bool:
     """True when `text` begins, after any byte order mark and whitespace, with `<?xml`, `<!doctype` or `<html`, in any case. `Transliterator.transliteration()` reads such input as markup by default."""
     return MARKUP_START.match(text) is not None
@@ -682,7 +722,7 @@ def _key(token: Token) -> str:
     return token.lower_.replace(APOSTROPHE, "'")
 
 
-def _neighbor(token: Token, steps: int) -> Token | None:
+def neighbor(token: Token, steps: int) -> Token | None:
     """The token `steps` tokens after `token`, or before it when `steps` is negative, not counting whitespace tokens. None when the Doc ends first.
 
     spaCy makes a whitespace token of every space after the first and of every tab, so in plain text “Mr.  Smith” with two spaces has a token between Mr. and Smith. The namer-dot rules, the initials rules, the forms before “to” and the halves of a contraction written apart take the words around a word from here, so the whitespace token is skipped.
@@ -698,6 +738,28 @@ def _neighbor(token: Token, steps: int) -> Token | None:
         if not doc[i].is_space:
             remaining -= 1
     return doc[i]
+
+
+# The Penn tags that select the row of another tag when no row has their own. A proper noun is spelled as the common noun when the lexicon has no proper-noun row. spaCy tags relative that as WDT, and no converter row has that tag: ReadLex tags it CJT, the conjunction, which c5-to-penn.tsv maps to IN.
+TAG_FALLBACKS = {"NNP": "NN", "NNPS": "NNS", "WDT": "IN"}
+
+
+class TaggedRow(NamedTuple):
+    """The converter row a Penn tag selects (`Transliterator.row_for()`).
+
+    - `row`: the row.
+    - `match`: the tag of the row when a tagged row was selected: the token's own tag, or the tag it falls back to (`TAG_FALLBACKS`). It is `FALLBACK`, "0", when no tagged row was selected and the row is the word's last row, which holds every spelling of the word.
+    """
+
+    row: dict[str, str]
+    match: str
+
+
+class Pronunciation(NamedTuple):
+    """The C5 part-of-speech tag and the IPA of one lexicon entry or pronunciation fix-up row (`Transliterator.pronunciations()`)."""
+
+    pos: str
+    ipa: str
 
 
 class _DotChoice(NamedTuple):
@@ -1542,7 +1604,7 @@ class CompiledFixups:
             return None
         if len(token.text) != 1:
             return None
-        period, name = _neighbor(token, 1), _neighbor(token, 2)
+        period, name = neighbor(token, 1), neighbor(token, 2)
         if period is None or period.text != "." or name is None:
             return None
         found = self._initials.get((token.text, _key(name)))
@@ -1552,7 +1614,7 @@ class CompiledFixups:
 
     def _initial_before(self, token: Token, ctx: _Context) -> Rule | None:
         """The initials rule whose name is `token`: the rule that writes the initial two words before it, before the period. None also when a dots.tsv row gives that initial no dot, because such a row says the initial is not part of a name."""
-        initial = _neighbor(token, -2)
+        initial = neighbor(token, -2)
         found = self._initial(initial, ctx) if initial is not None else None
         if found is None:
             return None
@@ -1712,8 +1774,20 @@ class Transliterator:
             ).setdefault(entry["pos"], set()).add(
                 Columns(entry["qs"], entry.get("qs_junior", ""), entry.get("qs_x", ""))
             )
+        # The C5 tag, IPA and spelling of each lexicon entry, by lowercase word, which `pronunciations()` describes a spelling with.
+        self._entries_of: dict[str, list[tuple[str, str, Columns]]] = {}
+        for entry in entries:
+            self._entries_of.setdefault(entry["Latn"].lower(), []).append(
+                (
+                    entry["pos"],
+                    entry["ipa"],
+                    Columns(
+                        entry["qs"], entry.get("qs_junior", ""), entry.get("qs_x", "")
+                    ),
+                )
+            )
         # The words the lexicon has with a part of speech other than proper noun. A fix-up name that is one of them, such as God, can end an epithet (`_epithet()`).
-        self._common_words: frozenset[str] = frozenset(
+        self.common_words: frozenset[str] = frozenset(
             entry["Latn"].lower() for entry in entries if entry["pos"] != PROPER_NOUN
         )
         self.phrases: frozenset[str] = frozenset(lexicon_json["phrases"])
@@ -1747,20 +1821,7 @@ class Transliterator:
             if letter in self.rows_of
         }
 
-        self.nlp = spacy.load("en_core_web_sm", exclude=["parser", "lemmatizer"])
-        tokenizer = self.nlp.tokenizer
-        assert isinstance(tokenizer, Tokenizer)
-        prefixes = list(self.nlp.Defaults.prefixes or []) + [r"""^[-–—]+"""]
-        tokenizer.prefix_search = compile_prefix_regex(prefixes).search
-        # Square brackets are a separate alternative so that they split from the punctuation next to them, as in )[ and "[. Upstream spaced them apart in the text before tokenizing it, which the converter cannot do because it does not change the text it writes. A single quote beside a dash is split off too: spaCy strips quotes only from the ends of a whitespace-separated chunk, so in said—`no' (said—‘no’ in the input) the quote after the dash would stay on the word.
-        infixes = list(self.nlp.Defaults.infixes or []) + [
-            r"""[.,?!:;\-–—"~\(\)]+""",
-            r"""[\[\]]""",
-            r"""(?<=[-–—])['`]|['`](?=[-–—])""",
-        ]
-        tokenizer.infix_finditer = compile_infix_regex(infixes).finditer
-        suffixes = list(self.nlp.Defaults.suffixes or []) + [r"""[-–—]+$"""]
-        tokenizer.suffix_search = compile_suffix_regex(suffixes).search
+        self.nlp = pipeline()
 
         self.phrase_matcher = PhraseMatcher(self.nlp.vocab, attr="LOWER")
         self.phrase_matcher.add(
@@ -1812,7 +1873,7 @@ class Transliterator:
         """`text` tokenized and tagged by spaCy, with the lexicon's phrases in `merged_phrases` merged into single tokens and the named entities adjusted for the namer dot. A fix-up key that spaCy splits into several tokens is merged too. `text` is tokenized as given: the substitutions of the analysis copy are made by `transliteration()`, not here."""
         self._check(fixups)
         self._allow(len(text))
-        return self._adjusted(self.nlp(text), fixups)
+        return self.adjusted(self.nlp(text), fixups)
 
     def _allow(self, length: int) -> None:
         # spaCy refuses a text longer than nlp.max_length (error E088). The limit is there for the memory that the parser and the entity recognizer use on one long Doc, not because a longer text is tokenized or tagged differently, so it is raised to the length of the text at hand and a long block is converted instead of refused. The parser is excluded from this pipeline, but the entity recognizer is not: with en_core_web_sm 3.8, a Doc of 1.2 million characters used about 4.5 GB of memory at its peak, and one of 100,000 characters about 0.5 GB.
@@ -1823,7 +1884,11 @@ class Transliterator:
         if fixups is not None and fixups.transliterator is not self:
             raise ValueError("these fix-ups were compiled for another Transliterator")
 
-    def _adjusted(self, doc: Doc, fixups: CompiledFixups | None) -> Doc:
+    def adjusted(self, doc: Doc, fixups: CompiledFixups | None = None) -> Doc:
+        """`doc`, changed in place as `tokenize()` and `transliteration()` change each Doc before its pieces are written: the lexicon's phrases in `merged_phrases` and the fix-up keys that spaCy splits are merged into single tokens, and the named entities are adjusted for the namer dot, so that a PERSON entity takes in the title before it and an entity of a kind that takes the dot leaves out a leading “the”.
+
+        `tokenize()` calls it, so a Doc from there needs no second call. It is public for a caller that gives a Doc other named entities, such as another model's, with `Doc.set_ents()`, and has to adjust them before `pieces()` reads them. A token that is already merged is not matched again.
+        """
         # PhraseMatcher compares tokens and ignores the whitespace between them, so it would match do n't as don't. A match is merged only when it is spaced as the phrase list spaces it.
         spans = [
             Span(doc, start, end, label=match_id)
@@ -1839,7 +1904,7 @@ class Transliterator:
         new_ents: list[Span] = []
         for ent in doc.ents:
             if ent.label_ == "PERSON" and ent.start != 0:
-                title = _neighbor(doc[ent.start], -1)
+                title = neighbor(doc[ent.start], -1)
                 if title is not None and title.lower_ in TITLES:
                     new_ents.append(Span(doc, title.i, ent.end, label=ent.label))
                 else:
@@ -1854,20 +1919,54 @@ class Transliterator:
         doc.ents = tuple(filter_spans(new_ents))
         return doc
 
-    def _row_for(self, rows: Rows, tag: str) -> dict[str, str]:
+    def rows(self, key: str, fixups: CompiledFixups | None = None) -> Rows | None:
+        """The converter rows the word with the lookup key `key` is spelled from: the lexicon's, or else, with `fixups`, those of a word fix-up for it, which are a pronunciation's rows, a spelling's one row, an alias's headword's rows, or a clitic's stem's rows with the clitic attached. None when neither spells the word. The last row is the fallback row, whose tag is `0`."""
+        rows = self.rows_of.get(key)
+        if rows is None and fixups is not None:
+            self._check(fixups)
+            fixed = fixups._words.get(key)
+            if fixed is not None:
+                rows = fixed.rows
+        return rows
+
+    def row_for(self, rows: Rows, tag: str) -> TaggedRow:
+        """The row of `rows` that the Penn tag `tag` selects, and how the tag reached it: the first row with that tag, or with the tag that `tag` falls back to (`TAG_FALLBACKS`), and otherwise the last row, which is the fallback row for every tag."""
         for row in rows:
             if row["tag"] == tag:
-                return row
-            if tag == "NNP" and row["tag"] == "NN":
-                return row
-            if tag == "NNPS" and row["tag"] == "NNS":
-                return row
-            # spaCy tags relative that as WDT, and no converter row has that tag. ReadLex tags it CJT, the conjunction, which c5-to-penn.tsv maps to IN.
-            if tag == "WDT" and row["tag"] == "IN":
-                return row
-        return rows[-1]
+                return TaggedRow(row, tag)
+            if TAG_FALLBACKS.get(tag) == row["tag"]:
+                return TaggedRow(row, row["tag"])
+        return TaggedRow(rows[-1], FALLBACK)
 
-    def _spelling(self, row: dict[str, str], options: Options) -> str:
+    def pronunciations(
+        self,
+        key: str,
+        spelling: str,
+        options: Options,
+        fixups: CompiledFixups | None = None,
+    ) -> tuple[Pronunciation, ...]:
+        """The C5 tag and IPA of each row that spells the word with the lookup key `key` as `spelling` under `options`, sorted and without repeats: the lexicon's entries, and with `fixups` the word's pronunciation rows. `spelling` is compared without the ’ that the converter puts back into a contraction. Empty for a spelling that no row has, such as a §III contraction or a form before “to”.
+
+        Two rows of a word can have one IPA and different spellings, as those of that do, and then the C5 tag is what a respelling's `pos` column names (docs/fixups.md).
+        """
+        plain = spelling.replace(APOSTROPHE, "")
+        found = {
+            Pronunciation(pos, ipa)
+            for pos, ipa, columns in self._entries_of.get(key, ())
+            if self.row_spelling(_row(columns), options) == plain
+        }
+        if fixups is not None:
+            self._check(fixups)
+            for rule in fixups.fixups.of_kind(Kind.PRONUNCIATION):
+                columns = fixups.fixups.spellings[rule]
+                if (
+                    rule.word == key
+                    and self.row_spelling(_row(columns), options) == plain
+                ):
+                    found.add(Pronunciation(rule.fields["pos"], rule.fields["ipa"]))
+        return tuple(sorted(found))
+
+    def row_spelling(self, row: Mapping[str, str], options: Options) -> str:
         # No row has both qs_x and qs_junior. An X-letter needs an x in the word, and no word with a junior spelling has one. So the order of these two checks does not matter.
         if options.x_letters and (x_letter := row.get(X_COLUMN)):
             return x_letter
@@ -1887,7 +1986,7 @@ class Transliterator:
                 rows, rules = fixed.rows, fixed.rules
         if rows is None:
             return None
-        return self._spelling(rows[-1], options), rules
+        return self.row_spelling(rows[-1], options), rules
 
     def _dot(
         self, token: Token, spelling: str, ctx: _Context
@@ -1896,18 +1995,18 @@ class Transliterator:
 
         A word takes the dot when it begins a name and does not continue the name before it. The rules returned are the fix-up rules without which the word's dot would be different: for a word that takes the dot, the rules that made it begin a name, and for a word that begins a name but takes no dot, the rules that made it continue the name before it. A word that does not begin a name takes no dot whatever fix-ups there are, so no rule is returned for it.
 
-        Each predicate below returns None when it is false, and the fix-up rules that made it true otherwise, so an empty tuple means it is true without any fix-up. The words before and after the word are found with `_neighbor()`, which skips whitespace tokens. A word a reading writes is looked up by its headword, and `spelling` is the headword's spelling.
+        Each predicate below returns None when it is false, and the fix-up rules that made it true otherwise, so an empty tuple means it is true without any fix-up. The words before and after the word are found with `neighbor()`, which skips whitespace tokens. A word a reading writes is looked up by its headword, and `spelling` is the headword's spelling.
         """
         fixups = ctx.fixups
         marked = bool(token.text[:1].isupper()) and (
-            self._starts_entity(token) or self._is_initialism(token, spelling)
+            self.starts_entity(token) or self._is_initialism(token, spelling)
         )
         begins = () if marked else self._starts_name(token, ctx)
         if begins is None:
             return "", ()
         if fixups is not None and (initial := fixups._initial_before(token, ctx)):
             return "", (initial,)
-        before = _neighbor(token, -1)
+        before = neighbor(token, -1)
         if before is None:
             return NAMER_DOT, begins
         # A word that a dots.tsv row gives the dot begins a name, and a word that begins a name directly after it continues that name, even when spaCy marks it as the start of an entity of its own.
@@ -1986,22 +2085,22 @@ class Transliterator:
         """Whether the word after `before` is joined to the name before it: `before` is von, or a hyphen that follows part of a name (Crò-Magnon)."""
         if before.lower_ == "von" and not self._dotted_no(before, ctx):
             return ()
-        if before.text == "-" and (name := _neighbor(before, -1)) is not None:
+        if before.text == "-" and (name := neighbor(before, -1)) is not None:
             return self._in_name(name, ctx)
         return None
 
     def _word_before(self, token: Token) -> Token | None:
         """The word that `token` follows, directly or after a hyphen: the Fish of Fish-God for God, and the Great of Great God."""
-        before = _neighbor(token, -1)
+        before = neighbor(token, -1)
         if before is not None and before.text == "-":
-            return _neighbor(before, -1)
+            return neighbor(before, -1)
         return before
 
     def _word_after(self, token: Token) -> Token | None:
         """The word that follows `token`, directly or after a hyphen."""
-        after = _neighbor(token, 1)
+        after = neighbor(token, 1)
         if after is not None and after.text == "-":
-            return _neighbor(after, 1)
+            return neighbor(after, 1)
         return after
 
     def _epithet_word(self, token: Token, ctx: _Context) -> bool:
@@ -2023,7 +2122,7 @@ class Transliterator:
         if (
             name.i in ctx.rows
             or self._named(name, ctx) is None
-            or self._lookup(name, ctx) not in self._common_words
+            or self._lookup(name, ctx) not in self.common_words
         ):
             return None
         first: Token | None = None
@@ -2033,7 +2132,7 @@ class Transliterator:
             word = self._word_before(word)
         if first is None:
             return None
-        before = _neighbor(first, -1)
+        before = neighbor(first, -1)
         if before is None:
             return None
         if before.text in (",", ";") or any(c.isalnum() for c in before.text):
@@ -2052,7 +2151,7 @@ class Transliterator:
             word = self._word_after(word)
         return None
 
-    def _starts_entity(self, token: Token) -> bool:
+    def starts_entity(self, token: Token) -> bool:
         """Whether `token` is the first capitalized word of a named entity of a kind that takes the namer dot. A lowercase word that spaCy puts at the start of an entity, such as the de of de Gaulle or the magenta of a magenta ball, is skipped."""
         if token.ent_type_ not in NAMER_DOT_ENTS:
             return False
@@ -2066,7 +2165,7 @@ class Transliterator:
 
     def _starts_name(self, token: Token, ctx: _Context) -> tuple[Rule, ...] | None:
         """Whether `token` begins a name that spaCy did not mark: a capitalized title before a name, von before a name, an initial that an initials.tsv row writes, or a fix-up name."""
-        after = _neighbor(token, 1)
+        after = neighbor(token, 1)
         if (title := self._title(token, ctx)) is not None:
             if after is not None and (name := self._name_like(after, ctx)) is not None:
                 return title + name
@@ -2099,7 +2198,7 @@ class Transliterator:
 
         A letter takes the dot unless it continues a name that already has one: the X of Mr. X and of Malcolm X. After a title the letter takes no dot only when it is tagged as a proper noun or is a fix-up name, because that is the condition under which `_dot()` gives the title the dot. Without that check a letter after a title that took no dot would leave the name with no dot at all.
         """
-        before = _neighbor(token, -1)
+        before = neighbor(token, -1)
         if before is None:
             return NAMER_DOT, ()
         if (chosen := ctx.dotted.get(before.i)) is not None and chosen.yes:
@@ -2118,11 +2217,7 @@ class Transliterator:
             return False
         if lower not in self.letter_spellings:
             return False
-        if lower == "a" and token.tag_ == "DT":
-            return False
-        if lower == "i" and token.tag_ == "PRP":
-            return False
-        return not (lower == "o" and token.tag_ == "UH")
+        return LETTER_WORDS.get(lower) != token.tag_
 
     def _contracted(self, token: Token) -> str | None:
         """What the §III contraction layer writes for `token`, or None when it does not contract it. It never contracts a proper noun or a token inside a named entity of a kind that takes the namer dot."""
@@ -2182,17 +2277,29 @@ class Transliterator:
         return render(self.pieces(doc, options, fixups))
 
     def pieces(
-        self, doc: Doc, options: Options, fixups: CompiledFixups | None = None
+        self,
+        doc: Doc,
+        options: Options,
+        fixups: CompiledFixups | None = None,
+        *,
+        kept: Collection[int] = (),
     ) -> list[Piece]:
         """One `Piece` for each token of `doc`, in order, with `doc.text` as the input.
 
-        `doc` must come from `tokenize()`, which merges the lexicon's phrases and adjusts the entities that decide the namer dot. Pass the same `fixups` to both, because `tokenize()` merges the fix-up keys that spaCy splits. Offsets and lines count in `doc.text`, and each piece's `after` is its token's trailing whitespace. `transliteration()` is the way to convert input with markup, or input with the characters the analysis copy substitutes.
+        `doc` must come from `tokenize()`, which merges the lexicon's phrases and adjusts the entities that decide the namer dot, or be a `Run.doc` or a copy of one. Pass the same `fixups` to both, because `tokenize()` merges the fix-up keys that spaCy splits. Offsets and lines count in `doc.text`, and each piece's `after` is its token's trailing whitespace. `transliteration()` is the way to convert input with markup, or input with the characters the analysis copy substitutes.
+
+        `kept` gives the indices of the tokens to keep in Latin letters (`Status.KEPT`), as `transliteration()` keeps the tokens of an element that `MarkupRules.keep_latin` keeps. `doc.text` has no markup to say which they are. With the indices of a run's kept pieces, `pieces(run.doc.copy(), options, fixups, kept=…)` gives each token the status, spelling, alternatives, dot and fix-ups of the run's own piece, so a caller can change the copy's tags or entities first and see which pieces change.
 
         A piece can depend on the tokens around it. The opening half of a contraction written apart depends on the next token, and have and used depend on the next one or two. A separate 's is voiced by the last character that the earlier pieces of the same Doc write when marked, with markup left out. That character can be a letter, a mark, punctuation or whitespace, and anything but a voiceless Quikscript letter gives ·Zoo. Changing an earlier piece afterwards does not change a later 's.
         """
         self._check(fixups)
         return self._pieces(
-            doc, options, _Analysis.identity(doc.text), _Lines(doc.text), fixups
+            doc,
+            options,
+            _Analysis.identity(doc.text),
+            _Lines(doc.text),
+            fixups,
+            frozenset(kept),
         )
 
     def _pieces(
@@ -2202,13 +2309,14 @@ class Transliterator:
         analysis: _Analysis,
         lines: _Lines,
         fixups: CompiledFixups | None,
+        also_kept: frozenset[int] = frozenset(),
     ) -> list[Piece]:
         source = analysis.source
         bounds = [
             (analysis.index[token.idx], analysis.index[token.idx + len(token.text) - 1])
             for token in doc
         ]
-        kept = frozenset(
+        kept = also_kept | frozenset(
             token.i
             for token, (first, final) in zip(doc, bounds, strict=True)
             if any(
@@ -2315,8 +2423,8 @@ class Transliterator:
 
         # A respelling names the lexicon row its phrase means, and a reading the word, so they are applied before the contraction layer and the forms before “to”, which would otherwise write that word another way.
         if in_context is not None:
-            spelling = self._spelling(
-                self._row_for(in_context.rows, token.tag_), options
+            spelling = self.row_spelling(
+                self.row_for(in_context.rows, token.tag_).row, options
             )
             alternatives = tuple(spelling.split(JOIN))
             if "'" in lower:
@@ -2347,7 +2455,7 @@ class Transliterator:
             if contracted is not None:
                 return _spelled(Status.MATCHED, contracted)
 
-        following = _neighbor(token, 1)
+        following = neighbor(token, 1)
         if (
             lower in CONTRACTION_START
             and following is not None
@@ -2362,7 +2470,7 @@ class Transliterator:
         if lower == "'" and token.tag_ == "POS" and token.i not in ctx.closing_quotes:
             return _spelled(Status.MATCHED, "")
         if lower in BEFORE_TO and following is not None and following.lower_ == "to":
-            verb = _neighbor(token, 2)
+            verb = neighbor(token, 2)
             if lower in HAVE_TO and verb is not None and verb.tag_ in ("VB", "VBP"):
                 return _spelled(Status.MATCHED, HAVE_TO[lower])
             if lower in VBD_TO and token.tag_ in ("VBD", "VBN"):
@@ -2394,7 +2502,7 @@ class Transliterator:
         if fixed is not None:
             rows, key, decided = fixed
         if rows is not None:
-            spelling = self._spelling(self._row_for(rows, token.tag_), options)
+            spelling = self.row_spelling(self.row_for(rows, token.tag_).row, options)
             if options.contractions and fixed is None:
                 spelling = self._phrase_contracted(token, looked_up, spelling)
             alternatives = tuple(spelling.split(JOIN))
@@ -2537,7 +2645,7 @@ class Transliterator:
                 continue
             doc = next(docs)
             _merge_split_units(doc, part)
-            doc = self._adjusted(doc, fixups)
+            doc = self.adjusted(doc, fixups)
             pieces = self._pieces(doc, options, part, lines, fixups)
             first = pieces[0].start if pieces else part.end
             segments.append(
@@ -2547,6 +2655,7 @@ class Transliterator:
                     before=text[part.start : first],
                     pieces=tuple(pieces),
                     analysis=doc.text,
+                    doc=doc,
                 )
             )
         return Transliteration(source=text, markup=markup, segments=tuple(segments))

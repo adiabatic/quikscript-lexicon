@@ -9,6 +9,7 @@ from pathlib import Path
 from qslex.books.build import (
     COLLECTION_TIER,
     FIXUPS,
+    MACHINES,
     SENIOR,
     UPSTREAM,
     BookBuild,
@@ -28,6 +29,7 @@ from qslex.books.epub import (
     revision,
 )
 from qslex.books.manifest import (
+    DECISIONS,
     IMAGES,
     Book,
     ManifestError,
@@ -35,12 +37,16 @@ from qslex.books.manifest import (
     load_book,
     shown,
 )
+from qslex.books.second import SKIP, SecondOpinion, SecondOpinionError
 from qslex.desk import PageError
 from qslex.fixups import FixupError, Rule, load_fixups
 from qslex.latin2qs import Transliterator
 from qslex.readlex import repo_root
 
 BOOKS = "books"
+
+# The number of rows of a stale decisions file that the report shows from each side.
+ROWS_SHOWN = 5
 
 # Exit statuses: a book failed a check, or a file on disk differs from a fresh build; or a book could not be built at all.
 FAILED = 1
@@ -52,12 +58,19 @@ def _root(build: BookBuild, out: Path | None) -> Path:
     return out / build.book.name if out is not None else build.book.directory
 
 
-def _outputs(build: BookBuild, out: Path | None) -> dict[Path, dict[str, bytes]]:
-    """The directories the build writes for `build`, each with its files by name: the edition's text directory and images/."""
+def _outputs(
+    build: BookBuild, out: Path | None, decisions: bool
+) -> dict[Path, dict[str, bytes]]:
+    """The directories the build writes for `build`, each with its files by name: the edition's text directory, images/, and with `decisions` the decisions/ directory, which a build without the second readings neither writes nor compares."""
     root = _root(build, out)
     # Encoded as UTF-8 here and written as bytes, so the upstream file's line endings are kept on every platform.
     text = {name: data.encode("utf-8") for name, data in build.files.items()}
-    return {root / build.edition.directory: text, root / IMAGES: dict(build.images)}
+    outputs = {root / build.edition.directory: text, root / IMAGES: dict(build.images)}
+    if decisions:
+        outputs[root / DECISIONS] = {
+            name: data.encode("utf-8") for name, data in build.decisions.items()
+        }
+    return outputs
 
 
 def _orphans(directory: Path, files: dict[str, bytes]) -> list[Path]:
@@ -78,13 +91,28 @@ def _stale(outputs: dict[Path, dict[str, bytes]]) -> list[str]:
             path = directory / name
             if not path.is_file():
                 stale.append(f"{shown(path)} is missing")
-            elif path.read_bytes() != data:
+            elif (committed := path.read_bytes()) != data:
                 stale.append(f"{shown(path)} differs from a fresh build")
+                if directory.name == DECISIONS:
+                    stale.extend(_changed_rows(committed, data))
         stale.extend(
             f"{shown(path)} is not produced by the build"
             for path in _orphans(directory, files)
         )
     return stale
+
+
+def _changed_rows(committed: bytes, fresh: bytes) -> list[str]:
+    """The first rows of a decisions file that differ from a fresh build's, for the report of a stale file. The text is a diff of Private Use Area letters, which says little; these rows say which decision changed, and whether only its flags did."""
+    old = committed.decode("utf-8", errors="replace").splitlines()
+    new = fresh.decode("utf-8").splitlines()
+    lines: list[str] = []
+    for tag, rows, others in (("-", old, set(new)), ("+", new, set(old))):
+        changed = [row for row in rows if row not in others]
+        lines.extend(f"  {tag} {row}" for row in changed[:ROWS_SHOWN])
+        if len(changed) > ROWS_SHOWN:
+            lines.append(f"  {tag} and {len(changed) - ROWS_SHOWN} more rows")
+    return [*lines, f"  {MACHINES}"]
 
 
 def _stale_record(path: Path, expected: Record) -> list[str]:
@@ -168,6 +196,12 @@ def main(argv: list[str] | None = None) -> int:
         help="write each book's text and cover even when it fails a check, with proofreading marks on unresolved words, or when its EPUB changed without a later revision, and still exit with status 1",
     )
     parser.add_argument(
+        SKIP,
+        dest="doubt_check",
+        action="store_false",
+        help="build without the check of doubtful words, which needs en_core_web_trf and PyTorch: no doubtful word is reported, and the decisions files are neither written nor compared",
+    )
+    parser.add_argument(
         "--books-dir",
         type=Path,
         default=None,
@@ -213,6 +247,7 @@ def main(argv: list[str] | None = None) -> int:
     stale: list[str] = []
     files = 0
     collection: list[Rule] = []
+    second: SecondOpinion | None = None
     if ready:
         # The collection tier is loaded alone first, so an error in it is reported once rather than for every book, and before spaCy is loaded.
         try:
@@ -221,16 +256,22 @@ def main(argv: list[str] | None = None) -> int:
         except (BookError, FixupError) as error:
             print(f"collection tier: {error}")
             return NOT_BUILT
+        if args.doubt_check:
+            try:
+                second = SecondOpinion()
+            except SecondOpinionError as error:
+                print(f"the books cannot be built: {error}")
+                return NOT_BUILT
         transliterator = Transliterator(args.lexicon)
     for book in ready:
         try:
-            build = build_book(book, transliterator, root, SENIOR)
+            build = build_book(book, transliterator, root, SENIOR, second)
         except (BookError, FixupError) as error:
             print(f"{book.name} cannot be built: {error}")
             worst(NOT_BUILT)
             continue
         builds.append(build)
-        outputs = _outputs(build, args.out)
+        outputs = _outputs(build, args.out, second is not None)
         record_path = _root(build, args.out) / RECORD
         # The EPUB is made from the text as it would be written, so a book that fails a check has no EPUB to record.
         expected: Record | None = None

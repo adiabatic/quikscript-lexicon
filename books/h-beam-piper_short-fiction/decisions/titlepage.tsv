@@ -1,0 +1,3 @@
+line	word	excerpt	kind	chosen	alternatives	evidence	flags
+11	Short	[Short] Fiction	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+11	Fiction	Short [Fiction]	no-dot-nnp	no dot	dot	tag NNP	

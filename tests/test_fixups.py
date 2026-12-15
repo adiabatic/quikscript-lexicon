@@ -1390,3 +1390,40 @@ def test_the_cli_output_does_not_depend_on_the_hash_seed(tmp_path: Path) -> None
     assert [run.returncode for run in runs] == [1, 1]
     assert runs[0].stdout and runs[0].stdout == runs[1].stdout
     assert runs[0].stderr and runs[0].stderr == runs[1].stderr
+
+
+def test_rows_and_pronunciations_read_the_word_fixups(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    fx = compiled(
+        t,
+        tmp_path,
+        pronunciation=[
+            ["zorf", "NN1", "zɔːRf", ""],
+            ["zorf", "VVB", "zəˈRɒf", ""],
+        ],
+        alias=[["zorph", "zorf", ""]],
+        clitic=[["zorf'll", "zorf", "'ll", ""]],
+        spelling=[["f.s.", "·Fee·Pea·See", ""]],
+    )
+    assert t.rows("zorf") is None
+    rows = t.rows("zorf", fx)
+    assert rows is not None
+    assert [row["tag"] for row in rows] == ["NN", "VBP", "0"]
+    assert t.row_for(rows, "NN").match == "NN"
+    # An alias has its headword's rows, a clitic its stem's with the clitic attached, and a spelling one row.
+    assert t.rows("zorph", fx) == rows
+    attached = t.rows("zorf'll", fx)
+    assert attached is not None
+    assert attached[0]["qs"] == rows[0]["qs"] + qs("·Low")
+    spelled = t.rows("f.s.", fx)
+    assert spelled is not None and [row["qs"] for row in spelled] == [
+        qs("·Fee·Pea·See")
+    ]
+    noun = t.row_spelling(rows[0], Options())
+    assert t.pronunciations("zorf", noun, Options()) == ()
+    assert [(p.pos, p.ipa) for p in t.pronunciations("zorf", noun, Options(), fx)] == [
+        ("NN1", "zɔːRf")
+    ]
+    with pytest.raises(ValueError, match="another Transliterator"):
+        Transliterator().rows("zorf", fx)

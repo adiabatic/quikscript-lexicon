@@ -30,11 +30,23 @@ dev = [
     "pytest>=9.1.1",
     "ruff>=0.16.0",
     "qslex[translit]",
+    # The book build's check of doubtful words (docs/books.md#doubtful-words) compares the converter's tags with en_core_web_trf's. They are here and not in an extra because only the build of the books under books/ uses them: qslex.latin2qs imports neither.
+    "en-core-web-trf",
+    # en-core-web-trf needs torch through spacy-curated-transformers. It is named here so that tool.uv.sources can choose its CPU-only build on Linux.
+    "torch>=2.15",
 ]
 
 [tool.uv.sources]
 en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
+en-core-web-trf = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_trf-3.8.0/en_core_web_trf-3.8.0-py3-none-any.whl" }
+# On Linux, PyPI's torch wheel depends on several GB of CUDA packages. PyTorch's own CPU index has a wheel without them, which is what CI installs. On macOS, PyPI's wheel is already CPU-only.
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 qslex = { workspace = true }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.ruff]
 line-length = 88

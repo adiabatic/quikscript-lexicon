@@ -21,3 +21,5 @@ that	together that which	ðæt	DT0	the demonstrative pronoun before which; spaCy
 read	document I read	red		the past tense, in “That was the document I read”; spaCy tags it as the present tense
 has	universe has to hold	hæz		has meaning possesses, in “all that the universe has to hold of horror”; the converter writes has before “to” and a verb as the has of “has to”, with ·See
 that	molding—that is	ðæt	DT0	the demonstrative pronoun of “that is” meaning “I mean”; spaCy tags it an adverb
+that	then that he began	ðæt	CJT	the conjunction of the cleft sentence “It was then that he began that rambling tale”; the tag chose this, and the transformer model’s tag for it, WRB, has no row
+separate	Totally separate	ˈsepərət		the adjective, in “Totally separate and apart, its very material was a mystery”; the tag chose this, and the dependency parse read it as a verb

@@ -11,7 +11,7 @@ group		no	a group of the periodic table (“Group One”), which is not a name; 
 helium		no	the element at the start of a sentence (“Helium’s four-plus”); spaCy marks it as a named entity
 hittite	Hittite Empire	yes	the Hittite Empire is a name with one dot, on its first word; this row’s phrase is longer than the empty phrase of this tier’s other row for hittite, so this row decides Hittite here
 hydrogen		no	the element at the start of a sentence (“Hydrogen’s one-plus”); spaCy marks it as a named entity
-journal	Something like ‘Journal	no	one of the words Martha offers as a translation of the magazine’s title, as are ‘Review’ and ‘Quarterly’, which take no dot; spaCy marks it as a named entity
+journal	Something like ‘Journal	no	one of the words Penrose offers as a translation of the magazine’s title, as are ‘Review’ and ‘Quarterly’, which take no dot; spaCy marks it as a named entity
 linear	Linear B	yes	Linear B is the name of a script, with one dot, on its first word; spaCy marks “Cretan Linear B” as one name, so the dot went on Cretan
 lord	Lord only knows	yes	the Lord, meaning God, takes the dot, as capitalized God does by the owner’s ruling; spaCy marks no named entity for it
 lunar	via Lunar	yes	“relayed from thence to Terra via Lunar”: Lunar is used as a place’s name, with one dot; spaCy marks no named entity for it
@@ -31,3 +31,6 @@ hittite		no	a people’s name used as a nationality word, which takes no dot, in
 hittites		no	a people’s name, which takes no dot as a nationality word takes none, in both of its occurrences in this story; spaCy marks “the Hittites and the Assyrians” as a named entity
 turco		no	the Turco of Turco-German, a nationality word, which takes no dot, in each of its four occurrences in this story; spaCy marks “the Turco-German” as a named entity
 chamberlain	Chamberlain shrugged	yes	the surname Chamberlain at the start of a sentence, which takes the dot as in its other occurrences; spaCy marks no named entity for it here
+man	Man Sawing Wood	no	the first word of a picture’s caption, offered as a title; a title of a work takes no dot for being a title, by the owner’s ruling, and no word of it is a name; spaCy marks it as an organization’s name
+wizard	The Wizard of Oz	no	the first word after the article in the title of the film; a title of a work takes no dot for being a title, by the owner’s ruling; spaCy marks “Wizard of Oz” as the name of a work, which put the dot on Wizard
+oz	The Wizard of Oz	yes	the land of Oz is a name, and a name inside a title is dotted as it would be in running text, by the owner’s ruling; spaCy puts it inside the work’s name that begins at Wizard, so it took no dot

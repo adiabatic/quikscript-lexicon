@@ -118,6 +118,8 @@ When the rows with that IPA have more than one spelling, `pos` names the one tha
 
 The chosen row’s spelling follows the options as any lexicon row does: the X-letter column when X-letters are on, and the Junior column at the Junior grade. So a `CJT` respelling of that is written ·They·At·Tea at the Junior grade, as every that is there.
 
+The book build fails on a word whose tag-chosen spelling a second model reads another way, until a respelling decides it ([Books: doubtful words](books.md#doubtful-words)). The respelling can name the row the tag chose: it then changes nothing in the text, counts as used, and records that a person read the sentence.
+
 A respelling is applied before the §III contraction layer and the forms before “to”, because it names the row that the occurrence means. “people used to keep” with /juːzd/ is written ·Ye·Ooze·Zoo·Day, where the converter otherwise writes every “used to” as the habitual ·Ye·Ooze·See·Tea.
 
 When several respellings apply to one word, the converter keeps the ones from the latest tier, and of those, the ones with a phrase if there are any. If the ones it keeps choose different spellings, the conversion raises `FixupError` naming both rows. Readings take part in the same choice ([readings.tsv](#readingstsv)).

@@ -1,0 +1,958 @@
+line	word	excerpt	kind	chosen	alternatives	evidence	flags
+10	Omnilingual	[Omnilingual]	pronunciation	ˌɒmnɪˈlɪŋɡwəl ·Ox·May·No·It·Low·It·-ing·Gay·Way·Low (AJ0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:2	wide
+10	Omnilingual	[Omnilingual]	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+11	Martha	[Martha] Dane paused, looking up at the	dot-entity	dot	no dot	entity PERSON “Martha Dane”; tag NNP; first in its sentence	
+11	tinged	paused, looking up at the purple-[tinged] copper sky. The wind had shifted	respelling	tɪndʒd ·Tea·It·No·Jay·Day (VVD, VVN)	tɪŋd ·Tea·It·-ing·Day (VVD, VVN)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:18	
+11	wind	at the purple-tinged copper sky. The [wind] had shifted since noon, while she	respelling	wɪnd ·Way·It·No·Day (NN1, VVB, VVI)	waɪnd ·Way·I·No·Day (NN1, VVB, VVI)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:20	
+11	that	been inside, and the dust storm [that] was sweeping the high deserts to	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+11	deserts	storm that was sweeping the high [deserts] to the east was now blowing	respelling	ˈdezəRts ·Day·Et·Zoo·Utter·Roe·Tea·See (NN2)	dɪˈzɜːRts ·Day·It·Zoo·Utter·Roe·Tea·See (NN2, VVZ)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:5	
+11	Syrtis	east was now blowing out over [Syrtis]. The sun, magnified by the	pronunciation	ˈsɜːRtɪs ·See·Utter·Roe·Tea·It·See (NP0)		books/fixups/pronunciations.tsv:146	wide
+11	sun	now blowing out over Syrtis. The [sun], magnified by the haze, was	tag	sʌn ·See·Utter·No (NN1, VVB, VVI)	ˈsʌndeɪ ·See·Utter·No·Day·Eight (NP0)	tag NN	
+11	sun	magenta ball, as large as the [sun] of Terra, at which she could	tag	sʌn ·See·Utter·No (NN1, VVB, VVI)	ˈsʌndeɪ ·See·Utter·No·Day·Eight (NP0)	tag NN	
+11	Terra	as large as the sun of [Terra], at which she could look	pronunciation	ˈterə ·Tea·Et·Roe·Utter (NP0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:4	wide
+11	that	could look directly. Tonight, some of [that] dust would come sifting down from	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+12	that	and plaza, hiding the small houses [that] had been crushed and pressed flat	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+12	that	flat under it and the rubble [that] had come down from the tall	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+12	that	and sheds, on the brush-grown flat [that] had been the waterfront when this	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+12	that	been a seaport on the ocean [that] was now Syrtis Depression; already, the	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+12	Syrtis	on the ocean that was now [Syrtis] Depression; already, the bright metal was	pronunciation	ˈsɜːRtɪs ·See·Utter·Roe·Tea·It·See (NP0)		books/fixups/pronunciations.tsv:146	wide
+12	Depression	the ocean that was now Syrtis [Depression]; already, the bright metal was	no-dot-nnp	no dot	dot	tag NNP	
+12	again	coated with red dust. She thought, [again], of what clearing this city	respelling	əˈɡen ·Utter·Gay·Et·No (AV0)	əˈɡeɪn ·Utter·Gay·Eight·No (AV0)	books/fixups/respellings.tsv:2	wide
+12	use	miles of space. They’d have to [use] machinery; there was no other way	tag	juːz ·Ye·Ooze·Zoo (VVB, VVI)	juːs ·Ye·Ooze·See (NN1)	tag VB	
+12	draglines	done. Bulldozers and power shovels and [draglines]; they were fast, but they	pronunciation	ˈdræɡlaɪnz ·Day·Roe·At·Gay·Low·I·No·Zoo (NN2)		books/fixups/pronunciations.tsv:48	wide
+12	Harappa	indiscriminate. She remembered the digs around [Harappa] and Mohenjo-Daro, in the Indus Valley,	pronunciation	həˈræpə ·He·Utter·Roe·At·Pea·Utter (NP0)		books/fixups/pronunciations.tsv:63	wide
+12	Mohenjo	remembered the digs around Harappa and [Mohenjo]-Daro, in the Indus Valley, and	pronunciation	məʊˈhendʒəʊ ·May·Owe·He·Et·No·Jay·Owe (NP0)		books/fixups/pronunciations.tsv:97	wide
+12	Daro	the digs around Harappa and Mohenjo-[Daro], in the Indus Valley, and	pronunciation	ˈdɑːrəʊ ·Day·Ah·Roe·Owe (NP0)		books/fixups/pronunciations.tsv:41	wide
+12	Indus	around Harappa and Mohenjo-Daro, in the [Indus] Valley, and the careful, patient native	pronunciation	ˈɪndəs ·It·No·Day·Utter·See (NP0)		books/fixups/pronunciations.tsv:76	wide
+12	object	her pickmen had damaged a valuable [object] in the ground. If it hadn’t	tag	ˈɒbdʒekt ·Ox·Bay·Jay·Et·Key·Tea (NN1)	əbˈdʒekt ·Utter·Bay·Jay·Et·Key·Tea (VVB, VVI)	tag NN	
+12	Mars	Wincklemann had found it. But on [Mars] there was no native labor; the	dot-entity	dot	no dot	entity LOC “Mars”; tag NNP; also a common word	
+12	Martian	was no native labor; the last [Martian] had died five hundred centuries ago.	no-dot-norp	no dot	dot	entity NORP “Martian”; tag NNP	
+13	solenoid	hundred yards to her left. A [solenoid] jackhammer; Tony Lattimer must have decided	pronunciation	ˈsəʊlənɔɪd ·See·Owe·Low·Utter·No·Oy·Day (NN1)		books/fixups/pronunciations.tsv:140	wide
+13	jackhammer	yards to her left. A solenoid [jackhammer]; Tony Lattimer must have decided	pronunciation	ˈdʒækhæməR ·Jay·At·Key·He·At·May·Utter·Roe (NN1)		books/fixups/pronunciations.tsv:80	wide
+13	Tony	to her left. A solenoid jackhammer; [Tony] Lattimer must have decided which building	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP	
+13	sketchbooks	the other, gathering the notebooks and [sketchbooks] under her left arm. She started	pronunciation	ˈsketʃbʊks ·See·Key·Et·Cheer·Bay·Foot·Key·See (NN2)		books/fixups/pronunciations.tsv:136	wide
+15	Hut	in the main office room of [Hut] One when she entered. As soon	dot-entity	dot	no dot	entity ORG “Hut One”; tag NNP; also a common word	
+15	Old	from one to another of them. [Old] Selim von Ohlmhorst, the Turco-German, one	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+15	Turco	them. Old Selim von Ohlmhorst, the [Turco]-German, one of her two fellow	pronunciation	ˈtɜːRkəʊ ·Tea·Utter·Roe·Key·Owe (AJ0)		books/fixups/pronunciations.tsv:157	wide
+15	German	Old Selim von Ohlmhorst, the Turco-[German], one of her two fellow	no-dot-nnp	no dot	dot	tag NNP	
+15	against	the end of the long table [against] the farther wall, smoking his big	respelling	əˈɡenst ·Utter·Gay·Et·No·See·Tea (PRP)	əˈɡeɪnst ·Utter·Gay·Eight·No·See·Tea (PRP)	books/fixups/respellings.tsv:3	wide
+15	looseleaf	curved pipe and going through a [looseleaf] notebook. The girl ordnance officer, Sachiko	pronunciation	ˈluːsliːf ·Low·Ooze·See·Low·Eat·Fee (AJ0)		books/fixups/pronunciations.tsv:90	wide
+15	droplights	ordnance officer, Sachiko Koremitsu, between two [droplights] at the other end of the	pronunciation	ˈdrɒplaɪts ·Day·Roe·Ox·Pea·Low·I·Tea·See (NN2)		books/fixups/pronunciations.tsv:49	wide
+15	Colonel	her head bent over her work. [Colonel] Hubert Penrose, the Space Force C.O.,	title	dot	no dot	books/fixups/titles.tsv:3	wide
+15	Hubert	head bent over her work. Colonel [Hubert] Penrose, the Space Force C.O., and	title	no dot	dot	books/fixups/titles.tsv:3	wide
+15	Space	her work. Colonel Hubert Penrose, the [Space] Force C.O., and Captain Field, the	dot-entity	dot	no dot	entity ORG “Space Force C.O.”; tag NNP; also a common word	
+15	Signals	A couple of girl lieutenants from [Signals], going over the script of	dot-entity	dot	no dot	entity ORG “Signals”; tag NNPS; also a common word	
+15	evening	going over the script of the [evening] telecast, to be transmitted to the	respelling	ˈiːvnɪŋ ·Eat·Vie·No·-ing (NN1)	ˈiːvənɪŋ ·Eat·Vie·Utter·No·-ing (NN1, VVG)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:7	
+15	Terra	planet and relayed from thence to [Terra] via Lunar. Sid Chamberlain, the Trans-Space	pronunciation	ˈterə ·Tea·Et·Roe·Utter (NP0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:4	wide
+15	Trans-	Terra via Lunar. Sid Chamberlain, the [Trans-]Space News Service man, was with	dot-entity	dot	no dot	entity LAW “Trans-Space News Service”; tag NNP; also a common word	
+15	Major	and a sleeveless blue sweater. And [Major] Lindemann, the engineer officer, and one	title	dot	no dot	books/h-beam-piper_short-fiction/fixups/titles.tsv:2	wide
+15	Lindemann	a sleeveless blue sweater. And Major [Lindemann], the engineer officer, and one	title	no dot	dot	books/h-beam-piper_short-fiction/fixups/titles.tsv:2	wide
+15	that	hands and sponge off her face, [that] they were doing something about the	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+16	sketchbooks	started to carry the notebooks and [sketchbooks] over to where Selim von Ohlmhorst	pronunciation	ˈsketʃbʊks ·See·Key·Et·Cheer·Bay·Foot·Key·See (NN2)		books/fixups/pronunciations.tsv:136	wide
+16	Japanese	and stopped to watch Sachiko. The [Japanese] girl was restoring what had been	no-dot-norp	no dot	dot	entity NORP “Japanese”; tag JJ	
+16	binocular	her eyes were masked by a [binocular] loup, the black headband invisible against	pronunciation	bɪˈnɒkjələR ·Bay·It·No·Ox·Key·Ye·Utter·Low·Utter·Roe (AJ0)		books/fixups/pronunciations.tsv:15	wide
+16	against	binocular loup, the black headband invisible [against] her glossy black hair, and she	respelling	əˈɡenst ·Utter·Gay·Et·No·See·Tea (PRP)	əˈɡeɪnst ·Utter·Gay·Eight·No·See·Tea (PRP)	books/fixups/respellings.tsv:3	wide
+16	spraygun	mist of fixative from a little [spraygun]. It was a sheer joy	pronunciation	ˈspreɪɡʌn ·See·Pea·Roe·Eight·Gay·Utter·No (NN1)		books/fixups/pronunciations.tsv:143	wide
+17	Martha	“Hello, [Martha]. It isn’t cocktail-time yet, is	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+17	that	lips, as though she were afraid [that] the slightest breath would disturb the	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+20	micro	like doing this. I call it [micro]-jigsaw puzzles. This book, here, really	pronunciation	ˈmaɪkrəʊ ·May·I·Key·Roe·Owe (AJ0)		books/fixups/pronunciations.tsv:94	wide
+21	that	be a faintly critical overtone to [that]. As she replied, Martha realized	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+21	Martha	overtone to that. As she replied, [Martha] realized that she was being defensive.	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+21	that	that. As she replied, Martha realized [that] she was being defensive.	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+22	read	Look how long it took to [read] Egyptian hieroglyphics, even after they had	tag	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	red ·Roe·Et·Day (VVD, VVN)	tag VB	
+22	Egyptian	how long it took to read [Egyptian] hieroglyphics, even after they had the	no-dot-norp	no dot	dot	entity NORP “Egyptian”; tag JJ	
+22	Rosetta	hieroglyphics, even after they had the [Rosetta] Stone.”	dot-entity	dot	no dot	entity ORG “Rosetta Stone”; tag NNP	
+23	Rosetta	know. But they did have the [Rosetta] Stone.”	dot-entity	dot	no dot	entity ORG “Rosetta Stone”; tag NNP	
+24	Rosetta	“And we don’t. There is no [Rosetta] Stone, not anywhere on Mars.” A	dot-entity	dot	no dot	entity ORG “no Rosetta Stone”; tag NNP; trf no entity	trf-entity
+24	Stone	we don’t. There is no Rosetta [Stone], not anywhere on Mars.” A	no-dot-inside	no dot	dot	entity ORG “no Rosetta Stone”; tag NNP	
+24	Mars	no Rosetta Stone, not anywhere on [Mars].” A whole race, a whole	dot-entity	dot	no dot	entity LOC “Mars”; tag NNP; also a common word	
+24	Crò-Magnon	whole species, died while the first [Crò-Magnon] cave-artist was daubing pictures of reindeer	alias	ˌkrəʊ-ˈmænjən ·Key·Roe·Owe-·May·At·No·Ye·Utter·No (NP0)		books/fixups/aliases.tsv:4	wide
+24	Crò-Magnon	whole species, died while the first [Crò-Magnon] cave-artist was daubing pictures of reindeer	dot-entity	dot	no dot	entity ORG “Crò-Magnon”; tag JJ; trf no entity	trf-entity
+25	that	one. There must be something, somewhere, [that] will give us the meaning of	respelling	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:33; tag WDT (read as IN) alone writes ·They·Tea; parse dem: nsubj writes ·They·At·Tea	parse
+25	us	be something, somewhere, that will give [us] the meaning of a few words,	tag	ʌs ·Utter·See (PNP)	ˌjuːˈes ·Ye·Ooze·Et·See (NN0, NP0)	tag PRP	
+25	use	of a few words, and we’ll [use] them to pry meaning out of	tag	juːz ·Ye·Ooze·Zoo (VVB, VVI)	juːs ·Ye·Ooze·See (NN1)	tag VB	
+25	live	and so on. We may not [live] to learn this language, but we’ll	tag	lɪv ·Low·It·Vie (VVB, VVI)	laɪv ·Low·I·Vie (AJ0, AV0)	tag VB	
+26	unshaded	careful not to look toward the [unshaded] light, and smiled again. This time	pronunciation	ʌnˈʃeɪdƏd ·Utter·No·She·Eight·Day·Day (AJ0)		books/fixups/pronunciations.tsv:166	wide
+26	again	toward the unshaded light, and smiled [again]. This time Martha was sure	respelling	əˈɡen ·Utter·Gay·Et·No (AV0)	əˈɡeɪn ·Utter·Gay·Eight·No (AV0)	books/fixups/respellings.tsv:2	wide
+26	Martha	light, and smiled again. This time [Martha] was sure that it was not	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+26	that	again. This time Martha was sure [that] it was not the Japanese smile	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+26	Japanese	sure that it was not the [Japanese] smile of politeness, but the universally	no-dot-norp	no dot	dot	entity NORP “Japanese”; tag JJ	
+27	Martha	“I hope so, [Martha]: really I do. It would	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+27	us	would be wonderful for all of [us] to be able to read what	tag	ʌs ·Utter·See (PNP)	ˌjuːˈes ·Ye·Ooze·Et·See (NN0, NP0)	tag PRP	
+27	read	of us to be able to [read] what these people wrote. It would	tag	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	red ·Roe·Et·Day (VVD, VVN)	tag VB	
+27	again	bring this dead city to life [again].” The smile faded slowly. “But	respelling	əˈɡen ·Utter·Gay·Et·No (AV0)	əˈɡeɪn ·Utter·Gay·Eight·No (AV0)	books/fixups/respellings.tsv:2	wide
+29	that	Sachiko shook her head. Not [that] it would have meant much if	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+29	object	a positive relationship between any pictured [object] and any printed word. Neither of	tag	ˈɒbdʒekt ·Ox·Bay·Jay·Et·Key·Tea (NN1)	əbˈdʒekt ·Utter·Bay·Jay·Et·Key·Tea (VVB, VVI)	tag NN	
+31	mouth	taking his pipe out of his [mouth].	tag	maʊθ ·May·Out·Thaw (NN1)	maʊð ·May·Out·They (VVB, VVI)	tag NN	
+33	entrance	the fifth floor down, with an [entrance] on the sixth; he’ll start putting	tag	ˈentrəns ·Et·No·Tea·Roe·Utter·No·See (NN1)	ɪnˈtrⱭːns ·It·No·Tea·Roe·Ah·No·See (VVB, VVI)	tag NN	
+33	putting	entrance on the sixth; he’ll start [putting] in oxygen generators as soon as	respelling	ˈpʊtɪŋ ·Pea·Foot·Tea·-ing (VVG)	ˈpʌtɪŋ ·Pea·Utter·Tea·-ing (VVG)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:13	
+34	Colonel	[Colonel] Penrose looked up quickly, as though	title	dot	no dot	books/fixups/titles.tsv:3	wide
+34	Penrose	Colonel [Penrose] looked up quickly, as though making	title	no dot	dot	books/fixups/titles.tsv:3	wide
+34	who	returned his attention to the pilot, [who] was pointing something out on a	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+35	that	“There wasn’t much to it, at [that],” he agreed. “Do you know	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+35	Tony	agreed. “Do you know which building [Tony] has decided to enter next?”	dot-entity	dot	no dot	entity PERSON “Tony”; tag NNP	
+36	that	drilling for the blasting shots over [that] way.”	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+37	that	it turns out to be one [that] was occupied up to the end.”	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+38	contents	It had been stripped of its [contents] and fittings, a piece of this	tag	ˈkɒntents ·Key·Ox·No·Tea·Et·No·Tea·See (NN2)	kənˈtents ·Key·No·Tea·Et·No·Tea·See (VVZ)	tag NNS	
+38	that	of this and a bit of [that], haphazardly, apparently over a long	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+38	process	had been consuming itself by a [process] of auto-cannibalism. She said something to	tag	ˈprəʊses ·Pea·Roe·Owe·See·Et·See (NN1, VVB, VVI)	prəˈses ·Pea·Roe·Utter·See·Et·See (VVB, VVI)	tag NN	
+38	that	of auto-cannibalism. She said something to [that] effect.	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+39	that	“Yes. We always find [that]—except, of course, at places like	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:23; tag IN alone writes ·They·Tea; trf tag DT writes ·They·At·Tea; parse dem: dobj writes ·They·At·Tea	trf,parse
+39	Pompeii	that—except, of course, at places like [Pompeii]. Have you seen any of	pronunciation	pɒmˈpeɪi ·Pea·Ox·May·Pea·Eight·It (NP0)		books/fixups/pronunciations.tsv:119	wide
+39	Roman	you seen any of the other [Roman] cities in Italy?” he asked. “Minturnae,	no-dot-norp	no dot	dot	entity NORP “Roman”; tag JJ	
+39	Italy	of the other Roman cities in [Italy]?” he asked. “Minturnae, for instance?	dot-entity	dot	no dot	entity GPE “Italy”; tag NNP	
+39	Minturnae	cities in Italy?” he asked. “[Minturnae], for instance? First the inhabitants	pronunciation	mɪnˈtɜːRniː ·May·It·No·Tea·Utter·Roe·No·It (NP0)		books/fixups/pronunciations.tsv:95	wide
+39	that	inhabitants tore down this to repair [that], and then, after they had	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+39	Martian	one of the places where the [Martian] race perished, and there were no	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+39	Martha	his pipe. “Some of these days, [Martha], we are going to break	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+39	that	one of these buildings and find [that] it was one in which the	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+40	read	And if we learn to [read] their language, we’ll learn the whole	tag	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	red ·Roe·Et·Day (VVD, VVN)	tag VB	
+40	putting	just the obituary. She hesitated, not [putting] the thought into words. “We’ll find	respelling	ˈpʊtɪŋ ·Pea·Foot·Tea·-ing (VVG)	ˈpʌtɪŋ ·Pea·Utter·Tea·-ing (VVG)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:14	
+40	that	the thought into words. “We’ll find [that], sometime, Selim,” she said, then	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:24; tag IN alone writes ·They·Tea; trf tag DT writes ·They·At·Tea	trf
+41	mouth	put his pipe back into his [mouth]. The brief wrinkling around his	tag	maʊθ ·May·Out·Thaw (NN1)	maʊð ·May·Out·They (VVB, VVI)	tag NN	
+41	mouth	mouth. The brief wrinkling around his [mouth] and the twitch of his white	tag	maʊθ ·May·Out·Thaw (NN1)	maʊð ·May·Out·They (VVB, VVI)	tag NN	
+43	sat	she was compiling her lists. She [sat] down, lighting a fresh cigarette, and	tag	sæt ·See·At·Tea (VVD, VVN)	ˈsætəRdeɪ ·See·At·Tea·Utter·Roe·Day·Eight (NP0)	tag VBD	
+43	unexamined	reached over to a stack of [unexamined] material, taking off the top sheet.	pronunciation	ˌʌnɪɡˈzæmɪnd ·Utter·No·It·Exam·At·May·It·No·Day (AJ0)		books/fixups/pronunciations.tsv:161	wide
+43	contents	looked like the title page and [contents] of some sort of a periodical.	tag	ˈkɒntents ·Key·Ox·No·Tea·Et·No·Tea·See (NN2)	kənˈtents ·Key·No·Tea·Et·No·Tea·See (VVZ)	tag NNS	
+44	sat	She [sat] for a moment, looking at it.	tag	sæt ·See·At·Tea (VVD, VVN)	ˈsætəRdeɪ ·See·At·Tea·Utter·Roe·Day·Eight (NP0)	tag VBD	
+44	that	It was readable, in the sense [that] she had set up a purely	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+44	separate	of them; not too many, allowing [separate] characters for long and short sounds.	tag	ˈsepərət ·See·Et·Pea·Utter·Roe·Utter·Tea (AJ0, NN1)	ˈsepəreɪt ·See·Et·Pea·Utter·Roe·Eight·Tea (VVB, VVI)	tag JJ	
+44	that	the short horizontal letters, which meant [that] sounds like -ng or -ch or	respelling	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:25; tag DT alone writes ·They·At·Tea; trf tag IN writes ·They·Tea	trf
+44	against	The odds were millions to one [against] her system being anything like the	respelling	əˈɡenst ·Utter·Gay·Et·No·See·Tea (PRP)	əˈɡeɪnst ·Utter·Gay·Eight·No·See·Tea (PRP)	books/fixups/respellings.tsv:3	wide
+44	Martian	but she had listed several thousand [Martian] words, and she could pronounce all	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+45	that	And [that] was as far as it went.	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+45	Martian	pronounce between three and four thousand [Martian] words, and she couldn’t assign a	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+45	that	of them. Selim von Ohlmhorst believed [that] she never would. So did Tony	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+45	Tony	that she never would. So did [Tony] Lattimer, and he was a great	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP	
+45	that	when she began to be afraid [that] they were right.	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+46	that	with fat little consonants. They did [that], now, every night in her	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+46	read	were other dreams, in which she [read] them as easily as English; waking,	tag	red ·Roe·Et·Day (VVD, VVN)	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	tag VBD	
+46	English	she read them as easily as [English]; waking, she would try desperately	no-dot-norp	no dot	dot	entity LANGUAGE “English”; tag NNP	
+46	again	back, the letters were behaving themselves [again]. There were three words at	respelling	əˈɡen ·Utter·Gay·Et·No (AV0)	əˈɡeɪn ·Utter·Gay·Eight·No (AV0)	books/fixups/respellings.tsv:2	wide
+46	Martian	over-and-underlined, which seemed to be the [Martian] method of capitalization. Mastharnorvod Tadavas Sornhulva.	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+46	German	ago decided, must be something like [German]; when the Martians had needed	no-dot-norp	no dot	dot	entity NORP “German”; tag NNP	
+46	Martians	be something like German; when the [Martians] had needed a new word, they	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+46	Quarterly	it had been something like the [Quarterly] Archaeological Review, or something more on	dot-entity	dot	no dot	entity ORG “Quarterly Archaeological Review”; tag NNP; also a common word	
+46	Sexy	something more on the order of [Sexy] Stories.	dot-entity	dot	no dot	entity ORG “Sexy Stories”; tag NNP; also a common word; trf no entity	trf-entity
+47	that	to identify the numerals and determine [that] a decimal system of numeration had	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+47	used	decimal system of numeration had been [used]. This was the one thousand	tag	juːzd ·Ye·Ooze·Zoo·Day (AJ0, VVD, VVN)	juːst ·Ye·Ooze·See·Tea (VM0)	tag VBN	
+47	Martian	the name of one of the [Martian] months. The word had turned up	no-dot-mid	no dot	dot	tag JJ	
+49	Space	hair and a red face, in [Space] Force green, with the single star	dot-entity	dot	no dot	entity ORG “Space Force”; tag NNP; also a common word	
+49	Ivan	major on his shoulder, sitting down. [Ivan] Fitzgerald, the medic. He was lifting	dot-entity	dot	no dot	entity PERSON “Ivan Fitzgerald”; tag NNP; first in its sentence	
+50	Finchley	in reply to Sachiko’s question. “The [Finchley] girl’s still down with whatever it	pronunciation	ˈfɪntʃli ·Fee·It·No·Cheer·Low·It (NP0)		books/fixups/pronunciations.tsv:55	wide
+50	Bill	have, I’ve been dissecting specimens for [Bill] Chandler. Bill’s finally found a mammal.	dot-entity	dot	no dot	entity PERSON “Bill Chandler”; tag NNP; also a common word	
+50	Bill	been dissecting specimens for Bill Chandler. [Bill]’s finally found a mammal. Looks	dot-entity	dot	no dot	entity PERSON “Bill”; tag NNP; also a common word; first in its sentence	
+50	real	four inches long, but it’s a [real] warm-blooded, gamogenetic, placental, viviparous mammal. Burrows,	tag	rɪəl ·Roe·Eat·Utter·Low (AJ0)	reɪˈɑːl ·Roe·Eight·Ah·Low (NN1)	tag JJ	
+50	gamogenetic	long, but it’s a real warm-blooded, [gamogenetic], placental, viviparous mammal. Burrows, and	pronunciation	ˌɡæməʊdʒəˈnetɪk ·Gay·At·May·Owe·Jay·Utter·No·Et·Tea·It·Key (AJ0)		books/fixups/pronunciations.tsv:60	wide
+50	placental	but it’s a real warm-blooded, gamogenetic, [placental], viviparous mammal. Burrows, and seems	pronunciation	pləˈsentəl ·Pea·Low·Utter·See·Et·No·Tea·Low (AJ0)		books/fixups/pronunciations.tsv:116	wide
+50	live	viviparous mammal. Burrows, and seems to [live] on what pass for insects here.”	tag	lɪv ·Low·It·Vie (VVB, VVI)	laɪv ·Low·I·Vie (AJ0, AV0)	tag VB	
+51	that	there enough oxygen for anything like [that]?” Sachiko was asking.	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+52	close	“Seems to be, [close] to the ground.” Fitzgerald got the	tag	kləʊs ·Key·Low·Owe·See (AJ0, AV0, NN1)	kləʊz ·Key·Low·Owe·Zoo (NN1, VVB, VVI)	tag JJ	
+52	Fitzgerald	to be, close to the ground.” [Fitzgerald] got the headband of his loup	dot-entity	dot	no dot	entity PERSON “Fitzgerald”; tag NNP; first in its sentence	
+52	Ha	ravine down on the sea bottom—[Ha], this page seems to be	no-dot-mid	no dot	dot	tag UH	
+53	inaudibly	He went on talking [inaudibly] to himself, lifting the page a	pronunciation	ɪnˈɔːdəbli ·It·No·Awe·Day·Utter·Bay·Low·It (AV0)		books/fixups/pronunciations.tsv:74	wide
+53	minute	plastic sheets under it, working with [minute] delicacy. Not the delicacy of the	respelling	maɪˈnjuːt ·May·I·No·Ye·Ooze·Tea (AJ0)	ˈmɪnɪt ·May·It·No·It·Tea (NN1, VVB, VVI)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:11; tag NN alone writes ·May·It·No·It·Tea; trf tag JJ writes ·May·I·No·Ye·Ooze·Tea	trf
+53	Japanese	delicacy. Not the delicacy of the [Japanese] girl’s small hands, moving like the	no-dot-norp	no dot	dot	entity NORP “Japanese”; tag JJ	
+53	Martha	certain delicacy of touch, too, but [Martha] watched the pair of them with	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+53	contents	own work, finishing the table of [contents].	tag	ˈkɒntents ·Key·Ox·No·Tea·Et·No·Tea·See (NN2)	kənˈtents ·Key·No·Tea·Et·No·Tea·See (VVZ)	tag NNS	
+54	that	were unfamiliar. She had the impression [that] this must be some kind of	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+54	that	kind of scientific or technical journal; [that] could be because such publications made	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+54	reading	the bulk of her own periodical [reading]. She doubted if it were	tag	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	tag NN	
+55	Ivan	At length, [Ivan] Fitzgerald gave a short, explosive grunt.	dot-entity	dot	no dot	entity PERSON “Ivan Fitzgerald”; tag NNP	
+59	relighted	then picked up his pipe and [relighted] it.	pronunciation	riːˈlaɪtƏd ·Roe·Eat·Low·I·Tea·Day (VVD)		books/fixups/pronunciations.tsv:126	wide
+60	Martha	think I’m complaining,” he said, “but, [Martha], do you honestly think anybody’s	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+61	Martians	scrap of the silicone plastic the [Martians] had used for paper with her	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+61	used	the silicone plastic the Martians had [used] for paper with her tweezers. It	tag	juːzd ·Ye·Ooze·Zoo·Day (AJ0, VVD, VVN)	juːst ·Ye·Ooze·See·Tea (VM0)	tag VBN	
+62	Ivan	on this piece,” she crowed. “[Ivan], you took the easy book.”	dot-entity	dot	no dot	entity PERSON “Ivan”; tag NNP; first in its sentence	
+63	Fitzgerald	[Fitzgerald] wasn’t being sidetracked. “This stuff’s absolutely	dot-entity	dot	no dot	entity PERSON “Fitzgerald”; tag NNP; first in its sentence	
+64	that	shook her head. “Meaning isn’t something [that] evaporates with time,” she argued. “It	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+65	That	“[That] seems like a pretty pointless distinction,”	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+67	captioned	From pictures and captions? We’ve found [captioned] pictures, and what have they given	pronunciation	ˈkæpʃənd ·Key·At·Pea·She·Utter·No·Day (VVN)		books/fixups/pronunciations.tsv:23	wide
+67	us	pictures, and what have they given [us]? A caption is intended to	tag	ʌs ·Utter·See (PNP)	ˌjuːˈes ·Ye·Ooze·Et·See (NN0, NP0)	tag PRP	
+67	Sawing	would think the caption meant, ‘Man [Sawing] Wood.’ How would he know that	no-dot-inside	no dot	dot	entity ORG “`Man Sawing Wood”; tag NNP	
+67	Wood	think the caption meant, ‘Man Sawing [Wood].’ How would he know that	no-dot-inside	no dot	dot	entity ORG “`Man Sawing Wood”; tag NNP	
+67	that	Sawing Wood.’ How would he know [that] it was really ‘Wilhelm II in	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+67	Exile	it was really ‘Wilhelm II in [Exile] at Doorn?’ ”	no-dot-nnp	no dot	dot	tag NNP	
+67	Doorn	really ‘Wilhelm II in Exile at [Doorn]?’ ”	pronunciation	dɔːRn ·Day·Awe·Roe·No (NP0)		books/fixups/pronunciations.tsv:47	wide
+69	use	“These picture language-books, the sort we [use] in the Service—little line drawings, with	tag	juːz ·Ye·Ooze·Zoo (VVB, VVI)	juːs ·Ye·Ooze·See (NN1)	tag VBP	
+69	Service	the sort we use in the [Service]—little line drawings, with a word	no-dot-nnp	no dot	dot	tag NNP; trf entity ORG “Service”	trf-entity
+70	that	course, if we found something like [that],” von Ohlmhorst began.	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+72	Michael	“[Michael] Ventris found something like that, back	dot-entity	dot	no dot	entity PERSON “Michael Ventris”; tag NNP; first in its sentence	
+72	Ventris	“Michael [Ventris] found something like that, back in	pronunciation	ˈventrɪs ·Vie·Et·No·Tea·Roe·It·See (NP0)		books/fixups/pronunciations.tsv:169	wide
+72	that	“Michael Ventris found something like [that], back in the Fifties,” Hubert	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+72	Fifties	something like that, back in the [Fifties],” Hubert Penrose’s voice broke in	dot-entity	dot	no dot	entity GPE “Fifties”; tag NNPS; also a common word; trf entity DATE “the Fifties”	trf-entity
+72	Hubert	like that, back in the Fifties,” [Hubert] Penrose’s voice broke in from directly	dot-entity	dot	no dot	entity PERSON “Hubert Penrose's”; tag NNP	
+73	’	colonel was standing by the archaeologists[’] table; Captain Field and the airdyne	apostrophe	nothing	’	tag POS	
+74	Greek	“He found a lot of [Greek] inventories of military stores,” Penrose continued.	no-dot-norp	no dot	dot	entity NORP “Greek”; tag JJ	
+74	Cretan	stores,” Penrose continued. “They were in [Cretan] Linear B script, and at the	pronunciation	ˈkriːtən ·Key·Roe·Eat·Tea·Utter·No (AJ0)		books/fixups/pronunciations.tsv:37	wide
+75	Colonel	“[Colonel]’s getting to be quite an	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+75	Fitzgerald	getting to be quite an archaeologist,” [Fitzgerald] commented. “We’re all learning each others’	dot-entity	dot	no dot	entity PERSON “Fitzgerald”; tag NNP	
+75	’	commented. “We’re all learning each others[’] specialties, on this expedition.”	apostrophe	nothing	’	tag POS	
+76	that	“I heard about [that] long before this expedition was even	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+76	that	his gold case. “I heard about [that] back before the Thirty Days’ War,	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+76	Days	about that back before the Thirty [Days]’ War, at Intelligence School, when	no-dot-mid	no dot	dot	entity DATE “the Thirty Days' War”; tag NNS	
+76	’	that back before the Thirty Days[’] War, at Intelligence School, when I	apostrophe	nothing	’	tag POS	
+76	War	that back before the Thirty Days’ [War], at Intelligence School, when I	no-dot-mid	no dot	dot	entity DATE “the Thirty Days' War”; tag NN	
+76	Intelligence	before the Thirty Days’ War, at [Intelligence] School, when I was a lieutenant.	dot-entity	dot	no dot	entity ORG “Intelligence School”; tag NNP; also a common word	
+76	cryptanalysis	a lieutenant. As a feat of [cryptanalysis], not an archaeological discovery.”	pronunciation	ˌkrɪptəˈnæləsɪs ·Key·Roe·It·Pea·Tea·Utter·No·At·Low·Utter·See·It·See (NN1)		books/fixups/pronunciations.tsv:39	wide
+77	cryptanalysis	“Yes, [cryptanalysis],” von Ohlmhorst pounced. “The reading	pronunciation	ˌkrɪptəˈnæləsɪs ·Key·Roe·It·Pea·Tea·Utter·No·At·Low·Utter·See·It·See (NN1)		books/fixups/pronunciations.tsv:39	wide
+77	reading	“Yes, cryptanalysis,” von Ohlmhorst pounced. “The [reading] of a known language in an	tag	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	tag NN	
+77	Ventris	in an unknown form of writing. [Ventris]’ lists were in the known	pronunciation	ˈventrɪs ·Vie·Et·No·Tea·Roe·It·See (NP0)		books/fixups/pronunciations.tsv:169	wide
+77	’	an unknown form of writing. Ventris[’] lists were in the known language,	apostrophe	nothing	’	tag POS	
+77	Greek	lists were in the known language, [Greek]. Neither he nor anybody else	no-dot-norp	no dot	dot	entity NORP “Greek”; tag JJ	
+77	read	Neither he nor anybody else ever [read] a word of the Cretan language	tag	red ·Roe·Et·Day (VVD, VVN)	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	tag VBD	
+77	Cretan	ever read a word of the [Cretan] language until the finding of the	pronunciation	ˈkriːtən ·Key·Roe·Eat·Tea·Utter·No (AJ0)		books/fixups/pronunciations.tsv:37	wide
+77	Greek	language until the finding of the [Greek]-Cretan bilingual in 1963, because only	no-dot-norp	no dot	dot	entity NORP “Greek”; tag JJ	
+77	Cretan	until the finding of the Greek-[Cretan] bilingual in 1963, because only with	pronunciation	ˈkriːtən ·Key·Roe·Eat·Tea·Utter·No (AJ0)		books/fixups/pronunciations.tsv:37	wide
+77	that	have we of finding anything like [that] here? Martha, you’ve been working on	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+77	Martha	of finding anything like that here? [Martha], you’ve been working on these	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP; first in its sentence	
+77	Martian	Martha, you’ve been working on these [Martian] texts ever since we landed here—for	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+78	Martian	one of the months of the [Martian] calendar.”	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+79	that	“Where did you find [that]?” von Ohlmhorst asked. “And how	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+82	Geoffrey	the time, and gave it to [Geoffrey] and Rosita to photostat; this is	dot-entity	dot	no dot	entity PERSON “Geoffrey”; tag NNP	
+84	second	“Yes, and here is the [second] article, on page eight, and here’s	tag	ˈsekənd ·See·Et·Key·Utter·No·Day (NN1, ORD)	sɪˈkɒnd ·See·It·Key·Ox·No·Day (VVB, VVI)	tag JJ	
+84	that	last article. This is remarkable; surprising [that] a thing like a magazine would	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+85	Martians	“Well, this silicone stuff the [Martians] used for paper is pretty durable,”	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+85	used	“Well, this silicone stuff the Martians [used] for paper is pretty durable,” Hubert	tag	juːzd ·Ye·Ooze·Zoo·Day (AJ0, VVD, VVN)	juːst ·Ye·Ooze·See·Tea (VM0)	tag VBN	
+85	Hubert	used for paper is pretty durable,” [Hubert] Penrose said. “There doesn’t seem to	dot-entity	dot	no dot	entity PERSON “Hubert Penrose”; tag NNP	
+86	that	“Oh, it’s not remarkable [that] the material would have survived. We’ve	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+86	that	the time they died out completely [that] such activities as publishing ended.”	respelling	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:34; tag IN alone writes ·They·Tea; parse dem: det writes ·They·At·Tea	parse
+87	that	were stripping the building. Things like [that] happen.”	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+89	again	a magazine, at all.” He looked [again] at the title, his lips moving	respelling	əˈɡen ·Utter·Gay·Et·No (AV0)	əˈɡeɪn ·Utter·Gay·Eight·No (AV0)	books/fixups/respellings.tsv:2	wide
+89	Dr.	month. Yes, you have a word, [Dr.] Dane.”	dot-title	dot	no dot	tag NNP; a title before “Dane”, tagged NNP	
+89	Dane	Yes, you have a word, Dr. [Dane].”	no-dot-nnp	no dot	dot	tag NNP	
+90	that	Sid Chamberlain, seeing [that] something unusual was going on, had	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+92	Grotefend	start, isn’t it?” Penrose argued. “[Grotefend] only had the word for ‘king’	pronunciation	ˈɡrəʊtəfend ·Gay·Roe·Owe·Tea·Utter·Fee·Et·No·Day (NP0)		books/fixups/pronunciations.tsv:62	wide
+92	reading	word for ‘king’ when he started [reading] Persian cuneiform.”	tag	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	tag VBG	
+92	Persian	for ‘king’ when he started reading [Persian] cuneiform.”	no-dot-norp	no dot	dot	entity NORP “Persian”; tag JJ	
+93	Persian	Everybody knew the names of the [Persian] kings, long before Grotefend.”	no-dot-norp	no dot	dot	entity NORP “Persian”; tag JJ	
+93	Grotefend	of the Persian kings, long before [Grotefend].”	pronunciation	ˈɡrəʊtəfend ·Gay·Roe·Owe·Tea·Utter·Fee·Et·No·Day (NP0)		books/fixups/pronunciations.tsv:62	wide
+94	Chamberlain	“That’s not the story,” [Chamberlain] said. “What the public back on	dot-entity	dot	no dot	entity ORG “Chamberlain”; tag NNP; also a common word	
+94	Terra	said. “What the public back on [Terra] will be interested in is finding	pronunciation	ˈterə ·Tea·Et·Roe·Utter (NP0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:4	wide
+94	that	be interested in is finding out [that] the Martians published magazines, just like	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+94	Martians	in is finding out that the [Martians] published magazines, just like we do.	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+94	Martians	we do. Something familiar; make the [Martians] seem more real. More human.”	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+94	real	familiar; make the Martians seem more [real]. More human.”	tag	rɪəl ·Roe·Eat·Utter·Low (AJ0)	reɪˈɑːl ·Roe·Eight·Ah·Low (NN1)	tag JJ	
+96	coveralls	and peeling out of their quilted [coveralls]. Two were Space Force lieutenants;	pronunciation	ˈkʌvərɔːlz ·Key·Utter·Vie·Utter·Roe·Awe·Low·Zoo (NN2)		books/fixups/pronunciations.tsv:36	wide
+96	Space	of their quilted coveralls. Two were [Space] Force lieutenants; the third was a	dot-entity	dot	no dot	entity ORG “Space Force”; tag NNP; also a common word	
+96	Tony	hair, in a checked woolen shirt. [Tony] Lattimer and his helpers.	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP; first in its sentence	
+97	Martha	“Don’t tell me [Martha] finally got something out of that	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+97	that	Martha finally got something out of [that] stuff?” he asked, approaching the table.	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+98	Martian	the name of one of the [Martian] months.” Hubert Penrose went on to	no-dot-mid	no dot	dot	tag JJ	
+98	Hubert	of one of the Martian months.” [Hubert] Penrose went on to explain, showing	dot-entity	dot	no dot	entity PERSON “Hubert Penrose”; tag NNP; first in its sentence	
+99	Tony	[Tony] Lattimer took it, glanced at it,	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP; first in its sentence	
+100	That	of course, but just an assumption. [That] word may not be the name	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+100	that	‘authorized’ or ‘copyrighted’ or anything like [that]. Fact is, I don’t think	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+100	that	it’s more than a wild guess [that] that thing’s anything like a periodical.”	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+100	that	more than a wild guess that [that] thing’s anything like a periodical.” He	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+100	that	out the next building to enter; [that] tall one with the conical thing	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:26; tag IN alone writes ·They·Tea; trf tag DT writes ·They·At·Tea	trf
+102	Martha	qualified archaeologist along. Three parties, if [Martha] can tear herself away from this	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+102	tear	along. Three parties, if Martha can [tear] herself away from this catalogue of	tag	teəR ·Tea·Eight·Roe (NN1, VVB, VVI)	tɪəR ·Tea·Eat·Utter·Roe (NN1)	tag VB	
+102	incomprehensibilities	away from this catalogue of systematized [incomprehensibilities] she’s making long enough to do	pronunciation	ɪnˌkɒmprɪˌhensəˈbɪlɪtiz ·It·No·Key·Ox·May·Pea·Roe·It·He·Et·No·See·Utter·Bay·It·Low·It·Tea·It·Zoo (NN2)		books/fixups/pronunciations.tsv:75	wide
+102	real	making long enough to do some [real] work.”	tag	rɪəl ·Roe·Eat·Utter·Low (AJ0)	reɪˈɑːl ·Roe·Eight·Ah·Low (NN1)	tag JJ	
+103	Hubert	lock in a furious retort when [Hubert] Penrose answered for her.	dot-entity	dot	no dot	entity PERSON “Hubert Penrose”; tag NNP	
+105	Afraid	then looked hastily away from him. [Afraid] of a story of dissension among	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+106	Martian	system of pronunciation by which the [Martian] language could be transliterated was a	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+106	Martha	most important contribution,” he said. “And [Martha] did that almost unassisted.”	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+106	that	contribution,” he said. “And Martha did [that] almost unassisted.”	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+107	Lieutenant	anyway,” Penrose added. “Captain Field and [Lieutenant] Koremitsu did some work, and I	title	dot	no dot	books/fixups/titles.tsv:5	wide
+107	Koremitsu	Penrose added. “Captain Field and Lieutenant [Koremitsu] did some work, and I helped	title	no dot	dot	books/fixups/titles.tsv:5	wide
+108	that	disdained. “Why, we don’t even know [that] the Martians could make the same	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+108	Martians	we don’t even know that the [Martians] could make the same kind of	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+109	Ivan	“Oh, yes, we do,” [Ivan] Fitzgerald contradicted, safe on his own	dot-entity	dot	no dot	entity PERSON “Ivan Fitzgerald”; tag NNP	
+109	Martian	ground. “I haven’t seen any actual [Martian] skulls—these people seem to have been	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+109	that	and pictures I’ve seen. I’d say [that] their vocal organs were identical with	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+110	that	“Well, grant [that]. And grant that it’s going	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+110	that	“Well, grant that. And grant [that] it’s going to be impressive to	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+110	Martian	to rattle off the names of [Martian] notables whose statues we find, and	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+110	that	notables whose statues we find, and [that] if we’re ever able to attribute	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+110	attribute	that if we’re ever able to [attribute] any placenames, they’ll sound a lot	tag	əˈtrɪbjuːt ·Utter·Tea·Roe·It·Bay·Ye·Ooze·Tea (VVB, VVI)	ˈætrɪbjuːt ·At·Tea·Roe·It·Bay·Ye·Ooze·Tea (NN1)	tag VB	
+110	placenames	we’re ever able to attribute any [placenames], they’ll sound a lot better	pronunciation	ˈpleɪsneɪmz ·Pea·Low·Eight·See·No·Eight·May·Zoo (NN2)		books/fixups/pronunciations.tsv:115	wide
+110	’	a lot better than this horse-doctors[’] Latin the old astronomers splashed all	apostrophe	nothing	’	tag POS	
+110	Latin	a lot better than this horse-doctors’ [Latin] the old astronomers splashed all over	no-dot-norp	no dot	dot	entity NORP “Latin”; tag VB	
+110	Mars	splashed all over the map of [Mars],” Lattimer said. “What I object	dot-entity	dot	no dot	entity LOC “Mars”; tag NNP; also a common word	
+110	object	of Mars,” Lattimer said. “What I [object] to is her wasting time on	tag	əbˈdʒekt ·Utter·Bay·Jay·Et·Key·Tea (VVB, VVI)	ˈɒbdʒekt ·Ox·Bay·Jay·Et·Key·Tea (NN1)	tag VBP	
+110	read	nobody will ever be able to [read] a word if she fiddles around	tag	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	red ·Roe·Et·Day (VVD, VVN)	tag VB	
+110	real	this city, when there’s so much [real] work to be done and we’re	tag	rɪəl ·Roe·Eat·Utter·Low (AJ0)	reɪˈɑːl ·Roe·Eight·Ah·Low (NN1)	tag JJ	
+110	shorthanded	to be done and we’re as [shorthanded] as we are.”	pronunciation	ˌʃɔːRtˈhændƏd ·She·Awe·Roe·Tea·He·At·No·Day·Day (AJ0)		books/fixups/pronunciations.tsv:133	wide
+111	That	[That] was the first time that had	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+111	that	That was the first time [that] had come out in just so	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:27; tag WDT (read as IN) alone writes ·They·Tea	
+112	that	“What you mean,” she retorted, “is [that] it doesn’t have the publicity value	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+112	that	it doesn’t have the publicity value [that] digging up statues has.”	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+113	that	For an instant, she could see [that] the shot had scored. Then Lattimer,	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+113	Chamberlain	Lattimer, with a side glance at [Chamberlain], answered:	dot-entity	dot	no dot	entity ORG “Chamberlain”; tag NNP; also a common word	
+114	that	“What I mean is [that] you’re trying to find something that	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+114	that	that you’re trying to find something [that] any archaeologist, yourself included, should know	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+114	object	should know doesn’t exist. I don’t [object] to your gambling your professional reputation	tag	əbˈdʒekt ·Utter·Bay·Jay·Et·Key·Tea (VVB, VVI)	ˈɒbdʒekt ·Ox·Bay·Jay·Et·Key·Tea (NN1)	tag VB	
+114	object	laughing stock of yourself; what I [object] to is that the blunders of	tag	əbˈdʒekt ·Utter·Bay·Jay·Et·Key·Tea (VVB, VVI)	ˈɒbdʒekt ·Ox·Bay·Jay·Et·Key·Tea (NN1)	tag VBP	
+114	that	yourself; what I object to is [that] the blunders of one archaeologist discredit	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+115	That	[That] seemed to be what worried Lattimer	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+115	Hut	to dinner; cocktails in the library, [Hut] Four!”	dot-entity	dot	no dot	entity ORG “Hut Four”; tag NNP; also a common word	
+117	glasslike	long table topped with sheets of [glasslike] plastic that had been wall panels	pronunciation	ˈɡlⱭːslaɪk ·Gay·Low·Ah·See·Low·I·Key (AJ0)		books/fixups/pronunciations.tsv:61	wide
+117	that	topped with sheets of glasslike plastic [that] had been wall panels out of	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+118	Terra	into reminiscences of their work on [Terra]—von Ohlmhorst’s in Asia Minor, with	pronunciation	ˈterə ·Tea·Et·Roe·Utter (NP0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:4	wide
+118	Asia	their work on Terra—von Ohlmhorst’s in [Asia] Minor, with the Hittite Empire, and	dot-entity	dot	no dot	entity LOC “Asia Minor”; tag NNP	
+118	Hittite	Ohlmhorst’s in Asia Minor, with the [Hittite] Empire, and hers in Pakistan, excavating	pronunciation	ˈhɪtaɪt ·He·It·Tea·I·Tea (AJ0)		books/fixups/pronunciations.tsv:67	wide
+118	Pakistan	the Hittite Empire, and hers in [Pakistan], excavating the cities of the	dot-entity	dot	no dot	entity GPE “Pakistan”; tag NNP	
+118	Harappa	Pakistan, excavating the cities of the [Harappa] Civilization. They finished their drinks—the ingredients	pronunciation	həˈræpə ·He·Utter·Roe·At·Pea·Utter (NP0)		books/fixups/pronunciations.tsv:63	wide
+118	Martian	alcohol and flavoring extracts synthesized from [Martian] vegetation—and von Ohlmhorst took the two	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+119	Martha	“You know, [Martha],” he said, when he returned,	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+119	Tony	he said, when he returned, “[Tony] was right about one thing. You	dot-entity	dot	no dot	entity PERSON “Tony”; tag NNP; first in its sentence	
+119	against	your professional standing and reputation. It’s [against] all archaeological experience that a language	respelling	əˈɡenst ·Utter·Gay·Et·No·See·Tea (PRP)	əˈɡeɪnst ·Utter·Gay·Eight·No·See·Tea (PRP)	books/fixups/respellings.tsv:3	wide
+119	that	reputation. It’s against all archaeological experience [that] a language so completely dead as	respelling	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:35; tag WDT (read as IN) alone writes ·They·Tea; parse dem: nsubj writes ·They·At·Tea	parse
+119	Greek	all the other ancient languages—by knowing [Greek], Champollion learned to read Egyptian;	no-dot-norp	no dot	dot	entity NORP “Greek”; tag NNP	
+119	Champollion	the other ancient languages—by knowing Greek, [Champollion] learned to read Egyptian; by knowing	pronunciation	ʃæmˈpɒliən ·She·At·May·Pea·Ox·Low·It·Utter·No (NP0)		books/fixups/pronunciations.tsv:29	wide
+119	read	languages—by knowing Greek, Champollion learned to [read] Egyptian; by knowing Egyptian, Hittite was	tag	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	red ·Roe·Et·Day (VVD, VVN)	tag VB	
+119	Egyptian	knowing Greek, Champollion learned to read [Egyptian]; by knowing Egyptian, Hittite was	no-dot-norp	no dot	dot	entity NORP “Egyptian”; tag NNP	
+119	Egyptian	learned to read Egyptian; by knowing [Egyptian], Hittite was learned. That’s why	no-dot-norp	no dot	dot	entity NORP “Egyptian”; tag NNP	
+119	Hittite	to read Egyptian; by knowing Egyptian, [Hittite] was learned. That’s why you and	pronunciation	ˈhɪtaɪt ·He·It·Tea·I·Tea (AJ0)		books/fixups/pronunciations.tsv:67	wide
+119	Harappa	never been able to translate the [Harappa] hieroglyphics; no such continuity exists there.	pronunciation	həˈræpə ·He·Utter·Roe·At·Pea·Utter (NP0)		books/fixups/pronunciations.tsv:63	wide
+119	that	continuity exists there. If you insist [that] this utterly dead language can be	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+119	read	this utterly dead language can be [read], your reputation will suffer for	tag	red ·Roe·Et·Day (VVD, VVN)	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	tag VBN	
+120	Colonel	“I heard [Colonel] Penrose say, once, that an officer	title	dot	no dot	books/fixups/titles.tsv:3	wide
+120	Penrose	“I heard Colonel [Penrose] say, once, that an officer who’s	title	no dot	dot	books/fixups/titles.tsv:3	wide
+120	that	“I heard Colonel Penrose say, once, [that] an officer who’s afraid to risk	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+120	us	a reputation. It’s the same with [us]. If we really want to	tag	ʌs ·Utter·See (PNP)	ˌjuːˈes ·Ye·Ooze·Et·See (NN0, NP0)	tag PRP	
+120	am	in finding things out than I [am] in my reputation.”	tag	æm ·At·May (VBB)	ˌeɪˈem ·Eight·Et·May (AV0)	tag VBP	
+121	Tony	glanced across the room, to where [Tony] Lattimer was sitting with Gloria Standish,	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP	
+121	Gloria	where Tony Lattimer was sitting with [Gloria] Standish, talking earnestly, while Gloria sipped	dot-entity	dot	no dot	entity PERSON “Gloria Standish”; tag NNP	
+121	Gloria	with Gloria Standish, talking earnestly, while [Gloria] sipped one of the counterfeit martinis	dot-entity	dot	no dot	entity PERSON “Gloria”; tag NNP	
+121	Gloria	of the counterfeit martinis and listened. [Gloria] was the leading contender for the	dot-entity	dot	no dot	entity PERSON “Gloria”; tag NNP; first in its sentence	
+121	leading	martinis and listened. Gloria was the [leading] contender for the title of Miss	tag	ˈliːdɪŋ ·Low·Eat·Day·-ing (AJ0, NN1, VVG)	ˈledɪŋ ·Low·Et·Day·-ing (NN1)	tag VBG	
+121	Miss	leading contender for the title of [Miss] Mars, 1996, if you liked big	dot-title	dot	no dot	tag NNP; a title before “Mars”, tagged NNP	
+121	Mars	contender for the title of Miss [Mars], 1996, if you liked big	no-dot-nnp	no dot	dot	entity DATE “Mars, 1996”; tag NNP	
+121	bosomy	Mars, 1996, if you liked big [bosomy] blondes, but Tony would have been	pronunciation	ˈbʊzəmi ·Bay·Foot·Zoo·Utter·May·It (AJ0)		books/fixups/pronunciations.tsv:18	wide
+121	Tony	you liked big bosomy blondes, but [Tony] would have been just as attentive	dot-entity	dot	no dot	entity PERSON “Tony”; tag NNP	
+121	Wicked	her if she’d looked like the [Wicked] Witch in “The Wizard of Oz,”	dot-entity	dot	no dot	entity ORG “Wicked Witch”; tag NNP; also a common word	
+121	Gloria	in “The Wizard of Oz,” because [Gloria] was the Pan-Federation Telecast System commentator	dot-entity	dot	no dot	entity PERSON “Gloria”; tag NNP	
+121	Pan-	of Oz,” because Gloria was the [Pan-]Federation Telecast System commentator with the	dot-entity	dot	no dot	entity ORG “Pan-Federation Telecast System”; tag NNP; also a common word	
+122	Turco	“I know you are,” the old [Turco]-German was saying. “That’s why, when	pronunciation	ˈtɜːRkəʊ ·Tea·Utter·Roe·Key·Owe (AJ0)		books/fixups/pronunciations.tsv:157	wide
+122	German	know you are,” the old Turco-[German] was saying. “That’s why, when they	no-dot-norp	no dot	dot	entity NORP “Turco-German”; tag NNP	
+123	Tony	He hadn’t named [Tony] Lattimer; Lattimer had been pushed onto	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP	
+123	that	a lot of high-level string-pulling to [that]; she wished she knew the	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+124	that	you jeopardizing it by this insistence [that] the Martian language can be translated.	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+124	Martian	it by this insistence that the [Martian] language can be translated. I can’t,	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+126	that	maybe; surely they had things like [that]. And if I don’t. I’ll	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+127	Schiaparelli	a few years, and when the [Schiaparelli] orbits in, I’ll be going back	pronunciation	ˌskæpəˈreli ·See·Key·At·Pea·Utter·Roe·Et·Low·It (NP0)		books/fixups/pronunciations.tsv:130	wide
+127	Terra	in, I’ll be going back to [Terra] on the Cyrano.”	pronunciation	ˈterə ·Tea·Et·Roe·Utter (NP0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:4	wide
+129	relight	pipe as though wondering whether to [relight] it so soon before dinner, then	pronunciation	riːˈlaɪt ·Roe·Eat·Low·I·Tea (VVI)		books/fixups/pronunciations.tsv:125	wide
+129	Hittites	I’ve spent my life studying the [Hittites]. I can speak the Hittite	pronunciation	ˈhɪtaɪts ·He·It·Tea·I·Tea·See (NN2)		books/fixups/pronunciations.tsv:68	wide
+129	Hittite	the Hittites. I can speak the [Hittite] language, though maybe King Muwatallis wouldn’t	pronunciation	ˈhɪtaɪt ·He·It·Tea·I·Tea (AJ0)		books/fixups/pronunciations.tsv:67	wide
+129	Muwatallis	the Hittite language, though maybe King [Muwatallis] wouldn’t be able to understand my	pronunciation	ˌmuːwəˈtælɪs ·May·Ooze·Way·Utter·Tea·At·Low·It·See (NP0)		books/fixups/pronunciations.tsv:100	wide
+129	Turkish	be able to understand my modern [Turkish] accent. But the things I’d have	no-dot-norp	no dot	dot	entity NORP “Turkish”; tag JJ	
+129	accent	able to understand my modern Turkish [accent]. But the things I’d have	tag	ˈæksənt ·At·Key·See·Utter·No·Tea (NN1)	əkˈsent ·Utter·Key·See·Et·No·Tea (VVB, VVI)	tag NN	
+129	alloys	tests on steel girders and beryllo-silver [alloys] and plastics and silicones. I’m more	tag	ˈælɔɪz ·At·Low·Oy·Zoo (NN2)	əˈlɔɪz ·Utter·Low·Oy·Zoo (VVZ)	tag NNS	
+129	silicones	and beryllo-silver alloys and plastics and [silicones]. I’m more at home with	pronunciation	ˈsɪlɪkəʊnz ·See·It·Low·It·Key·Owe·No·Zoo (NN2)		books/fixups/pronunciations.tsv:134	wide
+129	that	more at home with a civilization [that] rode in chariots and fought with	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+129	Mars	just learning how to work iron. [Mars] is for young people. This expedition	dot-entity	dot	no dot	entity LOC “Mars”; tag NNP; also a common word; first in its sentence	
+129	Space	a cadre of leadership—not only the [Space] Force people, who’ll be the commanders	dot-entity	dot	no dot	entity ORG “Space Force”; tag NNP; also a common word	
+129	us	commanders of the main expedition, but [us] scientists, too. And I’m just an	tag	ʌs ·Utter·See (PNP)	ˌjuːˈes ·Ye·Ooze·Et·See (NN0, NP0)	tag PRP	
+129	who	I’m just an old cavalry general [who] can’t learn to command tanks and	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+129	Mars	You’ll have time to learn about [Mars]. I won’t.”	dot-entity	dot	no dot	entity LOC “Mars”; tag NNP; also a common word	
+130	Hittitologists	His reputation as the dean of [Hittitologists] was solid and secure, too, she	pronunciation	ˌhɪtaɪˈtɒlədʒɪsts ·He·It·Tea·I·Tea·Ox·Low·Utter·Jay·It·See·Tea·See (NN2)		books/fixups/pronunciations.tsv:70	wide
+130	Hittitologists	His reputation as the dean of [Hittitologists] was solid and secure, too, she	no-dot-norp	no dot	dot	entity NORP “Hittitologists”; tag NNPS	
+130	Tony	He wasn’t to be classed with [Tony] Lattimer.	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP	
+131	Federation	work started,” he was continuing. “The [Federation] Government felt that an old hand	dot-entity	dot	no dot	entity ORG “Federation Government”; tag NNP; also a common word	
+131	that	was continuing. “The Federation Government felt [that] an old hand should do that.	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+131	that	that an old hand should do [that]. Well, it’s started, now; you	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+131	Tony	Well, it’s started, now; you and [Tony] and whoever come out on the	dot-entity	dot	no dot	entity PERSON “Tony”; tag NNP	
+131	Schiaparelli	and whoever come out on the [Schiaparelli] must carry it on. You said	pronunciation	ˌskæpəˈreli ·See·Key·At·Pea·Utter·Roe·Et·Low·It (NP0)		books/fixups/pronunciations.tsv:130	wide
+131	Martian	only one city, of the last [Martian] civilization. Behind this, you have the	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+131	Late	civilization. Behind this, you have the [Late] Upland Culture, and the Canal Builders,	dot-entity	dot	no dot	entity ORG “Late Upland Culture”; tag NNP; also a common word; trf no entity	trf-entity
+131	Canal	the Late Upland Culture, and the [Canal] Builders, and all the civilizations and	dot-entity	dot	no dot	entity ORG “Canal Builders”; tag NNP; also a common word; trf no entity	trf-entity
+131	Martha	what all you have to learn, [Martha]. This isn’t the time to	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+133	that	its top. The four little figures [that] had been busy against its wall	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+133	against	little figures that had been busy [against] its wall climbed into the jeep	respelling	əˈɡenst ·Utter·Gay·Et·No·See·Tea (PRP)	əˈɡeɪnst ·Utter·Gay·Eight·No·See·Tea (PRP)	books/fixups/respellings.tsv:3	wide
+133	second	wall of the building, and, a [second] later, the multiple explosion banged.	tag	ˈsekənd ·See·Et·Key·Utter·No·Day (NN1, ORD)	sɪˈkɒnd ·See·It·Key·Ox·No·Day (VVB, VVI)	tag JJ	
+134	Tony	She and [Tony] Lattimer and Major Lindemann climbed onto	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP	
+134	Major	She and Tony Lattimer and [Major] Lindemann climbed onto the truck, leaving	title	dot	no dot	books/h-beam-piper_short-fiction/fixups/titles.tsv:2	wide
+134	Lindemann	She and Tony Lattimer and Major [Lindemann] climbed onto the truck, leaving the	title	no dot	dot	books/h-beam-piper_short-fiction/fixups/titles.tsv:2	wide
+134	Martha	and lay unbroken on the ground. [Martha] remembered the first building they had	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP; first in its sentence	
+134	Space	first building they had entered. A [Space] Force officer had picked up a	dot-entity	dot	no dot	entity ORG “Space Force”; tag NNP; also a common word	
+134	that	at one of the windows, thinking [that] would be all they’d need to	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+134	that	carried guns, then, on the principle [that] what they didn’t know about Mars	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+134	Mars	that what they didn’t know about [Mars] might easily hurt them—and fired four	dot-entity	dot	no dot	entity LOC “Mars”; tag NNP; also a common word	
+134	coppery	ricocheted, screaming thinly; there were four [coppery] smears of jacket-metal on the window,	pronunciation	ˈkɒpəri ·Key·Ox·Pea·Utter·Roe·It (AJ0)		books/fixups/pronunciations.tsv:35	wide
+134	spalling	the window, and a little surface [spalling]. Somebody tried a rifle; the	pronunciation	ˈspɔːlɪŋ ·See·Pea·Awe·Low·-ing (NN1)		books/fixups/pronunciations.tsv:142	wide
+134	glasslike	the 4000-f.s. bullet had cracked the [glasslike] pane without penetrating. An oxyacetylene torch	pronunciation	ˈɡlⱭːslaɪk ·Gay·Low·Ah·See·Low·I·Key (AJ0)		books/fixups/pronunciations.tsv:61	wide
+135	Tony	[Tony] Lattimer had gone forward and was	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP; first in its sentence	
+135	harshened	and forth, swearing petulantly, his voice [harshened] and amplified by his helmet-speaker.	pronunciation	ˈhɑːRʃənd ·He·Ah·Roe·She·Utter·No·Day (VVN)		books/fixups/pronunciations.tsv:64	wide
+136	us	blasting into a hallway; this lets [us] into a room. Careful; there’s about	tag	ʌs ·Utter·See (PNP)	ˌjuːˈes ·Ye·Ooze·Et·See (NN0, NP0)	tag PRP	
+137	Alpinists	sketching materials, an extension ladder, even [Alpinists]’ ropes and crampons and pickaxes.	no-dot-mid	no dot	dot	tag NNS	
+137	’	materials, an extension ladder, even Alpinists[’] ropes and crampons and pickaxes. Hubert	apostrophe	nothing	’	tag POS	
+137	Hubert	Alpinists’ ropes and crampons and pickaxes. [Hubert] Penrose was shouldering something that looked	dot-entity	dot	no dot	entity PERSON “Hubert Penrose”; tag NNP; first in its sentence	
+137	that	pickaxes. Hubert Penrose was shouldering something [that] looked like a surrealist machine gun	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+137	jackhammer	but which was really a nuclear-electric [jackhammer]. Martha selected one of the	pronunciation	ˈdʒækhæməR ·Jay·At·Key·He·At·May·Utter·Roe (NN1)		books/fixups/pronunciations.tsv:80	wide
+137	Martha	which was really a nuclear-electric jackhammer. [Martha] selected one of the spike-shod mountaineer’s	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP; first in its sentence	
+137	axes	one of the spike-shod mountaineer’s ice [axes], with which she could dig	respelling	ˈæksƏz ·At·Excite·Zoo (NN2, VVZ)	ˈæksiːz ·At·Excite·Eat·Zoo (NN2)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:2	
+138	use	left in it to indicate its [use].	tag	juːs ·Ye·Ooze·See (NN1)	juːz ·Ye·Ooze·Zoo (VVB, VVI)	tag NN	
+139	level’ll	the seventh floor!” Lattimer exclaimed. “Street [level’ll] be cleaned out, completely.”	clitic	·Low·Et·Vie·Low’·Low		books/fixups/clitics.tsv:3	wide
+140	Schiaparelli	take care of everybody on the [Schiaparelli].”	pronunciation	ˌskæpəˈreli ·See·Key·At·Pea·Utter·Roe·Et·Low·It (NP0)		books/fixups/pronunciations.tsv:130	wide
+141	Force	this wall,” one of the Space [Force] officers commented. “Ten or twelve electric	no-dot-nnp	no dot	dot	tag NNP	
+143	Martians	of the double sliding things the [Martians] had used, was closed. Selim von	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+143	used	double sliding things the Martians had [used], was closed. Selim von Ohlmhorst	tag	juːzd ·Ye·Ooze·Zoo·Day (AJ0, VVD, VVN)	juːst ·Ye·Ooze·See·Tea (VM0)	tag VBN	
+143	Hubert	the door had last been closed. [Hubert] Penrose came over with the jackhammer,	dot-entity	dot	no dot	entity PERSON “Hubert Penrose”; tag NNP; first in its sentence	
+143	jackhammer	Hubert Penrose came over with the [jackhammer], fitting a spear-point chisel into	pronunciation	ˈdʒækhæməR ·Jay·At·Key·He·At·May·Utter·Roe (NN1)		books/fixups/pronunciations.tsv:80	wide
+143	against	between the doors, braced the hammer [against] his hip, and squeezed the trigger-switch.	respelling	əˈɡenst ·Utter·Gay·Et·No·See·Tea (PRP)	əˈɡeɪnst ·Utter·Gay·Eight·No·See·Tea (PRP)	books/fixups/respellings.tsv:3	wide
+143	supposed	the recesses into which it was [supposed] to slide to block it on	before-to	səˈpəʊst ·See·Utter·Pea·Owe·See·Tea	səˈpəʊzd ·See·Utter·Pea·Owe·Zoo·Day (AJ0, VVD, VVN)	tag VBN	
+144	That	[That] was old stuff; they ran into	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+144	that	was old stuff; they ran into [that] every time they had to force	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+144	That	inched back to the door jamb. [That] was enough to get the lights	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+145	Penn	woman professor of natural ecology from [Penn] State University, was looking up and	dot-entity	dot	no dot	entity ORG “Penn State University”; tag NNP	
+146	That	some sort, and these were classrooms. [That] word, up there; that was the	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+146	that	were classrooms. That word, up there; [that] was the subject taught, or the	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+146	audiovisual	where the class would face them; [audiovisual] teaching aids.”	pronunciation	ˌɔːdiəʊˈvɪʒuəl ·Awe·Day·It·Owe·Vie·It·J’ai·Ooze·Utter·Low (AJ0)		books/fixups/pronunciations.tsv:11	wide
+148	that	“Maybe there were [that] many. This was a big city,	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag RB	
+148	Martha	a big city, in its prime,” [Martha] said, moved chiefly by a desire	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+149	snafu	“Yes, but think of the [snafu] in the halls, every time they	pronunciation	snæˈfuː ·See·No·At·Fee·Ooze (NN1)		books/fixups/pronunciations.tsv:139	wide
+150	Turco	on this floor, at present,” the [Turco]-German replied. “There will be much	pronunciation	ˈtɜːRkəʊ ·Tea·Utter·Roe·Key·Owe (AJ0)		books/fixups/pronunciations.tsv:157	wide
+150	German	this floor, at present,” the Turco-[German] replied. “There will be much coming	no-dot-nnp	no dot	dot	tag NNP	
+150	Major	completely examined and recorded first. Then [Major] Lindemann’s people can do their worst,	title	dot	no dot	books/h-beam-piper_short-fiction/fixups/titles.tsv:2	wide
+150	Lindemann	examined and recorded first. Then Major [Lindemann]’s people can do their worst,	title	no dot	dot	books/h-beam-piper_short-fiction/fixups/titles.tsv:2	wide
+151	Martha	wants it, I’ll take the downstairs,” [Martha] said.	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+152	Hubert	“I’ll go along with you,” [Hubert] Penrose told her. “If the lower	dot-entity	dot	no dot	entity PERSON “Hubert Penrose”; tag NNP	
+152	lower	Hubert Penrose told her. “If the [lower] floors have no archaeological value, we’ll	tag	ˈləʊəR ·Low·Owe·Utter·Roe (AJC, AV0, VVB, VVI)	ˈlaʊəR ·Low·Out·Roe (VVB, VVI)	tag JJR	
+155	Martha	they handled the students, between classes,” [Martha] commented. “And I’ll bet there are	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+156	that	walls, and the paintings on them, [that] brought them up short and staring.	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+157	that	the same time estimating the labor [that] would be involved in cleaning them—but	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+157	that	before she realized, from the murals, [that] she had at last found a	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+157	Martian	had at last found a meaningful [Martian] word. They were a vast historical	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+157	bows	squatting around a fire. Hunters with [bows] and spears, carrying a carcass of	respelling	bəʊz ·Bay·Owe·Zoo (NN2, VVZ)	baʊz ·Bay·Out·Zoo (NN2, VVZ)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:3	
+157	bows	and warriors; battles with swords and [bows], and with cannon and muskets;	respelling	bəʊz ·Bay·Owe·Zoo (NN2, VVZ)	baʊz ·Bay·Out·Zoo (NN2, VVZ)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:4	
+157	deserts	fertile landscape, gradually merging into barren [deserts] and bushlands—the time of the great	respelling	ˈdezəRts ·Day·Et·Zoo·Utter·Roe·Tea·See (NN2)	dɪˈzɜːRts ·Day·It·Zoo·Utter·Roe·Tea·See (NN2, VVZ)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:6	
+157	bushlands	gradually merging into barren deserts and [bushlands]—the time of the great planetwide	pronunciation	ˈbʊʃlændz ·Bay·Foot·She·Low·At·No·Day·Zoo (NN2)		books/fixups/pronunciations.tsv:21	wide
+157	planetwide	and bushlands—the time of the great [planetwide] drought. The Canal Builders—men with machines	pronunciation	ˈplænɪtwaɪd ·Pea·Low·At·No·It·Tea·Way·I·Day (AJ0)		books/fixups/pronunciations.tsv:117	wide
+157	Canal	of the great planetwide drought. The [Canal] Builders—men with machines recognizable as steam-shovels	dot-entity	dot	no dot	entity ORG “Canal Builders”; tag NNP; also a common word	
+157	humanoid	an abandoned city, with four tiny [humanoid] figures and a thing like a	pronunciation	ˈhjuːmənɔɪd ·He·Ye·Ooze·May·Utter·No·Oy·Day (AJ0)		books/fixups/pronunciations.tsv:73	wide
+157	combat	figures and a thing like a [combat]-car in the middle of a	tag	ˈkɒmbæt ·Key·Ox·May·Bay·At·Tea (NN1)	ˈkəmbæt ·Key·Utter·May·Bay·At·Tea (VVB, VVI)	tag NN	
+157	History	not the least doubt; Darfhulva was [History].	no-dot-mid	no dot	dot	tag NN	
+158	appropriate	race. Why, if the painter depicted [appropriate] costumes and weapons and machines for	tag	əˈprəʊprɪət ·Utter·Pea·Roe·Owe·Pea·Roe·It·Utter·Tea (AJ0)	əˈprəʊprieɪt ·Utter·Pea·Roe·Owe·Pea·Roe·It·Eight·Tea (VVB, VVI)	tag JJ	
+159	History	insist on authenticity in the Darfhulva—[History]—Department,” she said.	no-dot-nnp	no dot	dot	tag NNP	
+159	Department	insist on authenticity in the Darfhulva—History—[Department],” she said.	no-dot-nnp	no dot	dot	tag NNP	
+160	History	“Yes! Darfhulva—[History]! And your magazine was a	no-dot-mid	no dot	dot	tag NN	
+160	Martha	Penrose exclaimed. “You have a word, [Martha]!” It took her an instant	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+160	that	took her an instant to realize [that] he had called her by her	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+160	Dr.	by her first name, and not [Dr.] Dane. She wasn’t sure if that	dot-title	dot	no dot	tag NNP; a title before “Dane”, tagged NNP	
+160	Dane	her first name, and not Dr. [Dane]. She wasn’t sure if that	no-dot-nnp	no dot	dot	tag NNP	
+160	that	Dr. Dane. She wasn’t sure if [that] weren’t a bigger triumph than learning	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+160	Martian	than learning a word of the [Martian] language. Or a more auspicious start.	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+160	that	more auspicious start. “Alone, I suppose [that] hulva means something like science or	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+160	ology	would be equivalent to our ’[ology]. And darf would mean something	pronunciation	ˈɒlədʒi ·Ox·Low·Utter·Jay·It (NN1)		books/fixups/pronunciations.tsv:109	wide
+161	That	“[That] gives you three words, Martha!” Sachiko	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+161	Martha	“That gives you three words, [Martha]!” Sachiko jubilated. “You did it.”	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+161	jubilated	gives you three words, Martha!” Sachiko [jubilated]. “You did it.”	pronunciation	ˈdʒuːbɪleɪtƏd ·Jay·Ooze·Bay·It·Low·Eight·Tea·Day (VVD)		books/fixups/pronunciations.tsv:82	wide
+162	that	for once not derisively. “I’ll admit [that] darfhulva is the Martian word for	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+162	Martian	“I’ll admit that darfhulva is the [Martian] word for history as a subject	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+162	that	a subject of study; I’ll admit [that] hulva is the general word and	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+162	us	and darf modifies it and tells [us] which subject is meant. But as	tag	ʌs ·Utter·See (PNP)	ˌjuːˈes ·Ye·Ooze·Et·See (NN0, NP0)	tag PRP	
+162	that	assigning specific meanings, we can’t do [that] because we don’t know just how	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+162	Martians	we don’t know just how the [Martians] thought, scientifically or otherwise.”	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+163	that	short, startled by the blue-white light [that] blazed as Sid Chamberlain’s Kliegettes went	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+163	Kliegettes	light that blazed as Sid Chamberlain’s [Kliegettes] went on. When the whirring of	no-dot-inside	no dot	dot	entity PERSON “Sid Chamberlain's Kliegettes”; tag NNPS; trf entity PRODUCT “Kliegettes”	trf-entity
+163	Chamberlain	of the camera stopped, it was [Chamberlain] who was speaking:	dot-entity	dot	no dot	entity PERSON “Chamberlain”; tag NNP; also a common word	
+163	who	the camera stopped, it was Chamberlain [who] was speaking:	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+164	Mars	thing yet; the whole history of [Mars], stone age to the end,	dot-entity	dot	no dot	entity LOC “Mars”; tag NNP; also a common word	
+164	Tony	from the beginning to the end. [Tony], I want you to do	dot-entity	dot	no dot	entity PERSON “Tony”; tag NNP; first in its sentence	
+164	that	as it’s shown. Would you do [that]?”	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+165	that	Would he do [that]! Martha thought. If he had	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+165	Martha	Would he do that! [Martha] thought. If he had a tail,	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP; first in its sentence	
+166	Who	the other floors,” she said. “[Who] wants to come downstairs with us?”	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+166	us	“Who wants to come downstairs with [us]?”	tag	ʌs ·Utter·See (PNP)	ˌjuːˈes ·Ye·Ooze·Et·See (NN0, NP0)	tag PRP	
+167	Ivan	Sachiko did; immediately. [Ivan] Fitzgerald volunteered. Sid decided to go	dot-entity	dot	no dot	entity PERSON “Ivan Fitzgerald”; tag NNP; first in its sentence	
+167	Tony	Sid decided to go upstairs with [Tony] Lattimer, and Gloria Standish decided to	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP	
+167	Gloria	go upstairs with Tony Lattimer, and [Gloria] Standish decided to go upstairs, too.	dot-entity	dot	no dot	entity PERSON “Gloria Standish”; tag NNP	
+167	Martha	the spike of her ice axe, [Martha] led the way downward.	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+169	that	was like the floors above except [that] the big quadrangle was stacked with	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+169	Ivan	stacked with dusty furniture and boxes. [Ivan] Fitzgerald, who was carrying the floodlight,	dot-entity	dot	no dot	entity PERSON “Ivan Fitzgerald”; tag NNP; first in its sentence	
+169	who	dusty furniture and boxes. Ivan Fitzgerald, [who] was carrying the floodlight, swung it	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+169	Martians	Here the murals were of heroic-sized [Martians], so human in appearance as	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+169	object	her own race, each holding some [object]—a book, or a test tube,	tag	ˈɒbdʒekt ·Ox·Bay·Jay·Et·Key·Tea (NN1)	əbˈdʒekt ·Utter·Bay·Jay·Et·Key·Tea (VVB, VVI)	tag NN	
+170	Martha	“Hey, [Martha]; there’s that word,” Ivan Fitzgerald	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+170	that	“Hey, Martha; there’s [that] word,” Ivan Fitzgerald exclaimed. “The one	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+170	Ivan	“Hey, Martha; there’s that word,” [Ivan] Fitzgerald exclaimed. “The one in the	dot-entity	dot	no dot	entity PERSON “Ivan Fitzgerald”; tag NNP	
+170	Chemistry	He looked at the paintings. “[Chemistry], or physics.”	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+171	Both	“[Both].” Hubert Penrose considered. “I don’t	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+171	Hubert	“Both.” [Hubert] Penrose considered. “I don’t think the	dot-entity	dot	no dot	entity PERSON “Hubert Penrose”; tag NNP; first in its sentence	
+171	Martians	Penrose considered. “I don’t think the [Martians] made any sharp distinction between them.	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+171	scraggly	See, the old fellow with the [scraggly] whiskers must be the inventor of	pronunciation	ˈskræɡli ·See·Key·Roe·At·Gay·Low·It (AJ0)		books/fixups/pronunciations.tsv:131	wide
+172	object	mean matter, or substance, or physical [object]. You were right, all along,	tag	ˈɒbdʒekt ·Ox·Bay·Jay·Et·Key·Tea (NN1)	əbˈdʒekt ·Utter·Bay·Jay·Et·Key·Tea (VVB, VVI)	tag NN	
+172	Martha	object. You were right, all along, [Martha]. A civilization like this would	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+172	that	would certainly leave something like this, [that] would be self-explanatory.”	respelling	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:28; tag DT alone writes ·They·At·Tea; trf tag WDT writes ·They·Tea	trf
+173	that	“This’ll wipe a little more of [that] superior grin off Tony Lattimer’s face,”	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+173	Tony	more of that superior grin off [Tony] Lattimer’s face,” Fitzgerald was saying, as	dot-entity	dot	no dot	entity PERSON “Tony Lattimer's”; tag NNP	
+173	Fitzgerald	superior grin off Tony Lattimer’s face,” [Fitzgerald] was saying, as they went down	dot-entity	dot	no dot	entity PERSON “Fitzgerald”; tag NNP	
+173	Tony	escalator to the floor below. “[Tony] wants to be a big shot.	dot-entity	dot	no dot	entity PERSON “Tony”; tag NNP; first in its sentence	
+173	reading	and whoever makes a start on [reading] this language will be the biggest	tag	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	tag VBG	
+174	That	[That] was true. She hadn’t thought of	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+174	that	She hadn’t thought of it, in [that] way, before, and now she tried	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+174	read	She wanted to be able to [read] the Martian language, and find things	tag	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	red ·Roe·Et·Day (VVD, VVN)	tag VB	
+174	Martian	to be able to read the [Martian] language, and find things out about	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+174	Martians	and find things out about the [Martians].	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+175	object	feet above. Their lights picked out [object] after object below—a huge group of	tag	ˈɒbdʒekt ·Ox·Bay·Jay·Et·Key·Tea (NN1)	əbˈdʒekt ·Utter·Bay·Jay·Et·Key·Tea (VVB, VVI)	tag NN	
+175	object	Their lights picked out object after [object] below—a huge group of sculptured figures	tag	ˈɒbdʒekt ·Ox·Bay·Jay·Et·Key·Tea (NN1)	əbˈdʒekt ·Utter·Bay·Jay·Et·Key·Tea (VVB, VVI)	tag NN	
+175	that	up on trestles for repairs; things [that] looked like machine-guns and auto-cannon; long	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+177	swinging	escalator, on a bare concrete floor, [swinging] the portable floodlight over stacks of	respelling	ˈswɪŋɪŋ ·See·Way·It·-ing·-ing (AJ0, VVG)	ˈswɪndʒɪŋ ·See·Way·It·No·Jay·-ing (VVG)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:17	
+177	glasslike	of metal or glass or some [glasslike] substance. They were outwardly intact. The	pronunciation	ˈɡlⱭːslaɪk ·Gay·Low·Ah·See·Low·I·Key (AJ0)		books/fixups/pronunciations.tsv:61	wide
+177	wind	anything containing fluid. Down here, where [wind] and dust could not reach, evaporation	respelling	wɪnd ·Way·It·No·Day (NN1, VVB, VVI)	waɪnd ·Way·I·No·Day (NN1, VVB, VVI)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:21	
+177	minute	only force of destruction after the [minute] life that caused putrefaction had vanished.	respelling	maɪˈnjuːt ·May·I·No·Ye·Ooze·Tea (AJ0)	ˈmɪnɪt ·May·It·No·It·Tea (NN1, VVB, VVI)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:12; tag NN alone writes ·May·It·No·It·Tea; trf tag JJ writes ·May·I·No·Ye·Ooze·Tea	trf
+177	that	of destruction after the minute life [that] caused putrefaction had vanished.	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+178	Martha	found refrigeration rooms, too, and using [Martha]’s ice axe and the pistollike	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+178	pistollike	using Martha’s ice axe and the [pistollike] vibratool Sachiko carried on her belt,	pronunciation	ˈpɪstəllaɪk ·Pea·It·See·Tea·Utter·Low·Low·I·Key (AJ0)		books/fixups/pronunciations.tsv:114	wide
+178	that	leathery chunks of meat. Samples of [that] stuff, rocketed up to the ship,	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+178	estimate	the ship, would give a reliable [estimate], by radiocarbon dating, of how	tag	ˈestɪmət ·Et·See·Tea·It·May·Utter·Tea (NN1)	ˈestɪmeɪt ·Et·See·Tea·It·May·Eight·Tea (VVB, VVI)	tag NN	
+178	radiocarbon	would give a reliable estimate, by [radiocarbon] dating, of how long ago this	pronunciation	ˌreɪdiəʊˈkɑːRbən ·Roe·Eight·Day·It·Owe·Key·Ah·Roe·Bay·Utter·No (NN1)		books/fixups/pronunciations.tsv:122	wide
+178	that	to function when the power-source, whatever [that] had been, had failed.	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+179	used	The middle basement had also been [used], at least toward the end,	tag	juːzd ·Ye·Ooze·Zoo·Day (AJ0, VVD, VVN)	juːst ·Ye·Ooze·See·Tea (VM0)	tag VBN	
+179	Fitzgerald	enough for them to squeeze through. [Fitzgerald], in the lead with the	dot-entity	dot	no dot	entity PERSON “Fitzgerald”; tag NNP; first in its sentence	
+179	lead	to squeeze through. Fitzgerald, in the [lead] with the light, stopped short, looked	respelling	liːd ·Low·Eat·Day (NN1, VVB, VVI)	led ·Low·Et·Day (NN1)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:10	
+179	that	around, and then gave a groan [that] came through his helmet-speaker like a	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+181	Ivan	“What’s the matter, [Ivan]?” Sachiko, entering behind him, asked	dot-entity	dot	no dot	entity PERSON “Ivan”; tag NNP	
+182	that	going to have to do all [that]?”	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+183	Martha	[Martha] crowded through behind her friend and	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP; first in its sentence	
+183	Fitzgerald	cases, fifteen feet to the ceiling. [Fitzgerald], and Penrose, who had pushed	dot-entity	dot	no dot	entity PERSON “Fitzgerald”; tag NNP; first in its sentence	
+183	who	to the ceiling. Fitzgerald, and Penrose, [who] had pushed in behind her, were	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+183	Mars	literature of the vanished race of [Mars]. In the center, down an	dot-entity	dot	no dot	entity LOC “Mars”; tag NNP; also a common word	
+183	’	the hollow square of the librarians[’] desk, and stairs and a dumbwaiter	apostrophe	nothing	’	tag POS	
+184	that	She realized [that] she was walking forward, with the	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+185	that	had with doors around here shows [that] the metal hasn’t deteriorated.”	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+186	Japanese	In the end, the [Japanese] girl led the way, more catlike	no-dot-norp	no dot	dot	entity NORP “Japanese”; tag JJ	
+186	duplicate	her. The floor above was a [duplicate] of the room they had entered,	tag	ˈdjuːplɪkət ·Day·Ye·Ooze·Pea·Low·It·Key·Utter·Tea (AJ0, NN1)	ˈdjuːplɪkeɪt ·Day·Ye·Ooze·Pea·Low·It·Key·Eight·Tea (VVB, VVI)	tag NN	
+187	that	still on them—and a big room [that] must have been, originally, the students’	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+187	’	must have been, originally, the students[’] dining room, though when last used	apostrophe	nothing	’	tag POS	
+187	used	students’ dining room, though when last [used] it had been a workshop. As	tag	juːzd ·Ye·Ooze·Zoo·Day (AJ0, VVD, VVN)	juːst ·Ye·Ooze·See·Tea (VM0)	tag VBD	
+187	reading	workshop. As they expected, the library [reading] room was on the street-level floor,	respelling	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:15; tag NN alone writes ·Roe·Eat·Day·-ing	
+187	fractionating	and distillation apparatus, and a metal [fractionating] tower that extended through a hole	pronunciation	ˈfrækʃəneɪtɪŋ ·Fee·Roe·At·Key·She·Utter·No·Eight·Tea·-ing (VVG)		books/fixups/pronunciations.tsv:58	wide
+187	that	apparatus, and a metal fractionating tower [that] extended through a hole knocked in	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+187	reprocessing	of it broken up, apparently for [reprocessing]. The other rooms on the	pronunciation	ˌriːˈprəʊsesɪŋ ·Roe·Eat·Pea·Roe·Owe·See·Et·See·-ing (NN1)		books/fixups/pronunciations.tsv:127	wide
+188	second	On the [second] floor, they found a museum; many	tag	ˈsekənd ·See·Et·Key·Utter·No·Day (NN1, ORD)	sɪˈkɒnd ·See·It·Key·Ox·No·Day (VVB, VVI)	tag JJ	
+188	tantalizingly	museum; many of the exhibits remained, [tantalizingly] half-visible in grimed glass cases. There	pronunciation	ˈtæntəlaɪzɪŋli ·Tea·At·No·Tea·Utter·Low·I·Zoo·-ing·Low·It (AV0)		books/fixups/pronunciations.tsv:147	wide
+188	that	trying to force them, but those [that] were open had been turned into	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+189	checkerboarded	for removal. He had the floor [checkerboarded] with a grid of chalked lines,	pronunciation	ˈtʃekəRbɔːRdƏd ·Cheer·Et·Key·Utter·Roe·Bay·Awe·Roe·Day·Day (VVN)		books/fixups/pronunciations.tsv:31	wide
+192	Intelligence	All of them have been to [Intelligence] School and Criminal Investigation School. Some	dot-entity	dot	no dot	entity ORG “Intelligence School and Criminal Investigation School”; tag NNP; also a common word	
+192	Investigation	been to Intelligence School and Criminal [Investigation] School. Some of the most careful	no-dot-inside	no dot	dot	entity ORG “Intelligence School and Criminal Investigation School”; tag NNP	
+192	School	to Intelligence School and Criminal Investigation [School]. Some of the most careful	no-dot-inside	no dot	dot	entity ORG “Intelligence School and Criminal Investigation School”; tag NNP	
+192	lower	you find anything down on the [lower] floors?”	tag	ˈləʊəR ·Low·Owe·Utter·Roe (AJC, AV0, VVB, VVI)	ˈlaʊəR ·Low·Out·Roe (VVB, VVI)	tag JJR	
+193	Martha	his voice. “What would you say, [Martha]?”	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+196	who	“The people [who] looted this one lived here,” Penrose	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+196	used	still on them. They must have [used] the elevators to haul things down	tag	juːzd ·Ye·Ooze·Zoo·Day (AJ0, VVD, VVN)	juːst ·Ye·Ooze·See·Tea (VM0)	tag VBN	
+196	that	into workshops and laboratories. I think [that] this place must have been something	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+196	Ages	like a monastery in the Dark [Ages] in Europe, or what such a	no-dot-nnp	no dot	dot	entity DATE “the Dark Ages”; tag NNPS	
+196	Europe	monastery in the Dark Ages in [Europe], or what such a monastery	dot-entity	dot	no dot	entity LOC “Europe”; tag NNP	
+198	that	is an archaeological treasure-house. More than [that]; from what I saw, our	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+198	subsurface	you can, though. I’ll have the [subsurface] part, from the sixth floor down,	pronunciation	ˌsʌbˈsɜːRfɪs ·See·Utter·Bay·See·Utter·Roe·Fee·It·See (AJ0)		books/fixups/pronunciations.tsv:145	wide
+198	use	For the floors above, we can [use] temporary airsealing floor by floor, and	tag	juːz ·Ye·Ooze·Zoo (VVB, VVI)	juːs ·Ye·Ooze·See (NN1)	tag VB	
+198	Martha	and lighted and heated, you and [Martha] and Tony Lattimer can go to	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+198	Tony	and heated, you and Martha and [Tony] Lattimer can go to work systematically	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP	
+199	Tony	[Tony] Lattimer and his companions came down	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP; first in its sentence	
+200	that	very top. I found out what [that] conical thing is, by the way.	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+200	wind	is, by the way. It’s a [wind]-rotor, and under it there’s an	respelling	wɪnd ·Way·It·No·Day (NN1, VVB, VVI)	waɪnd ·Way·I·No·Day (NN1, VVB, VVI)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:22	
+202	that	“Well, everything’s full of dust [that] blew in under the rotor, of	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+202	used	it! They had power, so they [used] the elevators to haul stuff down.	tag	juːzd ·Ye·Ooze·Zoo·Day (AJ0, VVD, VVN)	juːst ·Ye·Ooze·See·Tea (VM0)	tag VBD	
+202	that	to be grinning. “I don’t know [that] I ought to mention this in	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+202	Martha	to mention this in front of [Martha], but two floors above—we hit	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+202	that	library for one of the departments—[that] had close to five hundred books	respelling	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:36; tag WDT (read as IN) alone writes ·They·Tea; parse dem: nsubj writes ·They·At·Tea	parse
+202	close	for one of the departments—that had [close] to five hundred books in it.”	tag	kləʊs ·Key·Low·Owe·See (AJ0, AV0, NN1)	kləʊz ·Key·Low·Owe·Zoo (NN1, VVB, VVI)	tag RB	
+203	that	The noise [that] interrupted him, like the squawking of	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+203	Brobdingnagian	him, like the squawking of a [Brobdingnagian] parrot, was only Ivan Fitzgerald laughing	no-dot-norp	no dot	dot	entity NORP “Brobdingnagian”; tag JJ	
+203	Ivan	of a Brobdingnagian parrot, was only [Ivan] Fitzgerald laughing through his helmet-speaker.	dot-entity	dot	no dot	entity PERSON “Ivan Fitzgerald”; tag NNP	
+205	Hubert	gabble of full-mouthed and excited talking. [Hubert] Penrose and his chief subordinates snatched	dot-entity	dot	no dot	entity PERSON “Hubert Penrose”; tag NNP; first in its sentence	
+205	subordinates	talking. Hubert Penrose and his chief [subordinates] snatched their food in a huddled	tag	səˈbɔːRdɪnəts ·See·Utter·Bay·Awe·Roe·Day·It·No·Utter·Tea·See (NN2)	səˈbɔːRdɪneɪts ·See·Utter·Bay·Awe·Roe·Day·It·No·Eight·Tea·See (VVZ)	tag NNS	
+205	University	expedition concentrated their efforts on the [University]. By the middle of the	dot-entity	dot	no dot	entity ORG “University”; tag NNP; also a common word	
+205	entrances	seal the central hall at the [entrances]. It took the French-Canadian engineer	tag	ˈentrənsƏz ·Et·No·Tea·Roe·Utter·No·See·Zoo (NN2)	ɪnˈtrⱭːnsƏz ·It·No·Tea·Roe·Ah·No·See·Zoo (VVZ)	tag NNS	
+205	French	at the entrances. It took the [French]-Canadian engineer most of the afternoon	no-dot-norp	no dot	dot	entity NORP “French”; tag JJ	
+205	Canadian	the entrances. It took the French-[Canadian] engineer most of the afternoon to	no-dot-norp	no dot	dot	entity NORP “Canadian”; tag JJ	
+205	evening	elevators, themselves; it was the next [evening] before a couple of cars and	respelling	ˈiːvnɪŋ ·Eat·Vie·No·-ing (NN1)	ˈiːvənɪŋ ·Eat·Vie·Utter·No·-ing (NN1, VVG)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:8	
+205	that	and sent down by landing-rocket. By [that] time, the airsealing was finished, the	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+206	Martha	[Martha] was in the lower basement, an	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP; first in its sentence	
+206	lower	Martha was in the [lower] basement, an hour or so before	tag	ˈləʊəR ·Low·Owe·Utter·Roe (AJC, AV0, VVB, VVI)	ˈlaʊəR ·Low·Out·Roe (VVB, VVI)	tag JJR	
+206	Space	day after, when a couple of [Space] Force officers came out of the	dot-entity	dot	no dot	entity ORG “Space Force”; tag NNP; also a common word	
+206	that	was a moment before she realized [that] the newcomers had no masks, and	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+206	that	the newcomers had no masks, and [that] one of them was smoking. She	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+206	unslung	own helmet-speaker, throat-mike and mask and [unslung] her tank-pack, breathing cautiously. The air	pronunciation	ʌnˈslʌŋ ·Utter·No·See·Low·Utter·-ing (VVD)		books/fixups/pronunciations.tsv:167	wide
+206	odor	was chilly, and musty-acrid with the [odor] of antiquity—the first Martian odor she	alias	ˈəʊdəR ·Owe·Day·Utter·Roe (NN1)		books/fixups/aliases.tsv:7	wide
+206	Martian	with the odor of antiquity—the first [Martian] odor she had smelled—but when she	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+206	odor	the odor of antiquity—the first Martian [odor] she had smelled—but when she lit	alias	ˈəʊdəR ·Owe·Day·Utter·Roe (NN1)		books/fixups/aliases.tsv:7	wide
+207	Force	scientists, a few of the Space [Force] officers and the two news-correspondents, Sid	no-dot-nnp	no dot	dot	tag NNP	
+207	Gloria	the two news-correspondents, Sid Chamberlain and [Gloria] Standish, moved in that evening, setting	dot-entity	dot	no dot	entity PERSON “Gloria Standish”; tag NNP	
+207	that	Chamberlain and Gloria Standish, moved in [that] evening, setting up cots in vacant	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+207	evening	and Gloria Standish, moved in that [evening], setting up cots in vacant	respelling	ˈiːvnɪŋ ·Eat·Vie·No·-ing (NN1)	ˈiːvənɪŋ ·Eat·Vie·Utter·No·-ing (NN1, VVG)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:9	
+207	Library	and a refrigerator in the old [Library] Reading Room, and put in a	dot-entity	dot	no dot	entity PERSON “Library Reading Room”; tag NNP; also a common word	
+207	Reading	a refrigerator in the old Library [Reading] Room, and put in a bar	respelling	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:15; tag NNP alone writes ·Roe·Et·Day·-ing; parse noun: compound writes ·Roe·Eat·Day·-ing	parse
+207	Space	noise and activity, then, gradually, the [Space] Force people and all but a	dot-entity	dot	no dot	entity ORG “Space Force”; tag NNP; also a common word	
+208	Schiaparelli	everybody called canals in mistranslation of [Schiaparelli]’s Italian word, though this was	pronunciation	ˌskæpəˈreli ·See·Key·At·Pea·Utter·Roe·Et·Low·It (NP0)		books/fixups/pronunciations.tsv:130	wide
+208	Italian	called canals in mistranslation of Schiaparelli’s [Italian] word, though this was proving considerably	no-dot-norp	no dot	dot	entity NORP “Italian”; tag JJ	
+208	Canal	considerably easier than anticipated. The ancient [Canal]-Builders must have anticipated a time	dot-entity	dot	no dot	entity ORG “Canal-Builders”; tag NNP; also a common word	
+208	against	of maintenance work, and had prepared [against] it. By the day after the	respelling	əˈɡenst ·Utter·Gay·Et·No·See·Tea (PRP)	əˈɡeɪnst ·Utter·Gay·Eight·No·See·Tea (PRP)	books/fixups/respellings.tsv:3	wide
+208	University	it. By the day after the [University] had been made completely habitable, the	dot-entity	dot	no dot	entity ORG “University”; tag NNP; also a common word	
+208	Tony	there was being done by Selim, [Tony] Lattimer and herself, with half a	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP	
+208	Space	and herself, with half a dozen [Space] Force officers, mostly girls, and four	dot-entity	dot	no dot	entity ORG “Space Force”; tag NNP; also a common word	
+210	that	and jars and bottles, and found [that] everything fluid in them had evaporated,	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+210	vise	suddenly suspended and never resumed. A [vise] with a bar of metal in	alias	vaɪs ·Vie·I·See (AJ0, NN1, PRP)		books/fixups/aliases.tsv:14	wide
+211	that	her. Irrationally, she began to feel [that] the Martians had never left this	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+211	Martians	she began to feel that the [Martians] had never left this place; that	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+211	that	Martians had never left this place; [that] they were still around her, watching	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+211	who	their enigmatic writing. At first, everybody [who] had moved into the University had	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+211	University	everybody who had moved into the [University] had taken a separate room, happy	dot-entity	dot	no dot	entity ORG “University”; tag NNP; also a common word	
+211	separate	into the University had taken a [separate] room, happy to escape the crowding	tag	ˈsepərət ·See·Et·Pea·Utter·Roe·Utter·Tea (AJ0, NN1)	ˈsepəreɪt ·See·Et·Pea·Utter·Roe·Eight·Tea (VVB, VVI)	tag JJ	
+211	Gloria	few nights, she was glad when [Gloria] Standish moved in with her, and	dot-entity	dot	no dot	entity PERSON “Gloria Standish”; tag NNP	
+211	newswoman	in with her, and accepted the [newswoman]’s excuse that she felt lonely	pronunciation	ˈnjuːzwʊmən ·No·Ye·Ooze·Zoo·Way·Foot·May·No (NN1)		books/fixups/pronunciations.tsv:103	wide
+211	excuse	with her, and accepted the newswoman’s [excuse] that she felt lonely without somebody	tag	ɪkˈskjuːs ·Et·Excite·Key·Ye·Ooze·See (NN1)	ɪkˈskjuːz ·Et·Excite·Key·Ye·Ooze·Zoo (VVB, VVI)	tag NN	
+211	that	her, and accepted the newswoman’s excuse [that] she felt lonely without somebody to	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+211	evening	Sachiko Koremitsu joined them the next [evening], and before going to bed,	respelling	ˈiːvnɪŋ ·Eat·Vie·No·-ing (NN1)	ˈiːvənɪŋ ·Eat·Vie·Utter·No·-ing (NN1, VVG)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:8	
+211	that	cleaned and oiled her pistol, remarking [that] she was afraid some rust may	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+212	that	trying to surprise somebody or something [that] was stalking him. Tony Lattimer, having	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+212	Tony	or something that was stalking him. [Tony] Lattimer, having a drink at the	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP; first in its sentence	
+212	that	having a drink at the bar [that] had been improvised from the librarian’s	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+212	Reading	from the librarian’s desk in the [Reading] Room, set down his glass and	respelling	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:15; tag NNP alone writes ·Roe·Et·Day·-ing; parse noun: compound writes ·Roe·Eat·Day·-ing	parse
+212	Reading	from the librarian’s desk in the [Reading] Room, set down his glass and	dot-entity	dot	no dot	entity WORK_OF_ART “Reading Room”; tag NNP; also a common word	
+213	Marie	this place is? It’s an archaeological [Marie] Celeste!” he declared. “It was occupied	dot-entity	dot	no dot	entity PERSON “Marie Celeste”; tag NNP	
+213	Celeste	place is? It’s an archaeological Marie [Celeste]!” he declared. “It was occupied	pronunciation	səˈlest ·See·Utter·Low·Et·See·Tea (NP0)		books/fixups/pronunciations.tsv:26	wide
+213	used	all seen the shifts these people [used] to keep a civilization going here—but	respelling	juːzd ·Ye·Ooze·Zoo·Day (AJ0, VVD, VVN)	juːst ·Ye·Ooze·See·Tea (VM0)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:19; tag VBD alone writes ·Ye·Ooze·Zoo·Day	
+214	Welcome	red carpet and a big banner, [Welcome] Terrans, did you, Tony?” Gloria Standish	no-dot-nnp	no dot	dot	tag NNP	
+214	Terrans	carpet and a big banner, Welcome [Terrans], did you, Tony?” Gloria Standish	pronunciation	ˈterənz ·Tea·Et·Roe·Utter·No·Zoo (NN2)		books/fixups/pronunciations.tsv:153	wide
+214	Terrans	carpet and a big banner, Welcome [Terrans], did you, Tony?” Gloria Standish	no-dot-nnp	no dot	dot	tag NNPS	
+214	Tony	big banner, Welcome Terrans, did you, [Tony]?” Gloria Standish asked.	dot-entity	dot	no dot	entity PERSON “Tony”; tag NNP	
+214	Gloria	banner, Welcome Terrans, did you, Tony?” [Gloria] Standish asked.	dot-entity	dot	no dot	entity PERSON “Gloria Standish”; tag NNP; first in its sentence	
+215	Martians	they were the last of the [Martians], why haven’t we found their	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+215	Who	we found their bones, at least? [Who] buried them, after they were dead?”	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+217	second	Koremitsu had the answer to the [second] question. Four or five electrical engineers	tag	ˈsekənd ·See·Et·Key·Utter·No·Day (NN1, ORD)	sɪˈkɒnd ·See·It·Key·Ox·No·Day (VVB, VVI)	tag JJ	
+218	Tony	“[Tony], I thought you said those	dot-entity	dot	no dot	entity PERSON “Tony”; tag NNP; first in its sentence	
+218	that	saw. What happened, up there, was [that] the supports of the wind-rotor gave	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+218	wind	was that the supports of the [wind]-rotor gave way, and weight snapped	respelling	wɪnd ·Way·It·No·Day (NN1, VVB, VVI)	waɪnd ·Way·I·No·Day (NN1, VVB, VVI)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:22	
+219	that	years, you can expect something like [that],” Lattimer retorted. “When an archaeologist	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+220	that	“You didn’t notice [that] it happened when the power was	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+220	Everything	at Lattimer’s tone. “Well, it was. [Everything]’s burned out or shorted or	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+220	busbar	or fused together; I saw one [busbar] eight inches across melted clean in	pronunciation	ˈbʌsbɑːR ·Bay·Utter·See·Bay·Ah·Roe (NN1)		books/fixups/pronunciations.tsv:20	wide
+220	archaeologically	find things in good shape, even [archaeologically] speaking. I saw a lot of	pronunciation	ˌɑːRkɪəˈlɒdʒɪkəli ·Ah·Roe·Key·It·Utter·Low·Ox·Jay·It·Key·Utter·Low·It (AV0)		books/fixups/pronunciations.tsv:6	wide
+221	anybody’d	“Did it look as though [anybody’d] made any attempt to fix it?”	clitic	·Et·No·It·Bay·Ox·Day·It’·Day		books/fixups/clitics.tsv:2	wide
+221	Martha	made any attempt to fix it?” [Martha] asked.	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP; first in its sentence	
+223	that	“Well, [that] explains why they left. They needed	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+225	Houdini	from upstairs,” von Ohlmhorst suggested. “This [Houdini]-trick doesn’t worry me too much.	pronunciation	huːˈdiːni ·He·Ooze·Day·Eat·No·It (NP0)		books/fixups/pronunciations.tsv:72	wide
+226	Martha	“Yes, about the time [Martha] starts reading Martian,” Lattimer scoffed.	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+226	reading	“Yes, about the time Martha starts [reading] Martian,” Lattimer scoffed.	tag	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	tag VBG	
+226	Martian	about the time Martha starts reading [Martian],” Lattimer scoffed.	no-dot-norp	no dot	dot	entity NORP “Martian”; tag NNP; trf entity WORK_OF_ART “Martian”	trf-entity
+227	That	“[That] may be just when we’ll find	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+228	that	and this isn’t. Let me quote [that] distinguished Hittitologist, Johannes Friedrich: ‘Nothing can	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+228	Hittitologist	isn’t. Let me quote that distinguished [Hittitologist], Johannes Friedrich: ‘Nothing can be	pronunciation	ˌhɪtaɪˈtɒlədʒɪst ·He·It·Tea·I·Tea·Ox·Low·Utter·Jay·It·See·Tea (NN1)		books/fixups/pronunciations.tsv:69	wide
+228	Hittitologist	isn’t. Let me quote that distinguished [Hittitologist], Johannes Friedrich: ‘Nothing can be	no-dot-norp	no dot	dot	entity NORP “Hittitologist”; tag NNP	
+228	Johannes	Let me quote that distinguished Hittitologist, [Johannes] Friedrich: ‘Nothing can be translated out	pronunciation	jəʊˈhænɪs ·Ye·Owe·He·At·No·It·See (NP0)		books/fixups/pronunciations.tsv:81	wide
+228	Friedrich	me quote that distinguished Hittitologist, Johannes [Friedrich]: ‘Nothing can be translated out	pronunciation	ˈfriːdrɪx ·Fee·Roe·Eat·Day·Roe·It·Loch (NP0)		books/fixups/pronunciations.tsv:59	wide
+228	that	be translated out of nothing.’ Or [that] later but not less distinguished Hittitologist,	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:29; tag IN alone writes ·They·Tea; trf tag DT writes ·They·At·Tea	trf
+228	Hittitologist	that later but not less distinguished [Hittitologist], Selim von Ohlmhorst: ‘Where are	pronunciation	ˌhɪtaɪˈtɒlədʒɪst ·He·It·Tea·I·Tea·Ox·Low·Utter·Jay·It·See·Tea (NN1)		books/fixups/pronunciations.tsv:69	wide
+228	Hittitologist	that later but not less distinguished [Hittitologist], Selim von Ohlmhorst: ‘Where are	no-dot-norp	no dot	dot	entity NORP “Hittitologist”; tag NNP	
+229	Friedrich	“[Friedrich] lived to see the Hittite language	pronunciation	ˈfriːdrɪx ·Fee·Roe·Eat·Day·Roe·It·Loch (NP0)		books/fixups/pronunciations.tsv:59	wide
+229	Hittite	“Friedrich lived to see the [Hittite] language deciphered and read,” von Ohlmhorst	pronunciation	ˈhɪtaɪt ·He·It·Tea·I·Tea (AJ0)		books/fixups/pronunciations.tsv:67	wide
+229	read	see the Hittite language deciphered and [read],” von Ohlmhorst reminded him.	tag	red ·Roe·Et·Day (VVD, VVN)	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	tag VBN	
+230	Hittite	“Yes, when they found [Hittite]-Assyrian bilinguals.” Lattimer measured a spoonful	pronunciation	ˈhɪtaɪt ·He·It·Tea·I·Tea (AJ0)		books/fixups/pronunciations.tsv:67	wide
+230	Assyrian	“Yes, when they found Hittite-[Assyrian] bilinguals.” Lattimer measured a spoonful of	pronunciation	əˈsɪriən ·Utter·See·It·Roe·It·Utter·No (AJ0)		books/fixups/pronunciations.tsv:8	wide
+230	Assyrian	“Yes, when they found Hittite-[Assyrian] bilinguals.” Lattimer measured a spoonful of	no-dot-norp	no dot	dot	entity NORP “Hittite-Assyrian”; tag JJ	
+230	Martha	cup and added hot water. “[Martha], you ought to know, better	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP; first in its sentence	
+230	Indus	been working for years in the [Indus] Valley; how many words of Harappa	pronunciation	ˈɪndəs ·It·No·Day·Utter·See (NP0)		books/fixups/pronunciations.tsv:76	wide
+230	Harappa	Indus Valley; how many words of [Harappa] have you or anybody else ever	pronunciation	həˈræpə ·He·Utter·Roe·At·Pea·Utter (NP0)		books/fixups/pronunciations.tsv:63	wide
+230	read	anybody else ever been able to [read]?”	tag	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	red ·Roe·Et·Day (VVD, VVN)	tag VB	
+231	Harappa	university, with a half-million-volume library, at [Harappa] or Mohenjo-Daro.”	pronunciation	həˈræpə ·He·Utter·Roe·At·Pea·Utter (NP0)		books/fixups/pronunciations.tsv:63	wide
+231	Mohenjo	a half-million-volume library, at Harappa or [Mohenjo]-Daro.”	pronunciation	məʊˈhendʒəʊ ·May·Owe·He·Et·No·Jay·Owe (NP0)		books/fixups/pronunciations.tsv:97	wide
+231	Daro	half-million-volume library, at Harappa or Mohenjo-[Daro].”	pronunciation	ˈdɑːrəʊ ·Day·Ah·Roe·Owe (NP0)		books/fixups/pronunciations.tsv:41	wide
+234	Grotefend	start,” von Ohlmhorst maintained. “We have [Grotefend]’s word for ‘king.’ But I’m	pronunciation	ˈɡrəʊtəfend ·Gay·Roe·Owe·Tea·Utter·Fee·Et·No·Day (NP0)		books/fixups/pronunciations.tsv:62	wide
+234	read	I’m going to be able to [read] some of those books, over there,	tag	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	red ·Roe·Et·Day (VVD, VVN)	tag VB	
+235	Martha	about going home on the Cyrano?” [Martha] asked. “You’ll stay on here?”	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP; first in its sentence	
+237	Hittitology	throw away everything you’ve accomplished in [Hittitology] and start all over again here	pronunciation	ˌhɪtaɪˈtɒlədʒi ·He·It·Tea·I·Tea·Ox·Low·Utter·Jay·It (NN1)		books/fixups/pronunciations.tsv:71	wide
+237	Hittitology	throw away everything you’ve accomplished in [Hittitology] and start all over again here	dot	no dot	dot	books/fixups/dots.tsv:13	wide
+237	again	in Hittitology and start all over [again] here on Mars? Martha, if you’ve	respelling	əˈɡen ·Utter·Gay·Et·No (AV0)	əˈɡeɪn ·Utter·Gay·Eight·No (AV0)	books/fixups/respellings.tsv:2	wide
+237	Mars	start all over again here on [Mars]? Martha, if you’ve talked him	dot-entity	dot	no dot	entity LOC “Mars”; tag NNP; also a common word	
+237	Martha	all over again here on Mars? [Martha], if you’ve talked him into	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP; first in its sentence	
+238	Hittitology	throwing away what I’ve accomplished in [Hittitology], I don’t know what the	pronunciation	ˌhɪtaɪˈtɒlədʒi ·He·It·Tea·I·Tea·Ox·Low·Utter·Jay·It (NN1)		books/fixups/pronunciations.tsv:71	wide
+238	Hittitology	throwing away what I’ve accomplished in [Hittitology], I don’t know what the	dot	no dot	dot	books/fixups/dots.tsv:13	wide
+238	Hittite	about. Everything I know about the [Hittite] Empire is published and available to	pronunciation	ˈhɪtaɪt ·He·It·Tea·I·Tea (AJ0)		books/fixups/pronunciations.tsv:67	wide
+238	Hittitology	is published and available to anybody. [Hittitology]’s like Egyptology; it’s stopped being	pronunciation	ˌhɪtaɪˈtɒlədʒi ·He·It·Tea·I·Tea·Ox·Low·Utter·Jay·It (NN1)		books/fixups/pronunciations.tsv:71	wide
+238	Hittitology	is published and available to anybody. [Hittitology]’s like Egyptology; it’s stopped being	dot	no dot	dot	books/fixups/dots.tsv:13	wide
+238	Egyptology	and available to anybody. Hittitology’s like [Egyptology]; it’s stopped being research and	pronunciation	ˌiːdʒɪpˈtɒlədʒi ·Eat·Jay·It·Pea·Tea·Ox·Low·Utter·Jay·It (NN1)		books/fixups/pronunciations.tsv:50	wide
+238	Egyptology	and available to anybody. Hittitology’s like [Egyptology]; it’s stopped being research and	dot	no dot	dot	books/fixups/dots.tsv:12	wide
+238	grave	field archaeologist—a highly skilled and specialized [grave]-robber and junk-picker—and there’s more pick-and-shovel	respelling	ɡreɪv ·Gay·Roe·Eight·Vie (AJ0, NN1, VVB, VVI)	ɡrɑːv ·Gay·Roe·Ah·Vie (NN1)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:37; tag JJ alone writes ·Gay·Roe·Eight·Vie; trf tag NN selects no one spelling	trf
+238	Hittite	go back to scribbling footnotes about [Hittite] kings.”	pronunciation	ˈhɪtaɪt ·He·It·Tea·I·Tea (AJ0)		books/fixups/pronunciations.tsv:67	wide
+239	Hittitology	could have anything you wanted, in [Hittitology]. There are a dozen universities	pronunciation	ˌhɪtaɪˈtɒlədʒi ·He·It·Tea·I·Tea·Ox·Low·Utter·Jay·It (NN1)		books/fixups/pronunciations.tsv:71	wide
+239	Hittitology	could have anything you wanted, in [Hittitology]. There are a dozen universities	dot	no dot	dot	books/fixups/dots.tsv:13	wide
+239	Martiology	to be the top man in [Martiology], too. You can’t leave that	no-dot-nnp	no dot	dot	tag NNP; trf entity ORG “Martiology”	trf-entity
+239	that	in Martiology, too. You can’t leave [that] for anybody else—” Lattimer shoved his	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+239	that	leaving the table with an oath [that] was almost a sob of exasperation.	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+240	Martha	for him. Maybe he realized, as [Martha] did, what he had betrayed. She	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+240	sat	did, what he had betrayed. She [sat], avoiding the eyes of the	tag	sæt ·See·At·Tea (VVD, VVN)	ˈsætəRdeɪ ·See·At·Tea·Utter·Roe·Day·Eight (NP0)	tag VBD	
+240	Tony	the table in front of them. [Tony] Lattimer had, desperately, wanted Selim to	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP; first in its sentence	
+240	Martiology	to go home on the Cyrano. [Martiology] was a new field; if Selim	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+240	Hittitology	reputation he had already built in [Hittitology], automatically stepping into the leading	pronunciation	ˌhɪtaɪˈtɒlədʒi ·He·It·Tea·I·Tea·Ox·Low·Utter·Jay·It (NN1)		books/fixups/pronunciations.tsv:71	wide
+240	Hittitology	reputation he had already built in [Hittitology], automatically stepping into the leading	dot	no dot	dot	books/fixups/dots.tsv:13	wide
+240	leading	in Hittitology, automatically stepping into the [leading] role that Lattimer had coveted for	tag	ˈliːdɪŋ ·Low·Eat·Day·-ing (AJ0, NN1, VVG)	ˈledɪŋ ·Low·Et·Day·-ing (NN1)	tag VBG	
+240	that	automatically stepping into the leading role [that] Lattimer had coveted for himself. Ivan	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+240	Ivan	that Lattimer had coveted for himself. [Ivan] Fitzgerald’s words echoed back to her—when	dot-entity	dot	no dot	entity PERSON “Ivan Fitzgerald's”; tag NNP; first in its sentence	
+240	that	efforts became comprehensible, too. It wasn’t [that] he was convinced that she would	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+240	that	It wasn’t that he was convinced [that] she would never learn to read	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+240	read	that she would never learn to [read] the Martian language. He had been	tag	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	red ·Roe·Et·Day (VVD, VVN)	tag VB	
+240	Martian	would never learn to read the [Martian] language. He had been afraid that	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+240	that	Martian language. He had been afraid [that] she would.	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+242	Ivan	[Ivan] Fitzgerald finally isolated the germ that	dot-entity	dot	no dot	entity PERSON “Ivan Fitzgerald”; tag NNP; first in its sentence	
+242	that	Ivan Fitzgerald finally isolated the germ [that] had caused the Finchley girl’s undiagnosed	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+242	Finchley	the germ that had caused the [Finchley] girl’s undiagnosed illness. Shortly afterward, the	pronunciation	ˈfɪntʃli ·Fee·It·No·Cheer·Low·It (NP0)		books/fixups/pronunciations.tsv:55	wide
+242	Fitzgerald	else seemed to have caught it. [Fitzgerald] was still trying to find out	dot-entity	dot	no dot	entity PERSON “Fitzgerald”; tag NNP; first in its sentence	
+243	Mars	They found a globe of [Mars], made when the city had	dot-entity	dot	no dot	entity LOC “Mars”; tag NNP; also a common word	
+243	that	They located the city, and learned [that] its name had been Kukan—or something	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+243	Gloria	vowel-consonant ratio. Immediately, Sid Chamberlain and [Gloria] Standish began giving their telecasts a	dot-entity	dot	no dot	entity PERSON “Gloria Standish”; tag NNP	
+243	Hubert	their telecasts a Kukan dateline, and [Hubert] Penrose used the name in his	dot-entity	dot	no dot	entity PERSON “Hubert Penrose”; tag NNP	
+243	used	a Kukan dateline, and Hubert Penrose [used] the name in his official reports.	tag	juːzd ·Ye·Ooze·Zoo·Day (AJ0, VVD, VVN)	juːst ·Ye·Ooze·See·Tea (VM0)	tag VBD	
+243	Martian	official reports. They also found a [Martian] calendar; the year had been divided	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+243	that	Doma. Another month was Nor, and [that] was a part of the name	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+243	Martha	the name of the scientific journal [Martha] had found.	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+244	Bill	[Bill] Chandler, the zoologist, had been going	dot-entity	dot	no dot	entity PERSON “Bill Chandler”; tag NNP; also a common word; first in its sentence	
+244	Syrtis	into the old sea bottom of [Syrtis]. Four hundred miles from Kukan,	pronunciation	ˈsɜːRtɪs ·See·Utter·Roe·Tea·It·See (NP0)		books/fixups/pronunciations.tsv:146	wide
+244	lower	Kukan, and at fifteen thousand feet [lower] altitude, he shot a bird. At	tag	ˈləʊəR ·Low·Owe·Utter·Roe (AJC, AV0, VVB, VVI)	ˈlaʊəR ·Low·Out·Roe (VVB, VVI)	tag JJR	
+244	Ivan	avian in general characteristics. He and [Ivan] Fitzgerald skinned and mounted it, and	dot-entity	dot	no dot	entity PERSON “Ivan Fitzgerald”; tag NNP	
+245	That	[That] took the center of interest away	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+245	lower	thrown into intensified exploration of the [lower] sea bottoms, and the bio-science boys	tag	ˈləʊəR ·Low·Owe·Utter·Roe (AJC, AV0, VVB, VVI)	ˈlaʊəR ·Low·Out·Roe (VVB, VVI)	tag JJR	
+246	Martha	University was left to Selim and [Martha] and Tony Lattimer, the latter keeping	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+246	Tony	left to Selim and Martha and [Tony] Lattimer, the latter keeping to himself	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP	
+246	Turco	himself while she and the old [Turco]-German worked together. The civilian specialists	pronunciation	ˈtɜːRkəʊ ·Tea·Utter·Roe·Key·Owe (AJ0)		books/fixups/pronunciations.tsv:157	wide
+246	Space	specialists in other fields, and the [Space] Force people who had been holding	dot-entity	dot	no dot	entity ORG “Space Force”; tag NNP; also a common word	
+246	who	fields, and the Space Force people [who] had been holding tape lines and	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+246	lower	snapping cameras, were all flying to [lower] Syrtis to find out how much	tag	ˈləʊəR ·Low·Owe·Utter·Roe (AJC, AV0, VVB, VVI)	ˈlaʊəR ·Low·Out·Roe (VVB, VVI)	tag JJR	
+246	Syrtis	cameras, were all flying to lower [Syrtis] to find out how much oxygen	pronunciation	ˈsɜːRtɪs ·See·Utter·Roe·Tea·It·See (NP0)		books/fixups/pronunciations.tsv:146	wide
+247	Ivan	the time she was busy helping [Ivan] Fitzgerald dissect specimens. They had four	dot-entity	dot	no dot	entity PERSON “Ivan Fitzgerald”; tag NNP	
+247	that	loosely be called birds, and something [that] could easily be classed as a	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+247	birdlike	the size of a cat with [birdlike] claws, and a herbivore almost identical	pronunciation	ˈbɜːRdlaɪk ·Bay·Utter·Roe·Day·Low·I·Key (AJ0)		books/fixups/pronunciations.tsv:16	wide
+247	herbivore	cat with birdlike claws, and a [herbivore] almost identical with the piglike thing	pronunciation	ˈhɜːRbɪvɔːR ·He·Utter·Roe·Bay·It·Vie·Awe·Roe (NN1)		books/fixups/pronunciations.tsv:65	wide
+247	piglike	a herbivore almost identical with the [piglike] thing in the big Darfhulva mural,	pronunciation	ˈpɪɡlaɪk ·Pea·It·Gay·Low·I·Key (AJ0)		books/fixups/pronunciations.tsv:113	wide
+249	Terra	The daily newscasts from [Terra] showed a corresponding shift in interest	pronunciation	ˈterə ·Tea·Et·Roe·Utter (NP0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:4	wide
+249	University	at home. The discovery of the [University] had focused attention on the dead	dot-entity	dot	no dot	entity ORG “University”; tag NNP; also a common word	
+249	Mars	attention on the dead past of [Mars]; now the public was interested	dot-entity	dot	no dot	entity LOC “Mars”; tag NNP; also a common word	
+249	Mars	now the public was interested in [Mars] as a possible home for humanity.	dot-entity	dot	no dot	entity LOC “Mars”; tag NNP; also a common word	
+249	Tony	possible home for humanity. It was [Tony] Lattimer who brought archaeology back into	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP	
+249	who	for humanity. It was Tony Lattimer [who] brought archaeology back into the activities	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+250	Martha	[Martha] and Selim were working in the	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP; first in its sentence	
+250	second	working in the museum on the [second] floor, scrubbing the grime from the	tag	ˈsekənd ·See·Et·Key·Utter·No·Day (NN1, ORD)	sɪˈkɒnd ·See·It·Key·Ox·No·Day (VVB, VVI)	tag JJ	
+250	contents	grime from the glass cases, noting [contents], and grease-penciling numbers; Lattimer and	tag	ˈkɒntents ·Key·Ox·No·Tea·Et·No·Tea·See (NN2)	kənˈtents ·Key·No·Tea·Et·No·Tea·See (VVZ)	tag NNS	
+250	penciling	glass cases, noting contents, and grease-[penciling] numbers; Lattimer and a couple of	alias	ˈpensəlɪŋ ·Pea·Et·No·See·Utter·Low·-ing (VVG)		books/fixups/aliases.tsv:9	wide
+250	Space	numbers; Lattimer and a couple of [Space] Force officers were going through what	dot-entity	dot	no dot	entity ORG “Space Force”; tag NNP; also a common word	
+250	second	was one of these, a young [second] lieutenant, who came hurrying in from	tag	ˈsekənd ·See·Et·Key·Utter·No·Day (NN1, ORD)	sɪˈkɒnd ·See·It·Key·Ox·No·Day (VVB, VVI)	tag JJ	
+250	who	of these, a young second lieutenant, [who] came hurrying in from the mezzanine,	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+251	Martha	“Hey, [Martha]! Dr. von Ohlmhorst!” he was	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+251	Tony	he was shouting. “Where are you? [Tony]’s found the Martians!”	dot-entity	dot	no dot	entity PERSON “Tony”; tag NNP; first in its sentence	
+251	Martians	“Where are you? Tony’s found the [Martians]!”	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+255	Gloria	[Gloria] Standish, who had dropped in for	dot-entity	dot	no dot	entity PERSON “Gloria Standish”; tag NNP; first in its sentence	
+255	who	Gloria Standish, [who] had dropped in for lunch, was	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+255	radiophone	the mezzanine, fairly screaming into a [radiophone] extension:	pronunciation	ˈreɪdiəʊfəʊn ·Roe·Eight·Day·It·Owe·Fee·Owe·No (NN1)		books/fixups/pronunciations.tsv:123	wide
+256	Bill	forget it; I don’t care if [Bill] Chandler’s found a three-headed hippopotamus. Sid,	dot-entity	dot	no dot	entity PERSON “Bill Chandler's”; tag NNP; also a common word	
+256	Martians	you get it? We’ve found the [Martians]!”	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+259	Martha	[Martha] remembered the closed door; on the	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP; first in its sentence	
+259	Space	around looking at things while a [Space] Force officer stood by the door.	dot-entity	dot	no dot	entity ORG “Space Force”; tag NNP; also a common word	
+259	sat	long table; in armchairs around it [sat] the eighteen men and women who	tag	sæt ·See·At·Tea (VVD, VVN)	ˈsætəRdeɪ ·See·At·Tea·Utter·Roe·Day·Eight (NP0)	tag VBD	
+259	who	sat the eighteen men and women [who] had occupied the room for the	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+259	that	dimmer light, she would have thought [that] they were merely dozing over their	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+259	foetuslike	his chair-arm and was curled in [foetuslike] sleep. Another had fallen forward onto	pronunciation	ˈfiːtəslaɪk ·Fee·Eat·Tea·Utter·See·Low·I·Key (AJ0)		books/fixups/pronunciations.tsv:56	wide
+259	Gloria	one finger. Skeletons covered with leather, [Gloria] Standish had called them, and so	dot-entity	dot	no dot	entity PERSON “Gloria Standish”; tag NNP	
+260	Notice	“Mass suicide, that’s what it was. [Notice] what’s in the corners?”	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+262	that	rags. They must have been all [that] were left, here. Their power was	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+262	sat	here and lit the charcoal, and [sat] drinking together till they all fell	tag	sæt ·See·At·Tea (VVD, VVN)	ˈsætəRdeɪ ·See·At·Tea·Utter·Roe·Day·Eight (NP0)	tag VBD	
+263	Gloria	Sid and [Gloria] made the most of it. The	dot-entity	dot	no dot	entity PERSON “Gloria”; tag NNP	
+263	Terran	made the most of it. The [Terran] public wanted to hear about Martians,	pronunciation	ˈterən ·Tea·Et·Roe·Utter·No (AJ0)		books/fixups/pronunciations.tsv:152	wide
+263	Terran	made the most of it. The [Terran] public wanted to hear about Martians,	no-dot-norp	no dot	dot	entity NORP “Terran”; tag NNP	
+263	Martians	Terran public wanted to hear about [Martians], and if live Martians couldn’t	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+263	live	to hear about Martians, and if [live] Martians couldn’t be found, a room	tag	laɪv ·Low·I·Vie (AJ0, AV0)	lɪv ·Low·It·Vie (VVB, VVI)	tag JJ	
+263	Martians	hear about Martians, and if live [Martians] couldn’t be found, a room full	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+263	Orson	been only sixty-odd years since the [Orson] Welles invasion-scare. Tony Lattimer, the discoverer,	pronunciation	ˈɔːRsən ·Awe·Roe·See·Utter·No (NP0)		books/fixups/pronunciations.tsv:110	wide
+263	Welles	only sixty-odd years since the Orson [Welles] invasion-scare. Tony Lattimer, the discoverer, was	pronunciation	welz ·Way·Et·Low·Zoo (NP0)		books/fixups/pronunciations.tsv:172	wide
+263	Tony	years since the Orson Welles invasion-scare. [Tony] Lattimer, the discoverer, was beginning to	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP; first in its sentence	
+263	Gloria	cash in on his attentions to [Gloria] and his ingratiation with Sid; he	dot-entity	dot	no dot	entity GPE “Gloria”; tag NNP	
+263	ingratiation	his attentions to Gloria and his [ingratiation] with Sid; he was always either	pronunciation	ɪnˌɡreɪʃiˈeɪʃən ·It·No·Gay·Roe·Eight·She·It·Eight·She·No (NN1)		books/fixups/pronunciations.tsv:78	wide
+264	that	“Not [that] I’m interested in all this, for	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+264	Terra	after listening to the telecast from [Terra] two days after his discovery. “But	pronunciation	ˈterə ·Tea·Et·Roe·Utter (NP0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:4	wide
+264	Martian	to be a big thing for [Martian] archaeology. Bring it to the public	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+264	Carnarvon	Selim, can you remember when Lord [Carnarvon] and Howard Carter found the tomb	pronunciation	kɑːRˈnɑːRvən ·Key·Ah·Roe·No·Ah·Roe·Vie·Utter·No (NP0)		books/fixups/pronunciations.tsv:24	wide
+264	Howard	you remember when Lord Carnarvon and [Howard] Carter found the tomb of Tutankhamen?”	dot-entity	dot	no dot	entity PERSON “Howard Carter”; tag NNP	
+264	Tutankhamen	Howard Carter found the tomb of [Tutankhamen]?”	pronunciation	ˌtuːtənˈkɑːmən ·Tea·Ooze·Tea·Utter·No·Key·Ah·May·Utter·No (NP0)		books/fixups/pronunciations.tsv:158	wide
+265	that	“I really don’t know how much [that] publicity ever did for Egyptology. Oh,	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+265	Egyptology	much that publicity ever did for [Egyptology]. Oh, the museums did devote	pronunciation	ˌiːdʒɪpˈtɒlədʒi ·Eat·Jay·It·Pea·Tea·Ox·Low·Utter·Jay·It (NN1)		books/fixups/pronunciations.tsv:50	wide
+265	Egyptology	much that publicity ever did for [Egyptology]. Oh, the museums did devote	dot	no dot	dot	books/fixups/dots.tsv:12	wide
+265	Egyptian	museums did devote more space to [Egyptian] exhibits, and after a museum department	no-dot-norp	no dot	dot	entity NORP “Egyptian”; tag JJ	
+265	showcases	department head gets a few extra [showcases], you know how hard it	tag	ˈʃəʊkeɪsƏz ·She·Owe·Key·Eight·See·Zoo (NN2)	ˈʃəʊkeɪstƏz ·She·Owe·Key·Eight·See·Tea·Zoo (VVZ)	tag NNS	
+265	does	good all this public excitement really [does], in the long run.”	tag	dʌz ·Day·Utter·Zoo (VDZ)	dəʊz ·Day·Owe·Zoo (NN2)	tag VBZ	
+266	us	“Well, I think one of [us] should go back on the Cyrano,	tag	ʌs ·Utter·See (PNP)	ˌjuːˈes ·Ye·Ooze·Et·See (NN0, NP0)	tag PRP	
+266	Schiaparelli	back on the Cyrano, when the [Schiaparelli] orbits in,” Lattimer said. “I’d hoped	pronunciation	ˌskæpəˈreli ·See·Key·At·Pea·Utter·Roe·Et·Low·It (NP0)		books/fixups/pronunciations.tsv:130	wide
+266	that	weight. But I think it’s important [that] one of us go back, to	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+266	us	think it’s important that one of [us] go back, to present the story	tag	ʌs ·Utter·See (PNP)	ˌjuːˈes ·Ye·Ooze·Et·See (NN0, NP0)	tag PRP	
+266	present	one of us go back, to [present] the story of our work, and	tag	prɪˈzent ·Pea·Roe·It·Zoo·Et·No·Tea (NN1, VVB, VVI)	ˈprezənt ·Pea·Roe·Et·Zoo·Utter·No·Tea (AJ0, NN1)	tag VB	
+266	Federation	the learned societies, and to the [Federation] Government. There will be a great	dot-entity	dot	no dot	entity ORG “Federation Government”; tag NNP; also a common word	
+266	that	be a great deal of work [that] will have to be done. We	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
+267	Lectures	[Lectures]. The organization of a Society	no-dot-nnp	no dot	dot	tag NNPS; first in its sentence	
+267	Society	Lectures. The organization of a [Society] of Martian Archaeology, with Anthony Lattimer,	dot-entity	dot	no dot	entity ORG “Society of Martian Archaeology”; tag NNP; also a common word	
+267	Martian	The organization of a Society of [Martian] Archaeology, with Anthony Lattimer, Ph. D.,	no-dot-inside	no dot	dot	entity ORG “Society of Martian Archaeology”; tag NNP	
+267	Archaeology	organization of a Society of Martian [Archaeology], with Anthony Lattimer, Ph. D.,	no-dot-inside	no dot	dot	entity ORG “Society of Martian Archaeology”; tag NNP	
+267	Anthony	a Society of Martian Archaeology, with [Anthony] Lattimer, Ph. D., the logical candidate	dot-entity	dot	no dot	entity PERSON “Anthony Lattimer”; tag NNP	
+267	Ph.	of Martian Archaeology, with Anthony Lattimer, [Ph.] D., the logical candidate for the	no-dot-nnp	no dot	dot	tag NNP	
+267	Sweet	Positions, with impressive titles and salaries. [Sweet] are the uses of publicity.	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+267	uses	titles and salaries. Sweet are the [uses] of publicity.	tag	ˈjuːsƏz ·Ye·Ooze·See·Zoo (NN2)	ˈjuːzƏz ·Ye·Ooze·Zoo·Zoo (VVZ)	tag NNS	
+268	Biology	of what we found in Halvhulva—[Biology]—department to check over. I’m starting	no-dot-nnp	no dot	dot	tag NNP	
+268	that	on Sornhulva tomorrow, and I want [that] stuff in shape for expert evaluation.”	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+269	That	[That] was the sort of thing Tony	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+269	Tony	That was the sort of thing [Tony] Lattimer wanted to get away from,	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP	
+271	reading	was having midday lunch in the [reading] room on the first floor when	respelling	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:15; tag NN alone writes ·Roe·Eat·Day·-ing	
+271	Hubert	room on the first floor when [Hubert] Penrose came over and sat down	dot-entity	dot	no dot	entity PERSON “Hubert Penrose”; tag NNP	
+271	sat	when Hubert Penrose came over and [sat] down beside her, asking her what	tag	sæt ·See·At·Tea (VVD, VVN)	ˈsætəRdeɪ ·See·At·Tea·Utter·Roe·Day·Eight (NP0)	tag VBD	
+272	that	and library, if the layout of [that] floor’s anything like the ones below	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+273	Jeff	He looked around the room. “There’s [Jeff] Miles; he isn’t doing much of	dot-entity	dot	no dot	entity PERSON “Jeff Miles”; tag NNP	
+273	us	a change, too. The four of [us] ought to get your doors open.”	tag	ʌs ·Utter·See (PNP)	ˌjuːˈes ·Ye·Ooze·Et·See (NN0, NP0)	tag PRP	
+273	Chamberlain	your doors open.” He called to [Chamberlain], who was carrying his tray	dot-entity	dot	no dot	entity ORG “Chamberlain”; tag NNP; also a common word	
+273	who	doors open.” He called to Chamberlain, [who] was carrying his tray over to	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+274	Tony	the fourth floor, to see what [Tony]’s doing.”	dot-entity	dot	no dot	entity PERSON “Tony”; tag NNP	
+275	Tony	“Forget it. [Tony]’s bagged his season limit of	dot-entity	dot	no dot	entity PERSON “Tony”; tag NNP; first in its sentence	
+275	Martians	Tony’s bagged his season limit of [Martians]. I’m going to help Martha	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+275	Martha	of Martians. I’m going to help [Martha] bust in a couple of doors;	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+275	Martians	find a whole cemetery full of [Martians].”	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+276	Tony	of it, and I know what [Tony]’s doing—just routine stuff.”	dot-entity	dot	no dot	entity PERSON “Tony”; tag NNP	
+277	Jeff	[Jeff] Miles, the Space Force captain, came	dot-entity	dot	no dot	entity PERSON “Jeff Miles”; tag NNP; first in its sentence	
+277	Space	Jeff Miles, the [Space] Force captain, came over, accompanied by	dot-entity	dot	no dot	entity ORG “Space Force”; tag NNP; also a common word	
+277	who	of the lab-crew from the ship [who] had come down on the rocket	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
+278	Chemistry	was saying to his companion. “[Chemistry] and physics department. Want to come	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+280	sat	dust. The students, it appeared, had [sat] with their backs to the door,	tag	sæt ·See·At·Tea (VVD, VVN)	ˈsætəRdeɪ ·See·At·Tea·Utter·Roe·Day·Eight (NP0)	tag VBN	
+281	Bohr	“They got as far as the [Bohr] atom, anyhow,” he said. “Well, not	pronunciation	bɔːR ·Bay·Awe·Roe (NP0)		books/fixups/pronunciations.tsv:17	wide
+281	that	translate their scientific books, you’ll find [that] they taught that the atom was	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+281	that	books, you’ll find that they taught [that] the atom was the ultimate and	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+281	That	was the ultimate and indivisible particle. [That] explains why you people never found	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+281	that	you people never found any evidence [that] the Martians used nuclear energy.”	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+281	Martians	never found any evidence that the [Martians] used nuclear energy.”	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+281	used	found any evidence that the Martians [used] nuclear energy.”	tag	juːzd ·Ye·Ooze·Zoo·Day (AJ0, VVD, VVN)	juːst ·Ye·Ooze·See·Tea (VM0)	tag VBD	
+283	A-bomb	we haven’t found any pictures of [A-bomb] mushrooms doesn’t mean—”	no-dot-nnp	no dot	dot	tag NNP	
+284	again	reactions were getting away from him [again]; uranium meant nuclear power to	respelling	əˈɡen ·Utter·Gay·Et·No (AV0)	əˈɡeɪn ·Utter·Gay·Eight·No (AV0)	books/fixups/respellings.tsv:2	wide
+285	Uranium	what could be done with it. [Uranium] was discovered on Terra in 1789,	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+285	Terra	with it. Uranium was discovered on [Terra] in 1789, by Klaproth.”	pronunciation	ˈterə ·Tea·Et·Roe·Utter (NP0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:4	wide
+285	Klaproth	discovered on Terra in 1789, by [Klaproth].”	pronunciation	ˈklæprəʊt ·Key·Low·At·Pea·Roe·Owe·Tea (NP0)		books/fixups/pronunciations.tsv:84	wide
+286	second	picked up by accident afterward. The [second] column was a continuation of the	tag	ˈsekənd ·See·Et·Key·Utter·No·Day (NN1, ORD)	sɪˈkɒnd ·See·It·Key·Ox·No·Day (VVB, VVI)	tag JJ	
+287	used	“Probably [used] uranium because it’s the largest of	tag	juːzd ·Ye·Ooze·Zoo·Day (AJ0, VVD, VVN)	juːst ·Ye·Ooze·See·Tea (VM0)	tag VBN	
+287	that	atoms,” Penrose was saying. “The fact [that] there’s nothing beyond it there shows	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+287	that	there’s nothing beyond it there shows [that] they hadn’t created any of the	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+287	transuranics	they hadn’t created any of the [transuranics]. A student could go to	pronunciation	ˌtrænzjʊˈrænɪks ·Tea·Roe·At·No·Zoo·Ye·Foot·Roe·At·No·It·Key·See (NN2)		books/fixups/pronunciations.tsv:156	wide
+287	that	transuranics. A student could go to [that] thing and point out the outer	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+289	That	Ninety-two! [That] was it; there were ninety-two items	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+289	Number	on the left wall! Hydrogen was [Number] One, she knew; One, Sarfaldsorn. Helium	no-dot-nnp	no dot	dot	entity CARDINAL “Number One”; tag NNP	
+289	One	the left wall! Hydrogen was Number [One], she knew; One, Sarfaldsorn. Helium	no-dot-mid	no dot	dot	entity CARDINAL “Number One”; tag CD	
+289	One	Hydrogen was Number One, she knew; [One], Sarfaldsorn. Helium was Two; that	no-dot-mid	no dot	dot	entity CARDINAL “One”; tag CD	
+289	Two	she knew; One, Sarfaldsorn. Helium was [Two]; that was Tirfaldsorn. She couldn’t	no-dot-mid	no dot	dot	entity CARDINAL “Two”; tag CD	
+289	that	knew; One, Sarfaldsorn. Helium was Two; [that] was Tirfaldsorn. She couldn’t remember which	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+289	Martian	which element came next, but in [Martian] it was Sarfalddavas. Sorn must mean	no-dot-norp	no dot	dot	entity NORP “Martian”; tag NNP	
+289	Hubert	to the others, catching hold of [Hubert] Penrose’s arm with one hand and	dot-entity	dot	no dot	entity PERSON “Hubert Penrose's”; tag NNP	
+293	That	[That] was right; he’d spent his time	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+294	read	“If you could [read] the numbers, would that help?” she	tag	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	red ·Roe·Et·Day (VVD, VVN)	tag VB	
+294	that	you could read the numbers, would [that] help?” she asked, beginning to set	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+294	Arabic	asked, beginning to set down the [Arabic] digits and their Martian equivalents. “It’s	no-dot-norp	no dot	dot	entity NORP “Arabic”; tag JJ	
+294	Martian	down the Arabic digits and their [Martian] equivalents. “It’s decimal system, the same	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+294	use	decimal system, the same as we [use].”	tag	juːz ·Ye·Ooze·Zoo (VVB, VVI)	juːs ·Ye·Ooze·See (NN1)	tag VBP	
+297	reading	She began [reading] off the names of the elements.	tag	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	tag VBG	
+298	that	decimal point. Hydrogen’s one plus, if [that] double-hook dingus is a plus sign;	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+298	dingus	Hydrogen’s one plus, if that double-hook [dingus] is a plus sign; Helium’s four-plus,	pronunciation	ˈdɪŋəs ·Day·It·-ing·Utter·See (NN1)		books/fixups/pronunciations.tsv:45	wide
+298	that	right. And lithium’s given as seven, [that] isn’t right. It’s six-point nine-four-oh. Or	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:31; tag WDT (read as IN) alone writes ·They·Tea; trf tag DT writes ·They·At·Tea; parse dem: nsubj writes ·They·At·Tea	trf,parse
+298	that	right. It’s six-point nine-four-oh. Or is [that] thing a Martian minus sign?”	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+298	Martian	nine-four-oh. Or is that thing a [Martian] minus sign?”	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+299	that	And the fourth element, kiradavas; what’s [that]?”	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+300	Beryllium	“[Beryllium]. Atomic weight given as nine-and-a-hook;	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+301	Martians	couldn’t get a story about the [Martians] having developed atomic energy. It took	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+302	reading	“Hey! You’re [reading] that!” he cried. “You’re reading Martian!”	tag	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	tag VBG	
+302	that	“Hey! You’re reading [that]!” he cried. “You’re reading Martian!”	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+302	reading	You’re reading that!” he cried. “You’re [reading] Martian!”	tag	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	tag VBG	
+302	Martian	reading that!” he cried. “You’re reading [Martian]!”	no-dot-norp	no dot	dot	entity NORP “Martian”; tag NNP; trf entity WORK_OF_ART “Martian”	trf-entity
+303	reading	“That’s right,” Penrose told him. “Just [reading] it right off. I don’t get	tag	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	tag VBG	
+303	Martian	They look like months of the [Martian] calendar. What ought they to be,	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+307	One	“Period [One], Group One. One electron shell,	no-dot-mid	no dot	dot	tag CD	
+309	Eight	inert elements could be called Group [Eight], yes. And the third element,	no-dot-nnp	no dot	dot	entity CARDINAL “Eight”; tag NNP	
+309	One	element, lithium, is Period Two, Group [One]. That check?”	no-dot-inside	no dot	dot	entity ORG “Period Two, Group One”; tag NNP	
+309	That	lithium, is Period Two, Group One. [That] check?”	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+310	does	“It certainly [does]. Sanv, Trav; Sanv’s the second	tag	dʌz ·Day·Utter·Zoo (VDZ)	dəʊz ·Day·Owe·Zoo (NN2)	tag VBZ	
+310	second	certainly does. Sanv, Trav; Sanv’s the [second] month. What’s the first element in	tag	ˈsekənd ·See·Et·Key·Utter·No·Day (NN1, ORD)	sɪˈkɒnd ·See·It·Key·Ox·No·Day (VVB, VVI)	tag JJ	
+310	Three	What’s the first element in Period [Three]?”	no-dot-mid	no dot	dot	tag CD	
+311	Sodium	“[Sodium]. Number Eleven.”	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+311	Number	“Sodium. [Number] Eleven.”	no-dot-nnp	no dot	dot	entity CARDINAL “Number Eleven”; tag NNP; first in its sentence	
+311	Eleven	“Sodium. Number [Eleven].”	no-dot-nnp	no dot	dot	entity CARDINAL “Number Eleven”; tag NNP	
+313	That	“Doma’s the fifth month. [That] was your first Martian word, Martha,”	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+313	Martian	fifth month. That was your first [Martian] word, Martha,” Penrose told her. “The	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+313	Martha	That was your first Martian word, [Martha],” Penrose told her. “The word	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+313	and/or	for metal, and sornhulva is chemistry [and/or] physics, I’ll bet Tadavas Sornhulva is	spelling	·No/·Awe·Roe		books/fixups/spellings.tsv:8	wide
+313	Of	Tadavas Sornhulva is literally translated as: [Of]-Metal Matter-Knowledge. Metallurgy, in other words.	no-dot-nnp	no dot	dot	tag NNP	
+313	Metal	Sornhulva is literally translated as: Of-[Metal] Matter-Knowledge. Metallurgy, in other words. I	no-dot-nnp	no dot	dot	tag NNP	
+313	Matter	Sornhulva is literally translated as: Of-Metal [Matter]-Knowledge. Metallurgy, in other words. I	no-dot-nnp	no dot	dot	tag NNP	
+313	Knowledge	is literally translated as: Of-Metal Matter-[Knowledge]. Metallurgy, in other words. I	no-dot-nnp	no dot	dot	tag NNP	
+313	Metallurgy	is literally translated as: Of-Metal Matter-Knowledge. [Metallurgy], in other words. I wonder	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+313	that	what Mastharnorvod means.” It surprised her [that], after so long and with	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+313	that	in the meantime, he could remember [that]. “Something like ‘Journal,’ or ‘Review,’	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+313	Review	that. “Something like ‘Journal,’ or ‘[Review],’ or maybe ‘Quarterly.’ ”	no-dot-nnp	no dot	dot	tag NNP; first in its sentence; trf entity WORK_OF_ART “Review”	trf-entity
+314	that	“We’ll work [that] out, too,” she said confidently. After	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+314	Then	seemed impossible. “Maybe we can find—” [Then] she stopped short. “You said ‘Quarterly.’	no-dot-mid	no dot	dot	tag RB	
+314	Quarterly	she stopped short. “You said ‘[Quarterly].’ I think it was ‘Monthly,’	no-dot-nnp	no dot	dot	entity DATE “Quarterly”; tag NNP; first in its sentence	
+314	Tenth	is ten, Mastharnorvod could be ‘Year-[Tenth].’ And I’ll bet we’ll find	no-dot-nnp	no dot	dot	entity DATE “Year-Tenth”; tag NNP	
+314	that	‘Year-Tenth.’ And I’ll bet we’ll find [that] masthar is the word for year.”	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+314	again	at the table on the wall [again]. “Well, let’s get all these	respelling	əˈɡen ·Utter·Gay·Et·No (AV0)	əˈɡeɪn ·Utter·Gay·Eight·No (AV0)	books/fixups/respellings.tsv:2	wide
+315	minute	“Let’s take a break for a [minute],” Penrose suggested, getting out his	tag	ˈmɪnɪt ·May·It·No·It·Tea (NN1, VVB, VVI)	maɪˈnjuːt ·May·I·No·Ye·Ooze·Tea (AJ0)	tag NN	
+315	Jeff	then, let’s do this in comfort. [Jeff], suppose you and Sid go	dot-entity	dot	no dot	entity PERSON “Jeff”; tag NNP; first in its sentence	
+315	that	of a desk or something like [that], and a few chairs. There’ll	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+317	Martians	even the animals and the dead [Martians]! Wait till Selim and Tony	no-dot-norp	no dot	dot	entity NORP “Martians”; tag NNPS	
+317	Tony	dead Martians! Wait till Selim and [Tony] see this! Wait till Tony sees	dot-entity	dot	no dot	entity PERSON “Tony”; tag NNP	
+317	Tony	and Tony see this! Wait till [Tony] sees it; I want to see	dot-entity	dot	no dot	entity PERSON “Tony”; tag NNP	
+317	Terra	I get this on telecast, all [Terra]’s going to go nuts about	pronunciation	ˈterə ·Tea·Et·Roe·Utter (NP0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:4	wide
+317	Jeff	He turned to Captain Miles. “[Jeff], suppose you take a look	dot-entity	dot	no dot	entity PERSON “Jeff”; tag NNP; first in its sentence	
+317	that	suppose you take a look at [that] other door, while I find somebody	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+317	Tony	to send to tell Selim and [Tony]. And Gloria; wait till she	dot-entity	dot	no dot	entity PERSON “Tony”; tag NNP	
+317	Gloria	to tell Selim and Tony. And [Gloria]; wait till she sees this—”	dot-entity	dot	no dot	entity PERSON “Gloria”; tag NNP	
+318	Martha	“Take it easy, Sid,” [Martha] cautioned. “You’d better let me have	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+318	read	and years before we’re able to [read] any of those books downstairs.”	tag	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	red ·Roe·Et·Day (VVD, VVN)	tag VB	
+319	Martha	“It’ll go faster than you think, [Martha],” Hubert Penrose told her. “We’ll	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+319	Hubert	go faster than you think, Martha,” [Hubert] Penrose told her. “We’ll all work	dot-entity	dot	no dot	entity PERSON “Hubert Penrose”; tag NNP	
+319	teleprint	all work on it, and we’ll [teleprint] material to Terra, and people there	pronunciation	ˈtelɪprɪnt ·Tea·Et·Low·It·Pea·Roe·It·No·Tea (VVI)		books/fixups/pronunciations.tsv:149	wide
+319	Terra	it, and we’ll teleprint material to [Terra], and people there will work	pronunciation	ˈterə ·Tea·Et·Roe·Utter (NP0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:4	wide
+320	Roman	full of them. Transliterate them into [Roman] alphabet spellings and Arabic numerals, and	no-dot-norp	no dot	dot	entity NORP “Roman”; tag JJ	
+320	Arabic	them into Roman alphabet spellings and [Arabic] numerals, and somewhere, somebody would spot	no-dot-norp	no dot	dot	entity NORP “Arabic”; tag JJ	
+320	Hubert	would spot each numerical significance, as [Hubert] Penrose and Mort Tranter and she	dot-entity	dot	no dot	entity PERSON “Hubert Penrose”; tag NNP	
+320	Library	all the chemistry textbooks in the [Library]; new words would take on	dot-entity	dot	no dot	entity PERSON “Library”; tag NNP; also a common word	
+324	that	“Important?” Sid Chamberlain exploded. “Look at [that], Sachi! We’re reading it! Martha’s	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+324	reading	exploded. “Look at that, Sachi! We’re [reading] it! Martha’s found out how to	tag	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	tag VBG	
+324	Martha	at that, Sachi! We’re reading it! [Martha]’s found out how to read	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP; first in its sentence	
+324	read	it! Martha’s found out how to [read] Martian!” He grabbed Captain Miles by	tag	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	red ·Roe·Et·Day (VVD, VVN)	tag VB	
+324	Martian	Martha’s found out how to read [Martian]!” He grabbed Captain Miles by	no-dot-norp	no dot	dot	entity NORP “Martian”; tag NNP; trf entity WORK_OF_ART “Martian”	trf-entity
+324	Jeff	Miles by the arm. “Come on, [Jeff]; let’s go. I want to	dot-entity	dot	no dot	entity PERSON “Jeff”; tag NNP	
+324	He	I want to call the others—” [He] was still babbling as he hurried	no-dot-mid	no dot	dot	tag PRP	
+325	Martha	true?” she asked, and then, before [Martha] could more than begin to explain,	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+325	reading	“Oh, it really is! You are [reading] it! I’m so happy!”	tag	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	tag VBG	
+326	again	She had to start explaining [again] when Selim von Ohlmhorst entered. This	respelling	əˈɡen ·Utter·Gay·Et·No (AV0)	əˈɡeɪn ·Utter·Gay·Eight·No (AV0)	books/fixups/respellings.tsv:2	wide
+327	Martha	“But, [Martha], can you be really sure?	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+327	that	really sure? You know, by now, [that] learning to read this language is	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+327	read	know, by now, that learning to [read] this language is as important to	tag	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	red ·Roe·Et·Day (VVD, VVN)	tag VB	
+327	that	how can you be so sure [that] those words really mean things like	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+327	that	and oxygen? How do you know [that] their table of elements was anything	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+329	That	“[That] isn’t just the Martian table of	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+329	Martian	“That isn’t just the [Martian] table of elements; that’s the table	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+329	Mars	of the elements. And hydrogen on [Mars] is the same as hydrogen on	dot-entity	dot	no dot	entity LOC “Mars”; tag NNP; also a common word	
+329	Terra	is the same as hydrogen on [Terra], or on Alpha Centauri, or	pronunciation	ˈterə ·Tea·Et·Roe·Utter (NP0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:4	wide
+329	Alpha	as hydrogen on Terra, or on [Alpha] Centauri, or in the next galaxy—”	dot-entity	dot	no dot	entity PERSON “Alpha Centauri”; tag NNP; also a common word	
+329	Centauri	hydrogen on Terra, or on Alpha [Centauri], or in the next galaxy—”	pronunciation	senˈtɔːraɪ ·See·Et·No·Tea·Awe·Roe·I (NP0)		books/fixups/pronunciations.tsv:27	wide
+330	that	just set up those numbers, in [that] order, and any first-year chemistry student	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+330	represented	could tell you what elements they [represented].” Penrose said. “Could if he	respelling	ˌreprɪˈzentƏd ·Roe·Et·Pea·Roe·It·Zoo·Et·No·Tea·Day (VVD, VVN)	ˌriːprɪˈzentƏd ·Roe·Eat·Pea·Roe·It·Zoo·Et·No·Tea·Day (VVD, VVN)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:16	
+330	that	expected to make a passing grade, [that] is.”	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:32; tag WDT (read as IN) alone writes ·They·Tea; trf tag DT writes ·They·At·Tea; parse dem: nsubj writes ·They·At·Tea	trf,parse
+331	that	know, or at least didn’t realize, [that]. One of the things I’m	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+331	Schiaparelli	for, to be brought on the [Schiaparelli], will be a set of	pronunciation	ˌskæpəˈreli ·See·Key·At·Pea·Utter·Roe·Et·Low·It (NP0)		books/fixups/pronunciations.tsv:130	wide
+331	that	of ten or twelve. It seems [that] a Martiologist has to learn a	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+331	Martiologist	or twelve. It seems that a [Martiologist] has to learn a lot of	no-dot-norp	no dot	dot	entity NORP “Martiologist”; tag NNP	
+331	has	twelve. It seems that a Martiologist [has] to learn a lot of things	before-to	hæs ·He·At·See	hæz ·He·At·Zoo (VHZ)	the word after “to” is “learn”, tagged VB	
+331	Hittites	learn a lot of things the [Hittites] and the Assyrians never heard about.”	pronunciation	ˈhɪtaɪts ·He·It·Tea·I·Tea·See (NN2)		books/fixups/pronunciations.tsv:68	wide
+331	Assyrians	of things the Hittites and the [Assyrians] never heard about.”	pronunciation	əˈsɪriənz ·Utter·See·It·Roe·It·Utter·No·Zoo (NN2)		books/fixups/pronunciations.tsv:9	wide
+331	Assyrians	of things the Hittites and the [Assyrians] never heard about.”	no-dot-norp	no dot	dot	entity NORP “Assyrians”; tag NNPS	
+332	Tony	[Tony] Lattimer, coming in, caught the last	dot-entity	dot	no dot	entity PERSON “Tony Lattimer”; tag NNP; first in its sentence	
+332	Martha	what had happened, advanced and caught [Martha] by the hand.	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+333	Martha	“You really did it, [Martha]! You found your bilingual! I	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+333	that	found your bilingual! I never believed [that] it would be possible; let me	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+334	that	He probably expected [that] to erase all the jibes and	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:30; tag IN alone writes ·They·Tea; trf tag DT writes ·They·At·Tea	trf
+334	that	he did, he could have it [that] way. His friendship would mean as	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
+334	that	little to her as his derision—except [that] his friends had to watch their	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+334	again	this changed his mind for him [again]?	respelling	əˈɡen ·Utter·Gay·Et·No (AV0)	əˈɡeɪn ·Utter·Gay·Eight·No (AV0)	books/fixups/respellings.tsv:2	wide
+335	Martian	expenditure of time and money on [Martian] archaeological work. When I get back	no-dot-norp	no dot	dot	entity NORP “Martian”; tag JJ	
+335	Terra	work. When I get back to [Terra], I’ll see that you’re given	pronunciation	ˈterə ·Tea·Et·Roe·Utter (NP0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:4	wide
+335	that	get back to Terra, I’ll see [that] you’re given full credit for this	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
+336	Terra	On [Terra], her back and his knife	pronunciation	ˈterə ·Tea·Et·Roe·Utter (NP0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:4	wide
+337	that	“We won’t need to wait [that] long,” Hubert Penrose told him dryly.	respelling	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	books/h-beam-piper_short-fiction/fixups/omnilingual/respellings.tsv:38; tag RB alone writes ·They·Tea; trf tag DT writes ·They·At·Tea	trf
+337	Hubert	won’t need to wait that long,” [Hubert] Penrose told him dryly. “I’m sending	dot-entity	dot	no dot	entity PERSON “Hubert Penrose”; tag NNP	
+338	am	von Ohlmhorst said. “To which I [am] ashamed to have to confess my	tag	æm ·At·May (VBB)	ˌeɪˈem ·Eight·Et·May (AV0)	tag VBP	
+340	Martha	“This is better than a bilingual, [Martha],” Hubert Penrose said. “Physical science	dot-entity	dot	no dot	entity PERSON “Martha”; tag NNP	
+340	Hubert	is better than a bilingual, Martha,” [Hubert] Penrose said. “Physical science expresses universal	dot-entity	dot	no dot	entity PERSON “Hubert Penrose”; tag NNP	

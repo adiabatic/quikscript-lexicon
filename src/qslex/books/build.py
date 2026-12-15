@@ -9,6 +9,7 @@ from enum import Enum
 from pathlib import Path
 from typing import NamedTuple
 
+from qslex.books.decisions import Decision, decide, table
 from qslex.books.edits import EditError, mark_language, put_illustrations
 from qslex.books.endnotes import (
     NotesError,
@@ -53,6 +54,7 @@ from qslex.books.matter import (
     fill,
     values,
 )
+from qslex.books.second import SecondOpinion
 from qslex.fixups import Rule, load_fixups
 from qslex.latin2qs import (
     UNRESOLVED,
@@ -84,6 +86,15 @@ QUIKSCRIPT = frozenset({Status.MATCHED, Status.AMBIGUOUS, Status.CONSTRUCTED})
 HYPHENS = frozenset({"-", "‐"})
 
 LINES_SHOWN = 5
+
+# The report of doubtful words and the report of a stale decisions file both end with this, because the flags are the one part of a build that another machine can compute differently.
+MACHINES = (
+    "The trf, parse and trf-entity flags come from statistical models "
+    "(en_core_web_trf on PyTorch, and the parser of en_core_web_sm), whose "
+    "output can differ between machines, such as a Mac and the Linux runner "
+    "of CI. A word that is doubtful on one machine and not on another still "
+    "needs its respelling."
+)
 
 
 class BookError(ValueError):
@@ -297,6 +308,50 @@ class Unresolved:
 
 
 @dataclass(frozen=True)
+class Doubtful:
+    """The doubtful occurrences of one word in one upstream file that were written the same way and flagged for the same reason (docs/books.md#doubtful-words).
+
+    - `file`: the upstream file, as reports show it.
+    - `word`: the word as its first occurrence writes it.
+    - `written`: what was written, as the decisions file's `chosen` column gives it.
+    - `evidence`: the tag that chose it and what each signal says, as the decisions file's `evidence` column gives them.
+    - `places`: the upstream line and the excerpt of each occurrence, in order.
+    """
+
+    file: str
+    word: str
+    written: str
+    evidence: str
+    places: tuple[tuple[int, str], ...]
+
+    def lines(self) -> list[str]:
+        """The entry as the report writes it: one line for the word, and one for each occurrence."""
+        count = len(self.places)
+        times = f" ×{count}" if count > 1 else ""
+        head = f"“{self.word}”{times}, written {self.written}: {self.evidence}"
+        return [head, *(f"  line {line}: “{shown}”" for line, shown in self.places)]
+
+
+def _doubtful(file: str, decisions: list[Decision]) -> list[Doubtful]:
+    """The doubtful rows of one file's decisions, grouped by the word in lowercase, what was written and the evidence, in order of first occurrence."""
+    groups: dict[tuple[str, str, str], list[Decision]] = {}
+    for decision in decisions:
+        if decision.doubtful:
+            key = (decision.word.lower(), decision.chosen, decision.evidence)
+            groups.setdefault(key, []).append(decision)
+    return [
+        Doubtful(
+            file,
+            found[0].word,
+            found[0].chosen,
+            found[0].evidence,
+            tuple((d.line, d.excerpt) for d in found),
+        )
+        for found in groups.values()
+    ]
+
+
+@dataclass(frozen=True)
 class Place:
     """A place in an upstream file that a check reports, and what is wrong there."""
 
@@ -317,6 +372,8 @@ class BookBuild:
     - `images`: each file the build copies to the book's images/ directory, by name, and its bytes: the cover, and the picture of each illustration.
     - `words`: the number of words written in Quikscript, over all the files.
     - `unresolved`: the unresolved words of each file, grouped by status and lookup key, in order of first occurrence.
+    - `decisions`: the decisions file of each text file, by the text file's name with .tsv in place of .xhtml, and its text (docs/books.md#the-decisions-files). When the book was built without the second readings, the rows lack the flags of the check of doubtful words, so the files are not the ones the build writes.
+    - `doubtful`: the doubtful words of each file: the words a tag decided that the transformer model's tag or the dependency parse would write another way. Empty when the book was built without the second readings.
     - `rewritten`: each place where the converter moved markup out of a word or replaced the input between the words of a phrase (`Transliteration.rewritten()`).
     - `latin`: each line with a Latin letter in the text of `<body>` that is not in an element kept in Latin letters and not in an unmatched word.
     - `unused`: the book tier's fix-up rules that decided nothing in any file of the book, then the story tiers' rules that decided nothing in their file.
@@ -330,6 +387,8 @@ class BookBuild:
     images: Mapping[str, bytes]
     words: int
     unresolved: tuple[Unresolved, ...]
+    decisions: Mapping[str, str]
+    doubtful: tuple[Doubtful, ...]
     rewritten: tuple[Place, ...]
     latin: tuple[Place, ...]
     unused: tuple[Rule, ...]
@@ -339,7 +398,13 @@ class BookBuild:
     @property
     def ok(self) -> bool:
         """True when the book passes every check, so its text can be written."""
-        return not (self.unresolved or self.rewritten or self.latin or self.unused)
+        return not (
+            self.unresolved
+            or self.doubtful
+            or self.rewritten
+            or self.latin
+            or self.unused
+        )
 
     def failures(self) -> list[str]:
         """The report of every failed check, one line each, with a heading line for each kind of failure. Empty when `ok`."""
@@ -356,6 +421,20 @@ class BookBuild:
                     file = entry.file
                     lines.append(f"  {file}")
                 lines.append(f"    {entry}")
+        if self.doubtful:
+            occurrences = sum(len(d.places) for d in self.doubtful)
+            lines.append(
+                f"{len(self.doubtful)} doubtful words ({occurrences} occurrences); "
+                f"decide each occurrence with a respelling that has a phrase, in "
+                f"the story tier:"
+            )
+            file = ""
+            for doubt in self.doubtful:
+                if doubt.file != file:
+                    file = doubt.file
+                    lines.append(f"  {file}")
+                lines.extend(f"    {line}" for line in doubt.lines())
+            lines.append(f"  {MACHINES}")
         for tier, where in (
             (BOOK_TIER, "in any file of the book"),
             (STORY_TIER, "in their story"),
@@ -686,8 +765,11 @@ def build_book(
     transliterator: Transliterator,
     books: Path,
     edition: Edition = SENIOR,
+    second: SecondOpinion | None = None,
 ) -> BookBuild:
     """Build every file of `book` in memory, and run the checks on them. Nothing is written.
+
+    `second` is the second readings that the check of doubtful words compares the converter's tags with (docs/books.md#doubtful-words). Without it the check is not run: `BookBuild.doubtful` is empty, and the rows of `BookBuild.decisions` have no `trf`, `parse` or `trf-entity` flag. The text is the same either way. `python -m qslex.books` passes it unless it is run with `--no-doubt-check`, and a test that is not about the check leaves it out, because the transformer model takes several seconds to load and to read a story.
 
     `books` is the directory that holds the books, with the upstream repositories in its upstream/ directory, the collection tier of fix-ups in its fixups/ directory, and the templates of the front and back matter in templates/matter/. Each file of the text is converted with the fix-up tiers in that fixups/ directory, the book's own fixups/ directory, and the file's story tier, the directory in the book's fixups/ named after the file without .xhtml, in that order.
 
@@ -713,6 +795,8 @@ def build_book(
     keep = keep_latin(book.convert_languages)
 
     files: dict[str, str] = {}
+    decisions: dict[str, str] = {}
+    doubtful: list[Doubtful] = []
     words = 0
     unresolved: list[Unresolved] = []
     rewritten: list[Place] = []
@@ -734,6 +818,17 @@ def build_book(
         words += rendered.words
         here = result.used_fixups()
         used.update(here)
+        decided = decide(
+            transliterator,
+            fixups,
+            result,
+            lines,
+            edition.options,
+            lambda rule: rule.tier < STORY_TIER,
+            second,
+        )
+        decisions[f"{stem}.tsv"] = table(decided)
+        doubtful.extend(_doubtful(file, decided))
         if stem in stories:
             story_unused.extend(
                 rule for rule in fixups.unused(here) if rule.tier == STORY_TIER
@@ -812,6 +907,8 @@ def build_book(
         images,
         words,
         tuple(unresolved),
+        decisions,
+        tuple(doubtful),
         tuple(rewritten),
         tuple(latin),
         tuple(unused + story_unused),

@@ -10,15 +10,20 @@ import pytest
 pytest.importorskip("spacy")
 
 from qslex import latin2qs  # noqa: E402
+from qslex.converter import FALLBACK  # noqa: E402
 from qslex.csur import NAME_OF  # noqa: E402
 from qslex.latin2qs import (  # noqa: E402
+    LETTER_WORDS,
+    MODEL,
     PARENTHESES,
     PREFIXES,
     SUFFIXES,
+    TAG_FALLBACKS,
     MarkupRules,
     Options,
     PhraseWord,
     Piece,
+    Pronunciation,
     Run,
     Status,
     Transliterator,
@@ -27,6 +32,8 @@ from qslex.latin2qs import (  # noqa: E402
     fold_accents,
     is_markup,
     main,
+    neighbor,
+    pipeline,
     render,
     strict_report,
     unresolved,
@@ -1368,3 +1375,165 @@ def test_the_transliterator_reproduces_the_specimen_passages(
             f"{row.passage} {row.index} {row.latin}: "
             f"got {decoded(got)}, wanted {[decoded(a) for a in allowed]}"
         )
+
+
+# --- what a decision rests on ---------------------------------------------------
+# The public names a caller uses to say why a piece was written as it was, and to write a run again from a changed copy of its Doc. qslex.books.decisions is that caller.
+
+
+def test_a_second_pipeline_tokenizes_as_the_converter_does(t: Transliterator) -> None:
+    other = pipeline(MODEL, parser=True)
+    assert "parser" in other.pipe_names and "parser" not in t.nlp.pipe_names
+    assert "lemmatizer" not in other.pipe_names
+    # The quote beside the dash and the square brackets are split by the converter's own tokenizer rules.
+    text = "He said—`no'—and [left]."
+    assert [x.text for x in other(text)] == [x.text for x in t.nlp(text)]
+    assert "`" in [x.text for x in other(text)] and "[" in [x.text for x in other(text)]
+    assert all(x.dep_ for x in other(text))
+
+
+def test_a_model_that_is_not_installed_raises_oserror() -> None:
+    with pytest.raises(OSError, match="en_core_web_none"):
+        pipeline("en_core_web_none")
+
+
+def test_a_run_has_the_doc_its_pieces_were_written_from(t: Transliterator) -> None:
+    result = t.transliteration("At Rome, Jack ate a little.\nHe left.")
+    first, second = result.runs
+    assert first.doc.text == first.analysis
+    assert [x.text for x in first.doc] == [p.text for p in first.pieces]
+    assert [x.tag_ for x in first.doc] == [p.tag for p in first.pieces]
+    # The Doc has the merged phrase as one token and the entities the namer dot was read from.
+    assert "a little" in [x.text for x in first.doc]
+    assert [(e.text, e.label_) for e in first.doc.ents][:1] == [("Rome", "GPE")]
+    # Two runs with the same fields are equal whatever their Docs are.
+    again = t.transliteration("At Rome, Jack ate a little.\nHe left.").runs[0]
+    assert again == first and again.doc is not first.doc
+
+
+def test_a_run_is_written_again_from_a_copy_of_its_doc(t: Transliterator) -> None:
+    text = (
+        '<p>At Rome, <i xml:lang="la">Jack veni</i> Jones read the '
+        "<b>re</b>cord that Dr. Smith’s men kept.</p>"
+    )
+    (run,) = t.transliteration(text, markup=True).runs
+    kept = [i for i, p in enumerate(run.pieces) if p.status is Status.KEPT]
+    assert kept
+    again = t.pieces(run.doc.copy(), Options(), kept=kept)
+    for old, new in zip(run.pieces, again, strict=True):
+        assert (new.status, new.dot, new.key, new.tag) == (
+            old.status,
+            old.dot,
+            old.key,
+            old.tag,
+        )
+        if old.status is not Status.KEPT:
+            assert new.alternatives == old.alternatives
+    # Without `kept`, the Latin words would be converted or unmatched.
+    assert [p.status for p in t.pieces(run.doc.copy(), Options())] != [
+        p.status for p in run.pieces
+    ]
+
+
+def test_a_changed_copy_shows_what_a_tag_or_an_entity_decided(
+    t: Transliterator,
+) -> None:
+    (run,) = t.transliteration("At Rome, he said that it rained.").runs
+    index = {p.text: i for i, p in enumerate(run.pieces)}
+    assert run.pieces[index["Rome"]].dot == "·"
+    assert run.pieces[index["that"]].spelling == qs("·They·Tea")
+
+    bare = run.doc.copy()
+    bare.set_ents([], default="outside")
+    assert t.pieces(bare, Options())[index["Rome"]].dot == ""
+
+    retagged = run.doc.copy()
+    retagged[index["that"]].tag_ = "DT"
+    assert t.pieces(retagged, Options())[index["that"]].spelling == qs("·They·At·Tea")
+    # The run's own Doc and pieces are not changed.
+    assert run.doc[index["that"]].tag_ == "IN" and run.doc.ents
+
+
+def test_adjusted_gives_other_entities_the_converters_adjustments(
+    t: Transliterator,
+) -> None:
+    (run,) = t.transliteration("Then the Dr. Jones of the story left.").runs
+    doc = run.doc.copy()
+    words = [x.text for x in doc]
+    start = words.index("Jones")
+    doc.set_ents(
+        [doc[start : start + 1].char_span(0, 5, label="PERSON")], default="outside"
+    )
+    assert [e.text for e in doc.ents] == ["Jones"]
+    assert t.adjusted(doc) is doc
+    # A PERSON entity takes in the title before it, so the dot goes on the title.
+    assert [e.text for e in doc.ents] == ["Dr. Jones"]
+    written = {p.text: p.dot for p in t.pieces(doc, Options())}
+    assert (written["Dr."], written["Jones"]) == ("·", "")
+
+
+def test_row_for_says_how_the_tag_reached_its_row(t: Transliterator) -> None:
+    that = t.rows("that")
+    assert that is not None and that is t.rows_of["that"]
+    assert t.row_for(that, "DT").match == "DT"
+    # The relative's tag has no row and is read as the conjunction's.
+    assert TAG_FALLBACKS["WDT"] == "IN"
+    relative = t.row_for(that, "WDT")
+    assert relative.match == "IN"
+    assert t.row_spelling(relative.row, Options()) == qs("·They·Tea")
+    # A tag with no row and no fallback selects the last row, which holds every spelling.
+    other = t.row_for(that, "WRB")
+    assert other.match == FALLBACK and other.row is that[-1]
+    assert t.row_spelling(other.row, Options()) == qs("·They·Tea") + "⬌" + qs(
+        "·They·At·Tea"
+    )
+    record = t.rows_of["record"]
+    assert t.row_for(record, "NNP").match == "NN"
+    assert t.rows("xyzzy") is None
+
+
+def test_pronunciations_give_the_ipa_and_tags_of_a_spelling(t: Transliterator) -> None:
+    senior = Options()
+    assert t.pronunciations("that", qs("·They·At·Tea"), senior) == (
+        Pronunciation("DT0", "ðæt"),
+    )
+    sign = t.pronunciations("that", qs("·They·Tea"), senior)
+    assert {p.ipa for p in sign} == {"ðæt"}
+    assert {p.pos for p in sign} == {"AJ0", "AV0", "CJT"}
+    # At the Junior grade every row of that is written in full.
+    assert len(t.pronunciations("that", qs("·They·At·Tea"), Options(junior=True))) == 4
+    record = t.pronunciations("record", qs("·Roe·It·Key·Awe·Roe·Day"), senior)
+    assert {p.ipa for p in record} == {"rɪˈkɔːRd"}
+    # The converter puts ’ back into a contraction, and the lexicon's spelling has none.
+    (piece,) = [p for p in pieces(t, "they’ll go") if p.text == "they’ll"]
+    assert "’" in piece.spelling
+    assert t.pronunciations("they'll", piece.spelling, senior)
+    # A spelling no row has, such as the form of has before “to”.
+    assert t.pronunciations("has", qs("·He·At·See"), senior) == ()
+    assert t.pronunciations("xyzzy", "", senior) == ()
+
+
+def test_neighbor_skips_whitespace_tokens(t: Transliterator) -> None:
+    doc = t.tokenize("Mr.  Smith left")
+    assert [x.text for x in doc][:3] == ["Mr.", " ", "Smith"]
+    after = neighbor(doc[0], 1)
+    assert after is not None and after.text == "Smith"
+    before = neighbor(doc[2], -1)
+    assert before is not None and before.text == "Mr."
+    assert neighbor(doc[0], -1) is None
+
+
+def test_starts_entity_is_the_first_capitalized_word_of_a_name(
+    t: Transliterator,
+) -> None:
+    doc = t.tokenize("At Rome, Jack met Mr Harold Jones.")
+    starts = {x.text: t.starts_entity(x) for x in doc}
+    assert starts["Rome"] and starts["Jack"] and starts["Mr"]
+    assert not starts["Harold"] and not starts["Jones"] and not starts["met"]
+
+
+def test_the_letters_that_are_words_have_the_tags_of_the_words(
+    t: Transliterator,
+) -> None:
+    assert LETTER_WORDS == {"a": "DT", "i": "PRP", "o": "UH"}
+    assert "god" in t.common_words and "cthulhu" not in t.common_words

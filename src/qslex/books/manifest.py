@@ -21,6 +21,9 @@ LOCAL_STYLESHEET = "local.css"
 ILLUSTRATIONS = "illustrations"
 IMAGES = "images"
 
+# The generated directory of a book that holds the decisions file of each file of its text (docs/books.md#the-decisions-files).
+DECISIONS = "decisions"
+
 # The picture formats an illustration can be in, by suffix, with their media types. EPUB 3 reading systems must support these.
 PICTURES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 

@@ -1,0 +1,24 @@
+line	word	excerpt	kind	chosen	alternatives	evidence	flags
+11	Colophon	[Colophon]	pronunciation	ˈkɒləfɒn ·Key·Ox·Low·Utter·Fee·Ox·No (NN1)		books/fixups/pronunciations.tsv:34	wide
+11	Colophon	[Colophon]	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
+12	Short	[Short] Fiction is a collection of short	no-dot-nnp	no dot	dot	tag NNP; first in its sentence; trf entity WORK_OF_ART “Short Fiction”	trf-entity
+12	Fiction	Short [Fiction] is a collection of short stories	no-dot-nnp	no dot	dot	tag NNP	
+13	novellas	a collection of short stories and [novellas] by H. Beam Piper.	pronunciation	nəʊˈveləz ·No·Owe·Vie·Et·Low·Utter·Zoo (NN2)		books/fixups/pronunciations.tsv:106	wide
+20	Distributed	William Woods, L. N. Yaddanapudi, and [Distributed] Proofreaders for Project Gutenberg and on	dot-entity	dot	no dot	entity ORG “Distributed Proofreaders for Project Gutenberg”; tag VBD; also a common word	
+20	Project	N. Yaddanapudi, and Distributed Proofreaders for [Project] Gutenberg and on digital scans from	tag	ˈprɒdʒekt ·Pea·Roe·Ox·Jay·Et·Key·Tea (NN1)	prəˈdʒekt ·Pea·Roe·Utter·Jay·Et·Key·Tea (VVB, VVI)	tag NNP (read as NN)	
+20	Gutenberg	Yaddanapudi, and Distributed Proofreaders for Project [Gutenberg] and on digital scans from the	no-dot-inside	no dot	dot	entity ORG “Distributed Proofreaders for Project Gutenberg”; tag NNP	
+20	Archive	on digital scans from the Internet [Archive].	no-dot-nnp	no dot	dot	tag NNP	
+22	La	The cover page is adapted from [La] Rivolta, a painting completed in 1911	respelling	lɑː ·Low·Ah (NN1, NP0)	ˌeˈleɪ ·Et·Low·Eight (NP0)	books/h-beam-piper_short-fiction/fixups/respellings.tsv:2	
+22	La	The cover page is adapted from [La] Rivolta, a painting completed in 1911	dot-entity	dot	no dot	entity FAC “La Rivolta”; tag NNP; also a common word	
+22	Rivolta	cover page is adapted from La [Rivolta], a painting completed in 1911	pronunciation	riːˈvɒltɑː ·Roe·Eat·Vie·Ox·Low·Tea·Ah (NP0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:3	wide
+25	Omnilingual	The illustrations of “[Omnilingual]” are by Kelly Freas, from	pronunciation	ˌɒmnɪˈlɪŋɡwəl ·Ox·May·No·It·Low·It·-ing·Gay·Way·Low (AJ0)		books/h-beam-piper_short-fiction/fixups/pronunciations.tsv:2	wide
+25	Omnilingual	The illustrations of “[Omnilingual]” are by Kelly Freas, from	no-dot-nnp	no dot	dot	tag NNP; first in its sentence; trf entity WORK_OF_ART “Omnilingual”	trf-entity
+25	Astounding	from the story’s first publication in [Astounding] Science Fiction, February 1957. They are	dot-entity	dot	no dot	entity ORG “Astounding Science Fiction”; tag NNP; also a common word	
+25	February	first publication in Astounding Science Fiction, [February] 1957. They are not in the	no-dot-nnp	no dot	dot	entity DATE “February 1957”; tag NNP	
+25	Ebooks	They are not in the Standard [Ebooks] edition, and are taken from the	no-dot-nnp	no dot	dot	tag NNP	
+25	Project	edition, and are taken from the [Project] Gutenberg edition.	tag	ˈprɒdʒekt ·Pea·Roe·Ox·Jay·Et·Key·Tea (NN1)	prəˈdʒekt ·Pea·Roe·Utter·Jay·Et·Key·Tea (VVB, VVI)	tag NNP (read as NN)	
+29	Read	word from its pronunciation in the [Read] Lexicon. The typeface is Abbots Morton	respelling	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	red ·Roe·Et·Day (VVD, VVN)	books/fixups/respellings.tsv:4; tag NNP (read as NN) alone writes ·Roe·Eat·Day	
+29	Read	word from its pronunciation in the [Read] Lexicon. The typeface is Abbots Morton	dot-entity	dot	no dot	entity FAC “Read Lexicon”; tag NNP; also a common word	
+31	Abbots	the Read Lexicon. The typeface is [Abbots] Morton Spaceport.	dot-entity	dot	no dot	entity PERSON “Abbots Morton Spaceport”; tag NNP; also a common word	
+31	Morton	Read Lexicon. The typeface is Abbots [Morton] Spaceport.	pronunciation	ˈmɔːRtən ·May·Awe·Roe·Tea·Utter·No (NP0)		books/fixups/pronunciations.tsv:98	wide
+31	Spaceport	Lexicon. The typeface is Abbots Morton [Spaceport].	pronunciation	ˈspeɪspɔːRt ·See·Pea·Eight·See·Pea·Awe·Roe·Tea (NN1)		books/fixups/pronunciations.tsv:141	wide

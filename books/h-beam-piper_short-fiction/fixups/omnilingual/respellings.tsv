@@ -30,3 +30,9 @@ that	Or that later	ðæt	DT0	the demonstrative before “later but not less dist
 that	expected that to erase	ðæt	DT0	the demonstrative pronoun, the object of expected; spaCy tags it a conjunction
 that	that isn’t right	ðæt	DT0	the demonstrative pronoun, the subject of “isn’t right”; spaCy tags it a relative
 that	grade, that is	ðæt	DT0	the demonstrative pronoun of “that is” at the end of the sentence, meaning “I mean”; spaCy tags it a relative
+that	somewhere, that will give	ðæt	CJT	the relative, in “There must be something, somewhere, that will give us the meaning of a few words”; the tag chose this, and the dependency parse read it as a demonstrative subject
+that	completely that such activities	ðæt	CJT	the conjunction of the cleft sentence “it wasn’t till … about the time they died out completely that such activities as publishing ended”; the tag chose this, and the dependency parse read it as a determiner of activities
+that	experience that a language	ðæt	CJT	the conjunction, in “It’s against all archaeological experience that a language so completely dead as this one could be deciphered”; the tag chose this, and the dependency parse read it as a demonstrative subject
+that	departments—that had	ðæt	CJT	the relative, whose antecedent is the room, in “we hit a room—it must have been the reference library for one of the departments—that had close to five hundred books in it”; the tag chose this, and the dependency parse read it as a demonstrative subject
+grave	grave-robber	ɡreɪv		a tomb, in “grave-robber”; the lexicon’s other row is the accent ɡrɑːv; the tag chose this as an adjective, and the transformer model’s noun tag selects both rows
+that	wait that long	ðæt	AV0	the adverb of degree, in “We won’t need to wait that long”, which contractions.tsv writes with the sign; the tag chose this, and the transformer model tags it a determiner

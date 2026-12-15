@@ -28,6 +28,7 @@ from qslex.books.matter import (  # noqa: E402
     fill,
     values,
 )
+from qslex.books.second import SKIP  # noqa: E402
 from qslex.fixups import FILES, Kind  # noqa: E402
 from qslex.latin2qs import Transliterator  # noqa: E402
 from qslex.letters import parse, render_qs  # noqa: E402
@@ -283,7 +284,7 @@ def t() -> Transliterator:
 
 @pytest.fixture
 def shared_spacy(t: Transliterator, monkeypatch: pytest.MonkeyPatch) -> None:
-    # main() builds its own Transliterator, and loading spaCy again for each test is slow.
+    # main() builds its own Transliterator, and loading spaCy again for each test is slow. The tests here pass SKIP to main(), which builds without the second readings of the check of doubtful words: loading the transformer model takes seconds, and tests/test_books_decisions.py tests the check.
     monkeypatch.setattr(cli, "Transliterator", lambda lexicon: t)
 
 
@@ -462,7 +463,7 @@ def test_unresolved_words_are_grouped_and_fail_the_build(
     books = layout(
         tmp_path, "<p>The xyzzy saw the Xyzzy.</p>", "<p>A xyzzy sat on the mat.</p>"
     )
-    assert cli.main(["--books-dir", str(books)]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 1
     out = capsys.readouterr().out
     source = books / "upstream" / UPSTREAM / SOURCE
     assert f"FAILED: {BOOK}" in out
@@ -479,7 +480,7 @@ def test_an_unused_book_rule_fails_the_build(
     shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     books = layout(tmp_path, "<p>The cat sat.</p>", book={"name": [["zork", ""]]})
-    assert cli.main(["--books-dir", str(books)]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 1
     out = capsys.readouterr().out
     assert "1 book-tier fix-up rules decided nothing in any file of the book" in out
     assert f"{books / BOOK / 'fixups' / 'names.tsv'}:2: unused name “zork”" in out
@@ -490,7 +491,7 @@ def test_moved_markup_fails_the_build(
     shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     books = layout(tmp_path, "<p><b>T</b>he cat sat.</p>")
-    assert cli.main(["--books-dir", str(books)]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 1
     out = capsys.readouterr().out
     source = books / "upstream" / UPSTREAM / SOURCE
     assert (
@@ -504,7 +505,7 @@ def test_latin_letters_outside_kept_elements_fail_the_build(
 ) -> None:
     # The converter copies the content of <style> unchanged, so its letters reach the output.
     books = layout(tmp_path, "<p>The cat sat.</p>", "<style>p { color: red }</style>")
-    assert cli.main(["--books-dir", str(books)]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 1
     out = capsys.readouterr().out
     source = books / "upstream" / UPSTREAM / SOURCE
     assert (
@@ -536,12 +537,12 @@ def test_unused_collection_rules_fail_only_when_every_book_is_built(
             "name": [["zork", ""]],
         },
     )
-    assert cli.main(["--books-dir", str(books), BOOK]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books), BOOK]) == 0
     out = capsys.readouterr().out
     assert "1 of 2 in the collection tier" in out
     assert "used by at least one book" not in out
     assert "unused name" not in out
-    assert cli.main(["--books-dir", str(books)]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 1
     out = capsys.readouterr().out
     assert "collection tier: 1 of 2 fix-up rules used by at least one book" in out
     assert "FAILED: 1 collection-tier fix-up rules decided nothing in any book" in out
@@ -556,7 +557,7 @@ def test_a_successful_build_writes_the_text_and_a_summary(
     books = layout(
         tmp_path, paragraph, book={"spelling": [["fhtagn", "·Fee·Tea·Ah·Gay·No", ""]]}
     )
-    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     out = capsys.readouterr().out
     assert f"wrote {books / BOOK / 'text' / OUTPUT}" in out
     # 8 words of the story, and 53 of the front and back matter.
@@ -576,7 +577,7 @@ def test_draft_writes_the_marked_text_and_still_fails(
     shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     books = layout(tmp_path, "<p>The xyzzy sat.</p>")
-    assert cli.main(["--books-dir", str(books), "--draft"]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books), "--draft"]) == 1
     out = capsys.readouterr().out
     assert "(draft, with proofreading marks)" in out
     assert "xyzzy✢" in output(books)
@@ -588,7 +589,7 @@ def test_check_reports_a_stale_file_and_writes_nothing(
     books = layout(tmp_path, "<p>The cat sat.</p>")
     text = books / BOOK / "text"
 
-    assert cli.main(["--books-dir", str(books), "--check"]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books), "--check"]) == 1
     out = capsys.readouterr().out
     assert f"{text / OUTPUT} is missing" in out
     assert f"{books / BOOK / 'images' / 'cover.svg'} is missing" in out
@@ -598,22 +599,22 @@ def test_check_reports_a_stale_file_and_writes_nothing(
     assert not text.exists()
     assert not (books / BOOK / "revision.toml").exists()
 
-    assert cli.main(["--books-dir", str(books)]) == 0
-    assert cli.main(["--books-dir", str(books), "--check"]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books), "--check"]) == 0
     assert "OK: 7 file(s) of 1 book(s) match a fresh build" in capsys.readouterr().out
 
     stale = output(books).replace("</p>", "</p> ", 1)
     (text / OUTPUT).write_text(stale, encoding="utf-8")
     (text / "old.xhtml").write_text("old", encoding="utf-8")
     before = sorted(p.name for p in text.iterdir())
-    assert cli.main(["--books-dir", str(books), "--check"]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books), "--check"]) == 1
     out = capsys.readouterr().out
     assert f"{text / OUTPUT} differs from a fresh build" in out
     assert f"{text / 'old.xhtml'} is not produced by the build" in out
     assert output(books) == stale
     assert sorted(p.name for p in text.iterdir()) == before
 
-    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     assert not (text / "old.xhtml").exists()
 
 
@@ -650,7 +651,7 @@ def test_the_record_holds_the_revision_and_the_epubs_digest(
     shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     books = layout(tmp_path, "<p>The cat sat.</p>")
-    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     assert f"wrote {books / BOOK / 'revision.toml'}" in capsys.readouterr().out
     book = load_book(books / BOOK)
     texts, images = epub.committed(book)
@@ -663,7 +664,7 @@ def test_the_record_holds_the_revision_and_the_epubs_digest(
     assert b"revised = 2026-01-02T03:04:05Z\n" in written
 
     # Nothing changed, so the record is the same.
-    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     assert (books / BOOK / "revision.toml").read_bytes() == written
 
 
@@ -671,13 +672,13 @@ def test_a_changed_epub_without_a_later_revision_fails_and_writes_nothing(
     shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     books = layout(tmp_path, "<p>The cat sat.</p>")
-    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     capsys.readouterr()
     record = (books / BOOK / "revision.toml").read_bytes()
     text = output(books)
 
     change_story(books)
-    assert cli.main(["--books-dir", str(books)]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 1
     out = capsys.readouterr().out
     assert f"FAILED: {BOOK}" in out
     assert (
@@ -690,7 +691,7 @@ def test_a_changed_epub_without_a_later_revision_fails_and_writes_nothing(
     assert (books / BOOK / "revision.toml").read_bytes() == record
 
     # A draft is written for the contributor to read, but the record is not.
-    assert cli.main(["--books-dir", str(books), "--draft"]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books), "--draft"]) == 1
     assert output(books) != text
     assert (books / BOOK / "revision.toml").read_bytes() == record
 
@@ -699,7 +700,7 @@ def test_a_change_to_the_epub_alone_needs_a_later_revision(
     shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     books = layout(tmp_path, "<p>The cat sat.</p>")
-    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     stylesheet = books / "templates" / "epub" / "epub.css"
     stylesheet.write_text(
         stylesheet.read_text(encoding="utf-8") + "\np{\n\tmargin: 0;\n}\n",
@@ -707,11 +708,11 @@ def test_a_change_to_the_epub_alone_needs_a_later_revision(
     )
     capsys.readouterr()
     # The text is the same, so only the record is out of date.
-    assert cli.main(["--books-dir", str(books), "--check"]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books), "--check"]) == 1
     out = capsys.readouterr().out
     assert f"{books / BOOK / 'revision.toml'} differs from a fresh build" in out
     assert "FAILED: 1 file(s) out of date" in out
-    assert cli.main(["--books-dir", str(books)]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 1
     assert "the EPUB has changed since the revision" in capsys.readouterr().out
 
 
@@ -719,21 +720,21 @@ def test_a_later_revision_rewrites_the_record(
     shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     books = layout(tmp_path, "<p>The cat sat.</p>")
-    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     before = recorded(books)
     change_story(books)
     set_revised(books, "2026-01-02T03:04:06Z")
-    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     after = recorded(books)
     assert before is not None and after is not None
     assert after.revised == datetime(2026, 1, 2, 3, 4, 6, tzinfo=UTC)
     assert after.contents != before.contents
     assert "ran" in unglossed(output(books))
-    assert cli.main(["--books-dir", str(books), "--check"]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books), "--check"]) == 0
 
     # A later revision with nothing else changed is recorded too.
     set_revised(books, "2026-02-01T00:00:00Z")
-    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     latest = recorded(books)
     assert latest == epub.Record(datetime(2026, 2, 1, tzinfo=UTC), after.contents)
 
@@ -743,10 +744,10 @@ def test_a_revision_earlier_than_the_record_fails(
 ) -> None:
     books = layout(tmp_path, "<p>The cat sat.</p>")
     set_revised(books, "2026-03-01T00:00:00Z")
-    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     capsys.readouterr()
     set_revised(books, "2026-02-01T00:00:00Z")
-    assert cli.main(["--books-dir", str(books)]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 1
     assert (
         f"revised in {books / BOOK / 'book.toml'}, 2026-02-01T00:00:00Z, is earlier "
         f"than the revision recorded in {books / BOOK / 'revision.toml'}, "
@@ -758,23 +759,23 @@ def test_check_fails_when_the_record_does_not_match(
     shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     books = layout(tmp_path, "<p>The cat sat.</p>")
-    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     # A new revision in book.toml that `make books` has not recorded yet.
     set_revised(books, "2026-01-03T00:00:00Z")
     capsys.readouterr()
-    assert cli.main(["--books-dir", str(books), "--check"]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books), "--check"]) == 1
     out = capsys.readouterr().out
     assert f"{books / BOOK / 'revision.toml'} differs from a fresh build" in out
-    assert cli.main(["--books-dir", str(books)]) == 0
-    assert cli.main(["--books-dir", str(books), "--check"]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books), "--check"]) == 0
 
     (books / BOOK / "revision.toml").write_text("revised = 1\n", encoding="utf-8")
     capsys.readouterr()
-    assert cli.main(["--books-dir", str(books), "--check"]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books), "--check"]) == 1
     assert f"{books / BOOK / 'revision.toml'} differs from a fresh build" in (
         capsys.readouterr().out
     )
-    assert cli.main(["--books-dir", str(books)]) == 2
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 2
     assert "not a revision record as `make books` writes it" in (
         capsys.readouterr().out
     )
@@ -806,8 +807,15 @@ def test_the_output_does_not_depend_on_the_hash_seed(tmp_path: Path) -> None:
             capture_output=True,
             env={**os.environ, "PYTHONHASHSEED": seed},
         )
-        written.append((out / BOOK / "text" / OUTPUT).read_bytes())
+        written.append(
+            (
+                (out / BOOK / "text" / OUTPUT).read_bytes(),
+                (out / BOOK / "decisions" / "stories.tsv").read_bytes(),
+            )
+        )
     assert written[0] == written[1]
+    # The decisions file has rows to compare: the dot of Rome rests on the entity recognizer, and the build ran the second readings.
+    assert b"dot-entity" in written[0][1]
 
 
 # --- errors -------------------------------------------------------------------
@@ -825,7 +833,7 @@ def test_an_upstream_that_is_not_checked_out_names_the_command(
         raise AssertionError("spaCy was loaded")
 
     monkeypatch.setattr(cli, "Transliterator", no_spacy)
-    assert cli.main(["--books-dir", str(books), "--check"]) == 2
+    assert cli.main([SKIP, "--books-dir", str(books), "--check"]) == 2
     out = capsys.readouterr().out
     assert f"{BOOK} cannot be built: {upstream} is not checked out." in out
     assert f"    git submodule update --init {upstream}\n" in out
@@ -840,7 +848,7 @@ def test_a_missing_element_is_reported_with_the_file(
         manifest.read_text(encoding="utf-8").replace('"the-cat"', '"the-bat"'),
         encoding="utf-8",
     )
-    assert cli.main(["--books-dir", str(books)]) == 2
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 2
     out = capsys.readouterr().out
     source = books / "upstream" / UPSTREAM / SOURCE
     assert (
@@ -1153,7 +1161,7 @@ def test_an_unused_story_rule_fails_even_when_another_file_would_use_it(
 ) -> None:
     books = two_sources(tmp_path, "<p>The cat sat.</p>", "<p>The xyzzy sang.</p>")
     story_tier(books, "stories", spelling=[["xyzzy", "·Owe", ""]])
-    assert cli.main(["--books-dir", str(books)]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 1
     out = capsys.readouterr().out
     assert "1 story-tier fix-up rules decided nothing in their story" in out
     where = books / BOOK / "fixups" / "stories" / "spellings.tsv"
@@ -1194,7 +1202,7 @@ def test_a_fixup_directory_that_is_not_a_tier_stops_the_build(
 ) -> None:
     books = layout(tmp_path, "<p>The cat sat.</p>")
     (books / directory).mkdir(parents=True)
-    assert cli.main(["--books-dir", str(books)]) == 2
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 2
     assert f"{books / directory}: {message}" in capsys.readouterr().out
 
 
@@ -1256,7 +1264,7 @@ def test_a_word_in_a_template_is_reported_at_its_line_in_the_template(
         template.read_text(encoding="utf-8").replace("The cover", "The xyzzy cover"),
         encoding="utf-8",
     )
-    assert cli.main(["--books-dir", str(books)]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 1
     out = capsys.readouterr().out
     assert f"    {template}\n" in out
     # The two lines of the comment are removed from the file, and the report counts them.
@@ -1357,7 +1365,7 @@ def test_a_colophon_in_another_form_stops_the_build(
     colophon.write_text(
         UPSTREAM_COLOPHON.replace("a painting", "an etching"), encoding="utf-8"
     )
-    assert cli.main(["--books-dir", str(books)]) == 2
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 2
     assert f"{BOOK} cannot be built: {colophon}: the paragraph “The cover page" in (
         capsys.readouterr().out
     )
@@ -1372,7 +1380,7 @@ def test_an_edition_url_that_is_not_the_upstream_edition_stops_the_build(
         opf.read_text(encoding="utf-8").replace("/stories<", "/tales<"),
         encoding="utf-8",
     )
-    assert cli.main(["--books-dir", str(books)]) == 2
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 2
     assert (
         f"{BOOK} cannot be built: {books / BOOK / 'book.toml'}: edition-url {EDITION} "
         f"is not the URL of the upstream edition, "
@@ -1401,18 +1409,18 @@ def test_the_cover_is_copied_and_checked(
 ) -> None:
     books = layout(tmp_path, "<p>The cat sat.</p>")
     cover = books / BOOK / "images" / "cover.svg"
-    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     assert f"wrote {cover}\n" in capsys.readouterr().out
     assert cover.read_bytes() == COVER
     cover.write_bytes(b"<svg/>")
     (cover.parent / "old.jpg").write_bytes(b"")
     (cover.parent / ".DS_Store").write_bytes(b"")
-    assert cli.main(["--books-dir", str(books), "--check"]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books), "--check"]) == 1
     out = capsys.readouterr().out
     assert f"{cover} differs from a fresh build" in out
     assert f"{cover.parent / 'old.jpg'} is not produced by the build" in out
     assert ".DS_Store" not in out
-    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     assert cover.read_bytes() == COVER
     assert sorted(p.name for p in cover.parent.iterdir()) == [".DS_Store", "cover.svg"]
 
@@ -1423,7 +1431,7 @@ def test_a_cover_that_needs_another_file_stops_the_build(
     books = layout(tmp_path, "<p>The cat sat.</p>")
     upstream = books / "upstream" / UPSTREAM / "src/epub/images/cover.svg"
     upstream.write_bytes(b'<svg><image xlink:href="cover.jpg"/></svg>')
-    assert cli.main(["--books-dir", str(books)]) == 2
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 2
     assert (
         f"{upstream}: <image> refers to cover.jpg, which a copy of the cover would "
         f"not have"
@@ -1549,13 +1557,13 @@ def test_an_endnote_has_its_own_story_tier_and_reports_upstream_lines(
         ("note-3", "The xyzzy note.", "stories.xhtml"),
     )
     books = with_notes(tmp_path, notes)
-    assert cli.main(["--books-dir", str(books)]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 1
     out = capsys.readouterr().out
     where = books / "upstream" / UPSTREAM / NOTES
     # The xyzzy note is on line 17 of the upstream file, after the two notes before it, although it is the first note of the book's file.
     assert f"    {where}\n      unmatched “xyzzy”, line 17:" in out
     story_tier(books, "endnotes", spelling=[["xyzzy", "·Zoo·It·Zoo·It", ""]])
-    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     written = (books / BOOK / "text" / "endnotes.xhtml").read_text(encoding="utf-8")
     assert f'<span title="xyzzy">{qs("·Zoo·It·Zoo·It")}</span>' in written
 
@@ -1691,11 +1699,11 @@ def test_the_build_copies_the_pictures_to_images(
         'file = "a.png"\nalt = "A cat."\nafter = "The cat ran."\n',
         pictures=("a.png",),
     )
-    assert cli.main(["--books-dir", str(books)]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     images = books / BOOK / "images"
     assert (images / "a.png").read_bytes() == PNG
     assert sorted(p.name for p in images.iterdir()) == ["a.png", "cover.svg"]
-    assert cli.main(["--books-dir", str(books), "--check"]) == 0
+    assert cli.main([SKIP, "--books-dir", str(books), "--check"]) == 0
 
 
 def test_a_report_after_an_illustration_gives_the_upstream_line(
@@ -1708,7 +1716,7 @@ def test_a_report_after_an_illustration_gives_the_upstream_line(
     )
     (books / BOOK / "illustrations").mkdir()
     (books / BOOK / "illustrations" / "a.png").write_bytes(PNG)
-    assert cli.main(["--books-dir", str(books)]) == 1
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 1
     assert f"unmatched “xyzzy”, line {FIRST_LINE + 1}:" in capsys.readouterr().out
 
 
