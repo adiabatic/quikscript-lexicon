@@ -115,6 +115,17 @@ class SecondOpinionError(Exception):
     """The second readings cannot be made, because en_core_web_trf or a package it needs is not installed. The message names the command that installs them."""
 
 
+def not_loaded(error: object) -> SecondOpinionError:
+    """The error for second readings that cannot be made, which says why (`error`) and names the command that installs what they need."""
+    return SecondOpinionError(
+        f"the check of doubtful words needs the spaCy model {TRANSFORMER} "
+        f"and PyTorch, which could not be loaded ({error}). They are in "
+        f"the dev dependency group. Install them with:\n"
+        f"    {INSTALL}\n"
+        f"{SKIP} runs without the check."
+    )
+
+
 class Reading(NamedTuple):
     """The second readings of one run's analysis copy.
 
@@ -155,14 +166,7 @@ class SecondOpinion:
         try:
             self.transformer = pipeline(TRANSFORMER)
         except (OSError, ImportError, ValueError) as error:
-            raise SecondOpinionError(
-                f"the check of doubtful words needs the spaCy model {TRANSFORMER} "
-                f"and PyTorch, which could not be loaded ({error}). They are in "
-                f"the dev dependency group. Install them with:\n"
-                f"    {INSTALL}\n"
-                f"{SKIP} builds without the check, and then writes and compares "
-                f"no decisions file."
-            ) from error
+            raise not_loaded(error) from error
         self.parser = pipeline(MODEL, parser=True)
 
     def read(self, texts: Sequence[str]) -> list[Reading]:

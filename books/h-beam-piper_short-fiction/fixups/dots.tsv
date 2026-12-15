@@ -1,0 +1,2 @@
+word	phrase	dot	note
+astounding	Astounding Science Fiction	no	the first word of the magazine’s name, in the colophon and the Uncopyright; a periodical’s name is a title, which takes no dot for being a title, by the owner’s ruling, and no word of it is a name; spaCy marks it as an organization’s name

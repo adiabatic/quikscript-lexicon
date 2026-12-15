@@ -554,17 +554,20 @@ def test_a_successful_build_writes_the_text_and_a_summary(
     shared_spacy: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     paragraph = '<p>The cat chanted <i xml:lang="x-chthonic">fhtagn</i>.</p>'
-    books = layout(
-        tmp_path, paragraph, book={"spelling": [["fhtagn", "·Fee·Tea·Ah·Gay·No", ""]]}
-    )
+    books = layout(tmp_path, paragraph, book={"spelling": [["xyzzy", "·Eat", ""]]})
+    # A word of a converted language is decided in its story's tier (the check “foreign”).
+    story_tier(books, "stories", spelling=[["fhtagn", "·Fee·Tea·Ah·Gay·No", ""]])
+    assert cli.main([SKIP, "--books-dir", str(books)]) == 1
+    assert "unused spelling “xyzzy”" in capsys.readouterr().out
+    (books / BOOK / "fixups" / "spellings.tsv").unlink()
     assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     out = capsys.readouterr().out
     assert f"wrote {books / BOOK / 'text' / OUTPUT}" in out
     # 8 words of the story, and 53 of the front and back matter.
     assert (
         f"{BOOK}: 61 words in Quikscript; fix-up rules used: "
-        f"0 of 0 in the collection tier, 1 of 1 in the book tier, "
-        f"0 of 0 in the story tiers"
+        f"0 of 0 in the collection tier, 0 of 0 in the book tier, "
+        f"1 of 1 in the story tiers"
     ) in out
     assert "collection tier: 0 of 0 fix-up rules used by at least one book" in out
     assert unglossed(output(books)) == extracted(paragraph)
@@ -594,14 +597,14 @@ def test_check_reports_a_stale_file_and_writes_nothing(
     assert f"{text / OUTPUT} is missing" in out
     assert f"{books / BOOK / 'images' / 'cover.svg'} is missing" in out
     assert f"{books / BOOK / 'revision.toml'} is missing" in out
-    # The story, the four files of the front and back matter, the cover, and the record of the EPUB's revision.
-    assert "FAILED: 7 file(s) out of date; run `make books`" in out
+    # The story, the four files of the front and back matter, the decisions file of each of the five, the cover, and the record of the EPUB's revision.
+    assert "FAILED: 12 file(s) out of date; run `make books`" in out
     assert not text.exists()
     assert not (books / BOOK / "revision.toml").exists()
 
     assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     assert cli.main([SKIP, "--books-dir", str(books), "--check"]) == 0
-    assert "OK: 7 file(s) of 1 book(s) match a fresh build" in capsys.readouterr().out
+    assert "OK: 12 file(s) of 1 book(s) match a fresh build" in capsys.readouterr().out
 
     stale = output(books).replace("</p>", "</p> ", 1)
     (text / OUTPUT).write_text(stale, encoding="utf-8")

@@ -1,4 +1,7 @@
-"""The decisions file of each file of a book's text: one row for each decision the converter made about a word without a proofreading mark, with what it rests on, and the flags of the check of doubtful words (docs/books.md#the-decisions-files)."""
+"""The decisions file of each file of a book's text: one row for each decision the converter made about a word without a proofreading mark, with what it rests on (docs/books.md#the-decisions-files), and the places where a second reading of the text disagrees with a decision, which the check of doubtful words fails on (docs/books.md#doubtful-words).
+
+A decisions file is committed, so its rows rest only on what the text itself rests on: the tags and named entities of the converter's own model, the lexicon and the fix-ups. The second readings come from two more statistical models, whose output can differ between machines, so what they say is returned apart from the rows, as `Disagreement`s, and is never written to a decisions file.
+"""
 
 from __future__ import annotations
 
@@ -27,6 +30,7 @@ from qslex.latin2qs import (
     Status,
     Transliteration,
     Transliterator,
+    fold_accents,
     neighbor,
 )
 
@@ -53,15 +57,18 @@ BEFORE = "before-to"
 LETTER = "letter"
 DROPPED = "apostrophe"
 FULL = "full-form"
+FOLDED = "folded"
 
 DOT_KINDS = frozenset(
     {DOT_ENTITY, DOT_TITLE, NO_DOT_NNP, NO_DOT_MID, NO_DOT_NORP, NO_DOT_INSIDE}
 )
 
-# The flags. TRF and PARSE are the two signals of the check of doubtful words, and a row of the kind TAG that has either is a doubtful word.
+# The one flag of a row.
+WIDE = "wide"
+
+# The signals of a disagreement. TRF and PARSE are the two signals of the check of doubtful words, and a word the tag decided that has either is a doubtful word.
 TRF = "trf"
 PARSE = "parse"
-WIDE = "wide"
 TRF_ENTITY = "trf-entity"
 SIGNALS = frozenset({TRF, PARSE})
 
@@ -82,6 +89,8 @@ WORD_KEYED = frozenset(
     }
 )
 CONTEXTUAL = frozenset({Kind.RESPELLING, Kind.READING})
+# The kinds of rule that spell a word the lexicon lacks.
+WORD_KINDS = frozenset({Kind.PRONUNCIATION, Kind.ALIAS, Kind.SPELLING, Kind.CLITIC})
 # The kinds of rule that apply inside a phrase, or everywhere with an empty one. An initials row is neither these nor word-keyed: it applies only before its name.
 PHRASED = frozenset({Kind.RESPELLING, Kind.READING, Kind.DOT})
 PROPER_TAGS = frozenset({"NNP", "NNPS"})
@@ -107,8 +116,8 @@ class Decision:
     - `kind`: what decided: `TAG`, the name of a fix-up file's kind of rule, or one of the other kinds above.
     - `chosen`: what was written: for a spelling its IPA, its letter names and the C5 tags of its rows, and for a namer dot `dot` or `no dot`.
     - `alternatives`: what else could have been written, in the same form, joined with ` | `.
-    - `evidence`: what the decision rests on, joined with `; `: the Penn tag, the named entity, the rules' files and lines, and for a flag what the other reading says.
-    - `flags`: the flags, in the order `TRF`, `PARSE`, `TRF_ENTITY`, `WIDE`.
+    - `evidence`: what the decision rests on, joined with `; `: the Penn tag, the named entity, and the rules' files and lines.
+    - `flags`: `WIDE`, or nothing.
     """
 
     line: int
@@ -119,11 +128,6 @@ class Decision:
     alternatives: str
     evidence: str
     flags: tuple[str, ...] = ()
-
-    @property
-    def doubtful(self) -> bool:
-        """True for a word the tag decided that a signal of the check of doubtful words flags. A respelling or a reading that decides the word gives the row another kind, so it is not doubtful."""
-        return self.kind == TAG and not SIGNALS.isdisjoint(self.flags)
 
     def row(self) -> str:
         """The row as the file writes it, without the line ending."""
@@ -138,6 +142,36 @@ class Decision:
             ",".join(self.flags),
         )
         return "\t".join(" ".join(field.split()) for field in fields)
+
+
+@dataclass(frozen=True)
+class Disagreement:
+    """One decision that a second reading of the text would make another way (docs/books.md#doubtful-words). It is reported by the build and is not part of a decisions file.
+
+    - `line`, `word`, `excerpt`, `kind` and `chosen`: as the decision's row has them.
+    - `evidence`: the row's evidence, then what each disagreeing reading says, joined with `; `.
+    - `signals`: the readings that disagree, in the order `TRF`, `PARSE`, `TRF_ENTITY`.
+    """
+
+    line: int
+    word: str
+    excerpt: str
+    kind: str
+    chosen: str
+    evidence: str
+    signals: tuple[str, ...]
+
+    @property
+    def doubtful(self) -> bool:
+        """True for a word the tag decided that a signal of the check of doubtful words flags, which fails the build. A respelling or a reading that decides the word gives its row another kind, so it is not doubtful."""
+        return self.kind == TAG and not SIGNALS.isdisjoint(self.signals)
+
+
+class Decided(NamedTuple):
+    """What `decide()` returns for one converted file: the rows of its decisions file, and the disagreements of the second readings, which are empty without them. Both are in the order of the file."""
+
+    decisions: list[Decision]
+    disagreements: list[Disagreement]
 
 
 def table(decisions: Sequence[Decision]) -> str:
@@ -291,6 +325,28 @@ def _key(token: Token) -> str:
     return token.lower_.replace(APOSTROPHE, "'")
 
 
+def folded_from(
+    transliterator: Transliterator,
+    fixups: CompiledFixups,
+    piece: Piece,
+    token: Token,
+) -> str | None:
+    """The folded key that the matched piece `piece`, written from `token`, was looked up by, or None when it was not looked up through accent folding (docs/latin2qs.md#accent-folding).
+
+    The converter folds a key only when neither the lexicon nor a word fix-up spells it as written, and a respelling or a reading decides a word before any lookup.
+    """
+    own = _key(token)
+    folded = fold_accents(own)
+    if (
+        folded == own
+        or piece.status is not Status.MATCHED
+        or any(rule.kind in CONTEXTUAL for rule in piece.fixups)
+        or transliterator.rows(own, fixups) is not None
+    ):
+        return None
+    return folded
+
+
 def _locations(rules: Sequence[Rule]) -> str:
     return ", ".join(rule.location for rule in sorted(rules, key=_order))
 
@@ -336,25 +392,29 @@ def decide(
     options: Options,
     wide: Callable[[Rule], bool],
     second: SecondOpinion | None = None,
-) -> list[Decision]:
+) -> Decided:
     """The decisions of one converted file, in the order of the file: `result` is the file as `transliterator` converted it with `fixups` and `options`, `lines` maps a line of the converted text to the line of the upstream file, and `wide` says whether a rule is of the collection or book tier.
 
-    With `second`, the rows have the flags of the check of doubtful words, `TRF`, `PARSE` and `TRF_ENTITY`. Without it they have none of the three, and no row is doubtful.
+    The rows are the same with and without `second`. With it, the result also has each decision that a second reading would make another way, as a `Disagreement`. Without it there is none, and no word is doubtful.
     """
     file = _File(transliterator, fixups, options, wide)
     runs = [run for run in result.runs if run.pieces]
     readings: Sequence[Reading | None] = [None] * len(runs)
     if second is not None:
         readings = second.read([run.analysis for run in runs])
-    found: list[Decision] = []
+    found = Decided([], [])
     for run, reading in zip(runs, readings, strict=True):
-        found.extend(_run_decisions(file, run, reading, lines))
+        _run_decisions(file, run, reading, lines, found)
     return found
 
 
 def _run_decisions(
-    file: _File, run: Run, reading: Reading | None, lines: Callable[[int], int]
-) -> list[Decision]:
+    file: _File,
+    run: Run,
+    reading: Reading | None,
+    lines: Callable[[int], int],
+    found: Decided,
+) -> None:
     transliterator, fixups, options = file.transliterator, file.fixups, file.options
     doc = run.doc
     pieces = run.pieces
@@ -381,11 +441,9 @@ def _run_decisions(
         other,
         {token.i: entity for entity in doc.ents for token in entity},
     )
-    found: list[Decision] = []
     for i, piece in enumerate(pieces):
         if piece.status in QUIKSCRIPT:
-            found.extend(_piece_decisions(file, facts, i, lines(piece.line)))
-    return found
+            _piece_decisions(file, facts, i, lines(piece.line), found)
 
 
 class _Run(NamedTuple):
@@ -399,13 +457,13 @@ class _Run(NamedTuple):
     entity_of: Mapping[int, Span]
 
 
-def _piece_decisions(file: _File, facts: _Run, i: int, line: int) -> list[Decision]:
-    """The rows of the piece `i` of a run, which is written in Quikscript and is on the upstream line `line`."""
+def _piece_decisions(file: _File, facts: _Run, i: int, line: int, out: Decided) -> None:
+    """Add to `out` the rows of the piece `i` of a run, which is written in Quikscript and is on the upstream line `line`, and the disagreements of the second readings about them."""
     transliterator, options = file.transliterator, file.options
     run, reading, same, bare, other, entity_of = facts
     pieces = run.pieces
     piece, token = pieces[i], run.doc[i]
-    found: list[Decision] = []
+    found = out.decisions
     word = piece.text
     shown = excerpt(run, i)
     own = _key(token)
@@ -420,14 +478,7 @@ def _piece_decisions(file: _File, facts: _Run, i: int, line: int) -> list[Decisi
         alternatives: Sequence[str],
         evidence: Sequence[str],
         flags: Collection[str] = (),
-        *,
-        line: int = line,
-        word: str = word,
-        shown: str = shown,
     ) -> None:
-        ordered = tuple(
-            flag for flag in (TRF, PARSE, TRF_ENTITY, WIDE) if flag in flags
-        )
         found.append(
             Decision(
                 line,
@@ -437,9 +488,26 @@ def _piece_decisions(file: _File, facts: _Run, i: int, line: int) -> list[Decisi
                 chosen,
                 " | ".join(alternatives),
                 "; ".join(evidence),
-                ordered,
+                tuple(flag for flag in (WIDE,) if flag in flags),
             )
         )
+
+    def differ(
+        kind: str, chosen: str, evidence: Sequence[str], readings: Collection[str]
+    ) -> None:
+        """Record that the second readings named by `readings` would make this decision another way."""
+        if readings:
+            out.disagreements.append(
+                Disagreement(
+                    line,
+                    word,
+                    shown,
+                    kind,
+                    chosen,
+                    "; ".join(evidence),
+                    tuple(s for s in (TRF, PARSE, TRF_ENTITY) if s in readings),
+                )
+            )
 
     def signals(key: str, alone: str) -> tuple[list[str], set[str]]:
         """The evidence and the flags of the two signals, for a word whose tag alone selects the spelling `alone`."""
@@ -478,14 +546,15 @@ def _piece_decisions(file: _File, facts: _Run, i: int, line: int) -> list[Decisi
         flags: set[str] = set()
         if any(file.wide(rule) for rule in contextual):
             flags.add(WIDE)
+        more: list[str] = []
+        flagged: set[str] = set()
         if alone is not None and contextual[0].kind is Kind.RESPELLING:
             evidence.append(f"{tag_evidence(own)} alone writes {letter_names(alone)}")
             more, flagged = signals(own, alone)
-            evidence += more
-            flags |= flagged
+        chosen = file.described(piece.key, piece.spelling)
         add(
             contextual[0].kind.value,
-            file.described(piece.key, piece.spelling),
+            chosen,
             [
                 file.described(own, s)
                 for s in every
@@ -494,6 +563,7 @@ def _piece_decisions(file: _File, facts: _Run, i: int, line: int) -> list[Decisi
             evidence,
             flags,
         )
+        differ(contextual[0].kind.value, chosen, [*evidence, *more], flagged)
     elif piece.status is Status.MATCHED:
         alone = file.alone(piece.key, piece.tag)
         letter = transliterator.letter_spellings.get(piece.key)
@@ -507,13 +577,28 @@ def _piece_decisions(file: _File, facts: _Run, i: int, line: int) -> list[Decisi
             and not (letter is not None and set(others) <= {letter})
         ):
             more, flagged = signals(piece.key, alone)
+            chosen = file.described(piece.key, piece.spelling)
             add(
                 TAG,
-                file.described(piece.key, piece.spelling),
+                chosen,
                 [file.described(piece.key, s) for s in others],
-                [tag_evidence(piece.key), *more],
-                flagged,
+                [tag_evidence(piece.key)],
             )
+            differ(TAG, chosen, [tag_evidence(piece.key), *more], flagged)
+
+    # --- a word looked up by its folded key -----------------------------
+    folded = folded_from(transliterator, file.fixups, piece, token)
+    if folded is not None:
+        spelled = [r for r in piece.fixups if r.kind in WORD_KINDS]
+        add(
+            FOLDED,
+            file.described(piece.key, piece.spelling),
+            [],
+            [
+                f"“{own}” looked up as “{folded}”",
+                _locations(spelled) if spelled else "the lexicon",
+            ],
+        )
 
     # --- rules of the collection and book tiers with no phrase --------
     by_kind: dict[Kind, list[Rule]] = {}
@@ -587,20 +672,17 @@ def _piece_decisions(file: _File, facts: _Run, i: int, line: int) -> list[Decisi
     if dot_kind:
         if initial:
             dot_evidence.append("first in its sentence")
-        flags = set()
+        chosen, alternatives = ("dot", ["no dot"]) if piece.dot else ("no dot", ["dot"])
+        add(dot_kind, chosen, alternatives, dot_evidence)
         if other is not None and other[i].dot != same[i].dot:
-            flags.add(TRF_ENTITY)
             assert reading is not None
             theirs = [
                 e
                 for e in reading.transformer.ents
                 if e.start_char < token.idx + len(token.text) and token.idx < e.end_char
             ]
-            dot_evidence.append(
-                "trf " + _entity_text(theirs[0]) if theirs else "trf no entity"
-            )
-        chosen, alternatives = ("dot", ["no dot"]) if piece.dot else ("no dot", ["dot"])
-        add(dot_kind, chosen, alternatives, dot_evidence, flags)
+            said = "trf " + _entity_text(theirs[0]) if theirs else "trf no entity"
+            differ(dot_kind, chosen, [*dot_evidence, said], {TRF_ENTITY})
 
     # --- other decisions that rest on a tag or an entity ---------------
     if (
@@ -641,20 +723,12 @@ def _piece_decisions(file: _File, facts: _Run, i: int, line: int) -> list[Decisi
         and piece.status is Status.MATCHED
     ):
         as_word = file.selected(own, LETTER_WORDS[own])[0][0]
-        flags = set()
         evidence = [f"tag {piece.tag}"]
+        chosen = "the letter " + file.described(own, piece.spelling)
+        add(LETTER, chosen, ["the word " + file.described(own, as_word)], evidence)
         if transformer is not None and transformer.tag_ == LETTER_WORDS[own]:
-            flags.add(TRF)
-            evidence.append(
-                f"trf tag {transformer.tag_} writes {letter_names(as_word)}"
-            )
-        add(
-            LETTER,
-            "the letter " + file.described(own, piece.spelling),
-            ["the word " + file.described(own, as_word)],
-            evidence,
-            flags,
-        )
+            said = f"trf tag {transformer.tag_} writes {letter_names(as_word)}"
+            differ(LETTER, chosen, [*evidence, said], {TRF})
     if piece.spelling == "" and own == "'":
         add(DROPPED, "nothing", [piece.text], [f"tag {piece.tag}"])
     sign = transliterator.contraction_words.get((own, ""))
@@ -675,4 +749,3 @@ def _piece_decisions(file: _File, facts: _Run, i: int, line: int) -> list[Decisi
             [letter_names(sign)],
             evidence,
         )
-    return found

@@ -2,9 +2,8 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 13	Ebooks	Quikscript Library. It is the Standard [Ebooks] edition, written in the Quikscript alphabet.	no-dot-nnp	no dot	dot	tag NNP	
 13	Quikscript	Standard Ebooks edition, written in the [Quikscript] alphabet.	name	dot	no dot	books/fixups/names.tsv:7	wide
 14	United	are believed to be in the [United] States public domain; that is, they	dot-entity	dot	no dot	entity GPE “United States”; tag NNP; also a common word	
-14	that	in the United States public domain; [that] is, they are believed to be	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/imprint/respellings.tsv:2; tag DT alone writes ·They·At·Tea; parse sign: advmod writes ·They·Tea	parse
+14	that	in the United States public domain; [that] is, they are believed to be	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/imprint/respellings.tsv:2; tag DT alone writes ·They·At·Tea	
 14	United	free of copyright restrictions in the [United] States. They may still be copyrighted	dot-entity	dot	no dot	entity GPE “United States”; tag NNP; also a common word	
 14	United	so readers located outside of the [United] States must check their local laws	dot-entity	dot	no dot	entity GPE “United States”; tag NNP; also a common word	
-14	Universal	the terms in the CC0 1.0 [Universal] Public Domain Dedication. For full license	dot-entity	dot	no dot	entity ORG “Universal Public Domain Dedication”; tag NNP; also a common word; trf entity LAW “the CC0 1.0 Universal Public Domain Dedication”	trf-entity
 14	Uncopyright	For full license information, see the [Uncopyright] at the end of this edition.	pronunciation	ʌnˈkɒpiraɪt ·Utter·No·Key·Ox·Pea·It·Roe·I·Tea (NN1)		books/fixups/pronunciations.tsv:159	wide
 14	Uncopyright	For full license information, see the [Uncopyright] at the end of this edition.	no-dot-nnp	no dot	dot	tag NNP	

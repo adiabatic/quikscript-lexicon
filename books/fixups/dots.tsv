@@ -11,3 +11,4 @@ project	Project Gutenberg	yes	Project Gutenberg is an organization’s name, wit
 transcriber		no	the signature of a transcriber’s note in Standard Ebooks’ endnotes, “—Transcriber”, which names a role and not a person; spaCy marks it as a named entity
 egyptology		no	the study of ancient Egypt, the name of a discipline and a common noun, which takes no dot; spaCy marks it as a named entity
 hittitology		no	the study of the Hittites, a common noun, which takes no dot, as egyptology takes none; spaCy marks it as a named entity
+universal	Universal Public Domain Dedication	no	the first word after the license’s identifier in the title of the CC0 1.0 Universal Public Domain Dedication, the legal text the imprint and the Uncopyright cite; a title of a work takes no dot for being a title, by the owner’s ruling, and no word of it is a name; spaCy marks it as an organization’s name

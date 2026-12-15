@@ -2791,6 +2791,9 @@ def main(argv: list[str] | None = None) -> int:
         # A collection-wide rule is normally unused by any one text, so only the most specific tier's unused rules fail the run.
         last = len(args.fixups) - 1
         for rule in compiled.unused(result.used_fixups()):
+            # An exceptions.tsv row waives a check of the caller that runs it, and this command runs none.
+            if rule.kind is Kind.EXCEPTION:
+                continue
             print(f"{rule.location}: unused {rule.describe()}", file=sys.stderr)
             if rule.tier == last:
                 status = 1

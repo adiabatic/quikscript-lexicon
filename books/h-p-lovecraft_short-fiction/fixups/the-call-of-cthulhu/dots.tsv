@@ -34,7 +34,7 @@ their	for Their mode of speech	yes	Their means the Old Ones; the capitalized pro
 they	Even now They talked	yes	They means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
 their	in Their tombs	yes	Their means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
 their	could Their language	yes	Their means the Old Ones; the capitalized pronoun takes the namer dot, as the owner decided
-seventeenth	Seventeenth Century Breton	no	an ordinal in the name of a period; spaCy marks it as a named entity
+seventeenth	Seventeenth Century Breton	no	the seventeenth century, which Lovecraft capitalizes; a period of time takes no dot, by the owner’s ruling; spaCy marks it as a named entity
 colonial	lovely Colonial houses	no	the colonial style of the houses; spaCy marks it as a named entity
 mystery	Mystery Derelict Found at Sea	no	the first word of a newspaper headline; spaCy marks it as a named entity
 new	Armed New Zealand Yacht	yes	the place New Zealand in a headline written in capitals; spaCy marks no named entity for it
@@ -54,7 +54,6 @@ black	Black-winged Ones	yes	the Black-winged Ones is a name with one dot, on its
 his	Cthulhu from His tomb	yes	His means Cthulhu, capitalized in reverence; the capitalized pronoun takes the namer dot, as the owner decided for They, Their and Them
 his	revive His subjects	yes	His means Cthulhu, capitalized in reverence; the capitalized pronoun takes the namer dot, as the owner decided for They, Their and Them
 his	resume His rule of earth	yes	His means Cthulhu, capitalized in reverence; the capitalized pronoun takes the namer dot, as the owner decided for They, Their and Them
-museum	the Museum at Hyde Park	yes	the museum in Sydney, dotted as it is in “the Museum in College Street”, as the owner decided; spaCy marks no named entity for it here
 second	Second Mate Johansen	yes	the whole rank Second Mate is the title before Johansen, so the dot goes on its first word, as on First in “First Mate Green”, as the owner decided; Mate and Johansen take none
 king	Old Town of King Harold	yes	a one-off the owner chose: King Harold Haardrada takes a dot of its own inside spaCy’s entity “Old Town of King Harold Haardrada”, which has its dot on Old; this is not a rule about King
 it	when It lumbered	yes	It means Cthulhu, capitalized in reverence; the capitalized pronoun takes the namer dot, as the owner decided for They, Their and Them
@@ -63,3 +62,5 @@ lascar	Two Lascar sailors	no	a people’s name used as a nationality word, which
 golden	Frazer’s Golden Bough	no	the first word of the book title The Golden Bough; a title of a work takes no dot for being a title, by the owner’s ruling, and neither word is a name; spaCy marks “Golden Bough” as a named entity; Frazer’s keeps its own dot
 witch-		no	the first word of the book title Witch-Cult in Western Europe; a title of a work takes no dot for being a title, by the owner’s ruling, and Western Europe, a place, keeps its own dot; spaCy marks “Witch-Cult” as an organization’s name; the tokenizer keeps the hyphen on Witch, and a phrase cannot end inside the compound, so the row has no phrase and applies to the story’s one Witch-
 dream	Dream Landscape	no	the first word of the title of Ardois-Bonnot’s painting; a title of a work takes no dot for being a title, by the owner’s ruling, and neither word is a name; spaCy marks it as the name of a work
+museum	Museum in College Street	no	the museum in Sydney, a common noun that Lovecraft capitalizes, which takes no dot, as the University of “Omnilingual” takes none by the owner’s ruling; College Street keeps its own dot; spaCy marks “Museum in College Street” as an organization’s name
+necronomicon	in the Necronomicon	no	the title of Lovecraft’s invented book; a title of a work takes no dot for being a title, and the owner ruled that the Necronomicon takes none; spaCy marks it as a named entity

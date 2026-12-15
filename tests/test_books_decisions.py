@@ -374,9 +374,61 @@ def test_two_builds_give_the_same_decisions(
     assert build(t, books, opinion).decisions == build(t, books, opinion).decisions
 
 
+def test_the_decisions_do_not_depend_on_the_second_readings(
+    t: Transliterator, parser: Language, tmp_path: Path
+) -> None:
+    # A committed file has to be the same on every machine, and the second readings come from models whose output can differ between machines. So a reading that disagrees about a tag, a letter and every entity changes no byte of the file.
+    books = layout(
+        tmp_path,
+        "<p>At Rome, Jack said that he would record it.</p>",
+        "<p>He wrote the letter A on the wall, and read it again.</p>",
+    )
+    story_tier(
+        books, "stories", respelling=[["read", "and read it", "red", "", "the past"]]
+    )
+    without = build(t, books)
+    agreeing = build(t, books, Second(parser))
+    differing = build(
+        t, books, Second(parser, {"that": "DT", "A": "DT", "read": "VB"}, False)
+    )
+    assert without.decisions == agreeing.decisions == differing.decisions
+    assert differing.doubtful and differing.disagreements
+    assert not without.doubtful and not without.disagreements
+    for text in without.decisions.values():
+        assert "trf" not in text and "parse" not in text
+    assert {row["flags"] for row in rows(without)} <= {"", "wide"}
+
+
 def test_letter_names_are_written_for_private_use_letters_only() -> None:
     assert letter_names(qs("·They·At·Tea")) == "·They·At·Tea"
     assert letter_names("21" + qs("·See·Tea")) == "21·See·Tea"
+
+
+# --- a word looked up by its folded key -----------------------------------------
+
+
+def test_a_word_looked_up_by_its_folded_key_has_a_row(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    books = layout(
+        tmp_path,
+        "<p>She sat in a café by the façade and held it in a visé.</p>",
+        shared={"alias": [["vise", "vice", "American spelling"]]},
+    )
+    found = rows(build(t, books))
+    # The lexicon has façade with its accent, so it is looked up as written and has no row.
+    assert not of(found, "façade")
+    (cafe,) = of(found, "café", "folded")
+    assert cafe["chosen"].startswith("ˈkæfeɪ ·Key·At·Fee·Eight (")
+    assert cafe["evidence"] == "“café” looked up as “cafe”; the lexicon"
+    assert cafe["flags"] == ""
+    (vise,) = of(found, "visé", "folded")
+    assert vise["chosen"].startswith("vaɪs ·Vie·I·See (")
+    assert vise["evidence"] == (
+        f"“visé” looked up as “vise”; {books / 'fixups' / 'aliases.tsv'}:2"
+    )
+    # The alias is a rule of a wide tier with no phrase, so it has its own row too.
+    assert of(found, "visé", "alias")[0]["flags"] == "wide"
 
 
 # --- the check of doubtful words ----------------------------------------------
@@ -385,13 +437,13 @@ def test_letter_names_are_written_for_private_use_letters_only() -> None:
 SAID_THAT = "<p>He said that it rained.</p>"
 
 
-def test_without_the_second_readings_no_row_has_a_signal_and_nothing_is_doubtful(
+def test_without_the_second_readings_nothing_is_doubtful(
     t: Transliterator, tmp_path: Path
 ) -> None:
     books = layout(tmp_path, SAID_THAT)
     result = build(t, books)
-    assert result.ok and not result.doubtful
-    assert all(not row["flags"] for row in rows(result))
+    assert result.ok and not result.doubtful and not result.disagreements
+    assert result.readings_summary() == "" and result.second_readings() == []
 
 
 def test_a_word_the_other_tag_writes_another_way_is_doubtful(
@@ -400,14 +452,14 @@ def test_a_word_the_other_tag_writes_another_way_is_doubtful(
     books = layout(tmp_path, SAID_THAT)
     assert build(t, books, Second(parser)).ok
     result = build(t, books, Second(parser, {"that": "DT"}))
+    # The row of the decisions file has the converter's own tag and nothing of the other reading.
     (that,) = of(rows(result), "that")
-    assert that["kind"] == "tag"
-    assert that["flags"] == "trf"
-    assert that["evidence"] == f"tag IN; trf tag DT writes {THAT_FULL}"
+    assert (that["kind"], that["evidence"], that["flags"]) == ("tag", "tag IN", "")
     assert not result.ok
     (doubt,) = result.doubtful
     assert doubt.word == "that"
     assert doubt.written == f"ðæt {THAT_SIGN} (AJ0, AV0, CJT)"
+    assert doubt.evidence == f"tag IN; trf tag DT writes {THAT_FULL}"
     assert doubt.places == ((FIRST_LINE, "He said [that] it rained."),)
     report = "\n".join(result.failures())
     assert "1 doubtful words (1 occurrences)" in report
@@ -416,6 +468,7 @@ def test_a_word_the_other_tag_writes_another_way_is_doubtful(
     )
     assert f"line {FIRST_LINE}: “He said [that] it rained.”" in report
     assert "can differ between machines" in report
+    assert "are in no committed file" in report
 
 
 def test_a_tag_that_selects_no_one_spelling_is_a_disagreement(
@@ -423,9 +476,8 @@ def test_a_tag_that_selects_no_one_spelling_is_a_disagreement(
 ) -> None:
     books = layout(tmp_path, SAID_THAT)
     result = build(t, books, Second(parser, {"that": "WRB"}))
-    (that,) = of(rows(result), "that")
-    assert that["flags"] == "trf"
-    assert that["evidence"] == "tag IN; trf tag WRB selects no one spelling"
+    (doubt,) = result.doubtful
+    assert doubt.evidence == "tag IN; trf tag WRB selects no one spelling"
 
 
 def test_a_tag_that_selects_the_same_spelling_is_no_disagreement(
@@ -434,8 +486,7 @@ def test_a_tag_that_selects_the_same_spelling_is_no_disagreement(
     books = layout(tmp_path, SAID_THAT)
     # The relative's tag is read as the conjunction's row, which is the row the converter's tag chose.
     result = build(t, books, Second(parser, {"that": "WDT"}))
-    assert result.ok
-    assert of(rows(result), "that")[0]["flags"] == ""
+    assert result.ok and not result.doubtful and not result.disagreements
 
 
 def test_occurrences_written_and_flagged_alike_are_one_entry(
@@ -449,7 +500,7 @@ def test_occurrences_written_and_flagged_alike_are_one_entry(
     assert "2 doubtful words" not in "\n".join(result.failures())
 
 
-def test_a_respelling_clears_a_doubtful_word_and_its_row_keeps_the_flag(
+def test_a_respelling_clears_a_doubtful_word_and_the_disagreement_is_still_listed(
     t: Transliterator, parser: Language, tmp_path: Path
 ) -> None:
     books = layout(tmp_path, SAID_THAT)
@@ -462,10 +513,26 @@ def test_a_respelling_clears_a_doubtful_word_and_its_row_keeps_the_flag(
     (that,) = of(rows(result), "that")
     assert that["kind"] == "respelling"
     assert that["chosen"] == f"ðæt {THAT_SIGN} (AJ0, AV0, CJT)"
-    assert that["flags"] == "trf"
+    # The row says what the converter's own tag would write, and nothing of the other reading.
     assert that["evidence"].endswith(
-        f"respellings.tsv:2; tag IN alone writes {THAT_SIGN}; "
-        f"trf tag DT writes {THAT_FULL}"
+        f"respellings.tsv:2; tag IN alone writes {THAT_SIGN}"
+    )
+    assert that["flags"] == ""
+    ((file, found),) = result.disagreements
+    assert file.endswith(SOURCE)
+    assert (found.kind, found.signals, found.doubtful) == (
+        "respelling",
+        ("trf",),
+        False,
+    )
+    assert found.evidence.endswith(f"trf tag DT writes {THAT_FULL}")
+    assert "0 namer dots" in result.readings_summary()
+    assert "1 words that a respelling decided" in result.readings_summary()
+    heading, where, line = result.second_readings()
+    assert heading.startswith("1 places where a second reading disagrees")
+    assert where.strip().endswith(SOURCE)
+    assert line.strip().startswith(
+        f"line {FIRST_LINE}: “that” in “He said [that] it rained.”: respelling, ðæt"
     )
 
 
@@ -480,35 +547,42 @@ def test_a_word_the_parse_reads_another_way_is_doubtful(
     (separate,) = of(rows(result), "separate")
     assert separate["kind"] == "tag"
     assert separate["chosen"].startswith("ˈsepərət ")
-    assert separate["flags"] == "parse"
-    assert "parse verb: " in separate["evidence"]
-    assert [doubt.word for doubt in result.doubtful] == ["separate"]
+    assert "parse" not in separate["evidence"] and separate["flags"] == ""
+    (doubt,) = result.doubtful
+    assert doubt.word == "separate" and "parse verb: " in doubt.evidence
 
 
-def test_a_letter_row_is_flagged_and_does_not_fail(
+def test_a_letter_the_other_tag_reads_as_a_word_is_listed_and_does_not_fail(
     t: Transliterator, parser: Language, tmp_path: Path
 ) -> None:
     books = layout(tmp_path, "<p>He wrote the letter A on the wall.</p>")
     result = build(t, books, Second(parser, {"A": "DT"}))
     (letter,) = of(rows(result), "A")
-    assert (letter["kind"], letter["flags"]) == ("letter", "trf")
-    assert letter["evidence"].endswith("trf tag DT writes ·Utter")
+    assert (letter["kind"], letter["flags"]) == ("letter", "")
     assert result.ok
+    # The A of “A. Author” in the front and back matter is listed too.
+    (found,) = [d for file, d in result.disagreements if file.endswith(SOURCE)]
+    assert (found.kind, found.signals) == ("letter", ("trf",))
+    assert found.evidence.endswith("trf tag DT writes ·Utter")
+    letters = sum(d.kind == "letter" for _, d in result.disagreements)
+    assert f"{letters} letters that could be words" in result.readings_summary()
 
 
-def test_a_dot_the_other_entities_would_change_is_flagged_and_does_not_fail(
+def test_a_dot_the_other_entities_would_change_is_listed_and_does_not_fail(
     t: Transliterator, parser: Language, tmp_path: Path
 ) -> None:
     books = layout(tmp_path, "<p>At Rome, Jack met a French girl.</p>")
-    agreeing = build(t, books, Second(parser))
-    assert all("trf-entity" not in row["flags"] for row in rows(agreeing))
+    assert not build(t, books, Second(parser)).disagreements
     result = build(t, books, Second(parser, entities=False))
     (rome,) = of(rows(result), "Rome")
-    assert rome["flags"] == "trf-entity"
-    assert rome["evidence"] == "entity GPE “Rome”; tag NNP; trf no entity"
-    # French has no dot with or without the entities, so the other reading changes nothing there.
-    assert of(rows(result), "French")[0]["flags"] == ""
+    assert rome["evidence"] == "entity GPE “Rome”; tag NNP" and rome["flags"] == ""
     assert result.ok
+    # French has no dot with or without the entities, so the other reading changes nothing there.
+    found = {d.word: d for _, d in result.disagreements}
+    assert "French" not in found
+    assert found["Rome"].signals == ("trf-entity",)
+    assert found["Rome"].evidence == "entity GPE “Rome”; tag NNP; trf no entity"
+    assert f"{len(found)} namer dots that" in result.readings_summary()
 
 
 # --- the dependency parse -------------------------------------------------------
@@ -741,7 +815,7 @@ def test_a_doubtful_word_fails_the_build_and_a_draft_still_writes_the_text(
     capsys.readouterr()
     assert (books / BOOK / "text" / "stories.xhtml").is_file()
     written = (books / BOOK / "decisions" / FILE).read_text(encoding="utf-8")
-    assert "\ttag\t" in written and written.rstrip().endswith("\ttrf")
+    assert "\ttag\t" in written and "trf" not in written
 
     story_tier(
         books, "stories", respelling=[["that", "said that it", "ðæt", "CJT", ""]]
@@ -775,10 +849,9 @@ def test_the_decisions_are_written_and_compared_as_the_text_is(
     assert cli.main(["--books-dir", str(books), "--check"]) == 1
     report = capsys.readouterr().out
     assert f"decisions/{FILE} differs from a fresh build" in report
-    # The rows that differ are shown, the committed one and the fresh one, and the report says that the flags can differ between machines.
+    # The rows that differ are shown, the committed one and the fresh one.
     assert "  - " in report and "\tdot-entity\tno dot\t" in report
     assert "  + " in report and "\tdot-entity\tdot\t" in report
-    assert "can differ between machines" in report
     assert "decisions/old.tsv is not produced by the build" in report
 
     assert cli.main(["--books-dir", str(books)]) == 0
@@ -786,13 +859,14 @@ def test_the_decisions_are_written_and_compared_as_the_text_is(
     assert not (decisions / "old.tsv").exists()
 
 
-def test_without_the_check_the_decisions_are_neither_written_nor_compared(
+def test_without_the_check_the_decisions_are_written_and_compared_all_the_same(
     t: Transliterator,
+    parser: Language,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    books = layout(tmp_path, SAID_THAT)
+    books = layout(tmp_path, "<p>At Rome, he said that it rained.</p>")
     monkeypatch.setattr(cli, "Transliterator", lambda lexicon: t)
 
     def unused() -> SecondOpinion:
@@ -801,9 +875,34 @@ def test_without_the_check_the_decisions_are_neither_written_nor_compared(
     monkeypatch.setattr(cli, "SecondOpinion", unused)
     assert cli.main([SKIP, "--books-dir", str(books)]) == 0
     assert (books / BOOK / "text" / "stories.xhtml").is_file()
-    assert not (books / BOOK / "decisions").exists()
+    written = (books / BOOK / "decisions" / FILE).read_bytes()
     assert cli.main([SKIP, "--books-dir", str(books), "--check"]) == 0
-    assert "OK: 7 file(s) of 1 book(s)" in capsys.readouterr().out
+    assert "OK: 12 file(s) of 1 book(s)" in capsys.readouterr().out
+    # A build with second readings that disagree about every entity compares the same files and finds them fresh.
+    monkeypatch.setattr(cli, "SecondOpinion", lambda: Second(parser, entities=False))
+    assert cli.main(["--books-dir", str(books), "--check"]) == 0
+    assert (books / BOOK / "decisions" / FILE).read_bytes() == written
+
+
+def test_the_build_counts_the_other_disagreements_and_an_option_lists_them(
+    stand_in: dict[str, str],
+    parser: Language,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    books = layout(tmp_path, "<p>At Rome, Jack met a French girl.</p>")
+    monkeypatch.setattr(cli, "SecondOpinion", lambda: Second(parser, entities=False))
+    assert cli.main(["--books-dir", str(books), "--check", "--out", str(tmp_path)]) == 1
+    report = capsys.readouterr().out
+    assert f"{BOOK}: second readings that fail nothing: " in report
+    assert "--second-readings lists them" in report
+    assert "trf no entity" not in report
+    cli.main(["--books-dir", str(books), "--check", "--second-readings"])
+    listed = capsys.readouterr().out
+    assert "places where a second reading disagrees with a decision" in listed
+    assert "“Rome” in “At [Rome], Jack met a French girl.”: dot-entity, dot; " in listed
+    assert "trf no entity" in listed
 
 
 def test_a_missing_transformer_model_stops_the_build_and_names_the_command(
@@ -906,6 +1005,5 @@ def test_the_transformer_model_flags_a_past_tense_read(
     result = build(t, books, real)
     (read,) = of(rows(result), "read")
     assert read["chosen"].startswith("riːd ")
-    assert "trf" in read["flags"].split(",")
-    assert "writes ·Roe·Et·Day" in read["evidence"]
-    assert [doubt.word for doubt in result.doubtful] == ["read"]
+    (doubt,) = result.doubtful
+    assert doubt.word == "read" and "writes ·Roe·Et·Day" in doubt.evidence

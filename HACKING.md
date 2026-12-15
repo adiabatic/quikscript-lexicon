@@ -21,6 +21,8 @@ git submodule update --init
 
 `make check` fails without them, and its message gives that command. [`books/README.md`](books/README.md) describes the books, and [`docs/books.md`](docs/books.md) the build.
 
+`uv run python -m qslex.books reach` reports what the fix-up rows shared by a book’s stories decide in the stories the book does not build yet ([`docs/books.md`](docs/books.md#the-reach-report)). It is run on demand, and `make check` does not run it.
+
 [`docs/pipeline.md`](docs/pipeline.md#regenerating) explains how `make check` catches an out-of-date `lexicon/`, and what a corpus bump involves.
 
 Every push to `master` publishes to GitHub Pages ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). The workflow runs `make pages`, which copies the committed `site/` and builds the books' web pages and EPUBs from the committed text into `tmp/site`, runs `make validate-epub` on the EPUBs, and publishes that directory. It does not rebuild `site/`, so it publishes whatever `make site` last wrote. The books' web pages and EPUBs are not committed; the workflow builds them with a Python that has no packages installed and without the submodules ([`docs/books.md`](docs/books.md#the-web-edition)). A book's EPUB cannot change without a later `revised` in its `book.toml`: `make books` fails until it is set ([`docs/books.md`](docs/books.md#the-revision-record)).

@@ -1,0 +1,2 @@
+word	phrase	dot	note
+la	La Rivolta	no	the article of the title of the cover’s painting; a title of a work takes no dot for being a title, by the owner’s ruling, and neither word of La Rivolta, the revolt, is a name; spaCy marks “La Rivolta” as a named entity

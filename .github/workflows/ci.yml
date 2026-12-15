@@ -17,12 +17,13 @@ jobs:
           node-version-file: editor/server/package.json
           cache: npm
           cache-dependency-path: editor/*/package-lock.json
+      # The cache is saved with its pre-built wheels (prune-cache is false by default in this version), so PyTorch and the transformer model are downloaded only when uv.lock changes.
       - uses: astral-sh/setup-uv@v10.0.1
         with:
           enable-cache: true
       # The dev group has en_core_web_trf and PyTorch, which the book build's check of doubtful words needs (docs/books.md#doubtful-words). On Linux, pyproject.toml takes PyTorch from its CPU-only index, so no CUDA package is installed.
       - run: uv sync --locked
-      # `make check` builds the books with that check and compares their text and decisions files with the committed ones. A decisions file whose flags differ here from the machine that committed it fails this step, and the log shows the rows (docs/books.md#freshness).
+      # `make check` builds the books with that check and compares their text and decisions files with the committed ones. Neither depends on the transformer model: what it and the dependency parse disagree with is printed and never committed, so this step fails for it only on a doubtful word that no respelling decides (docs/books.md#freshness).
       - run: make check
       # The books' EPUBs are built as the Pages workflow builds them and checked with epubveri, which tools/epubveri.sh downloads. An EPUB with an error or a warning fails the job.
       - run: make pages validate-epub

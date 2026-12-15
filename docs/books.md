@@ -1,6 +1,6 @@
 # Books
 
-This is the spec for [`src/qslex/books/`](../src/qslex/books), which builds the Quikscript text of the books under [`books/`](../books). Each book is made from a [Standard Ebooks](https://standardebooks.org/) source repository: either the whole of a collection, whose stories are added to the book one at a time, or one story taken out of a collection. Each story is converted by the [transliterator](latin2qs.md) with [fix-ups](fixups.md). The build lists the decisions the converter made without a proofreading mark ([the decisions files](#the-decisions-files)) and fails on the ones a second model reads another way ([doubtful words](#doubtful-words)). It also writes the book's front and back matter from shared templates ([The front and back matter](#the-front-and-back-matter)), writes the notes its stories refer to ([Endnotes](#endnotes)), puts in the illustrations its manifest declares ([Illustrations](#illustrations)), and copies Standard Ebooks' cover ([The cover](#the-cover)). A second command, `site`, makes web pages from those files ([the web edition](#the-web-edition)), and a third, `epub`, makes an EPUB of each book from the same files ([the EPUB edition](#the-epub-edition)). The build records a digest of each book's EPUB with the book's revision, so the EPUB cannot change without a new revision ([the revision record](#the-revision-record)).
+This is the spec for [`src/qslex/books/`](../src/qslex/books), which builds the Quikscript text of the books under [`books/`](../books). Each book is made from a [Standard Ebooks](https://standardebooks.org/) source repository: either the whole of a collection, whose stories are added to the book one at a time, or one story taken out of a collection. Each story is converted by the [transliterator](latin2qs.md) with [fix-ups](fixups.md). The build lists the decisions the converter made without a proofreading mark ([the decisions files](#the-decisions-files)), fails on the ones a second model reads another way ([doubtful words](#doubtful-words)), and fails on a departure from a convention that no exception records ([the convention checks](#the-convention-checks)). A report that is run on demand shows what the fix-ups shared by a book’s stories decide in the stories the book does not have yet ([the reach report](#the-reach-report)). It also writes the book's front and back matter from shared templates ([The front and back matter](#the-front-and-back-matter)), writes the notes its stories refer to ([Endnotes](#endnotes)), puts in the illustrations its manifest declares ([Illustrations](#illustrations)), and copies Standard Ebooks' cover ([The cover](#the-cover)). A second command, `site`, makes web pages from those files ([the web edition](#the-web-edition)), and a third, `epub`, makes an EPUB of each book from the same files ([the EPUB edition](#the-epub-edition)). The build records a digest of each book's EPUB with the book's revision, so the EPUB cannot change without a new revision ([the revision record](#the-revision-record)).
 
 The package calls only the public API of `qslex.latin2qs` and `qslex.fixups`: for example, it takes the words of a phrase from `Piece.words`, its excerpts of unresolved words from `excerpt()`, which strict mode uses too, and the Doc of each run from `Run.doc` ([What a decision rests on](latin2qs.md#what-a-decision-rests-on)). `tests/test_books.py` fails when it imports a name that begins with an underscore from either module, or reads such an attribute.
 
@@ -41,12 +41,15 @@ uv run python -m qslex.books h-p-lovecraft_short-fiction       # build one book
 uv run python -m qslex.books --check                           # what `make check` runs
 uv run python -m qslex.books --draft h-p-lovecraft_short-fiction
 uv run python -m qslex.books --draft --no-doubt-check h-p-lovecraft_short-fiction
+uv run python -m qslex.books --check --second-readings        # also list what the second readings disagree about
+uv run python -m qslex.books reach --rule mate                # the reach report, for one rule
 ```
 
 - `BOOK …` names books by their directory under `books/`. With none, every directory there that has a `book.toml` is built, in name order.
 - `--check` builds in memory and writes nothing. It fails when a book fails one of [the checks](#the-checks), when a file in a book’s `text/`, `decisions/` or `images/` directory is missing, differs from a fresh build, or is not produced by the build, such as an endnotes file for a book whose stories no longer refer to a note, or when the book’s `revision.toml` is missing or does not hold the book’s `revised` and the digest of the EPUB made from the fresh build ([the revision record](#the-revision-record)). Hidden files, whose names begin with a dot, are not checked.
-- `--draft` writes each book’s text, decisions files, cover and pictures even when the book fails a check, with the proofreading marks ⬌, ⚠️ and ✢ left on the unresolved words, and still exits with status 1. A doubtful word has no mark in the text: its row in the decisions file has the flag. It also writes them when the book’s EPUB has changed and `revised` is not later than the recorded revision, but it does not write the record then. A book that passes every check is written as without `--draft`. This is the way to write fix-ups: build a draft, search it for the marks, add rows, and build again.
-- `--no-doubt-check` builds without the second readings of the check of [doubtful words](#doubtful-words), so it needs neither en_core_web_trf nor PyTorch and takes about a third of the time. No doubtful word is reported, and the decisions files are neither written nor compared, because their flags could not be computed. The text is the same either way. `make books` and `make check` do not pass it.
+- `--draft` writes each book’s text, decisions files, cover and pictures even when the book fails a check, with the proofreading marks ⬌, ⚠️ and ✢ left on the unresolved words, and still exits with status 1. A doubtful word has no mark in the text or in the decisions file: the report lists it. It also writes them when the book’s EPUB has changed and `revised` is not later than the recorded revision, but it does not write the record then. A book that passes every check is written as without `--draft`. This is the way to write fix-ups: build a draft, search it for the marks, add rows, and build again.
+- `--no-doubt-check` builds without the second readings of the check of [doubtful words](#doubtful-words), so it needs neither en_core_web_trf nor PyTorch and takes about a third of the time. No doubtful word is reported. The text and the decisions files are the same either way, and both are written and compared. `make books` and `make check` do not pass it.
+- `--second-readings` lists, under each book, every place where a second reading disagrees with a decision and nothing fails ([the other disagreements](#the-other-disagreements)). Without it the build prints one line that counts them.
 - `--out DIR` writes each book’s text, decisions files, cover, pictures and revision record to `DIR/<book>/text/`, `DIR/<book>/decisions/`, `DIR/<book>/images/` and `DIR/<book>/revision.toml` instead of the book’s own directory, and `--check` compares them there.
 - `--books-dir DIR` reads the books, `upstream/`, `fixups/` and `templates/matter/` from `DIR` instead of `books/`.
 - `--lexicon DIR` names the directory with `quikscript-lexicon.json`, as for the transliterator.
@@ -205,7 +208,7 @@ Each file of a book’s text is converted with three tiers of fix-ups, from the 
 2. **The book tier**, `books/<book>/fixups/*.tsv`, for every file of the book, the front and back matter included.
 3. **The story tier**, `books/<book>/fixups/<name>/*.tsv`, for the file `text/<name>.xhtml` only, where `<name>` is the source file’s name without `.xhtml`. A collection of forty stories keeps the rows that are written for one story, such as a dots row for one of its sentences, in that story’s tier, so they cannot apply to another story. The front and back matter can have story tiers too, named `titlepage`, `imprint`, `colophon` and `uncopyright`, and so can the endnotes of a book that has them, named `endnotes`.
 
-A row in a later tier replaces a row of an earlier tier with the same key ([Fix-ups: tiers](fixups.md#tiers)), so the story tier takes precedence over the book tier, and the book tier over the collection tier. Each file is converted with its own `load_fixups()` of the three directories; a file without a story tier is converted with the first two.
+A row in a later tier replaces a row of an earlier tier with the same key ([Fix-ups: tiers](fixups.md#tiers)), so the story tier takes precedence over the book tier, and the book tier over the collection tier. Each tier can also have an `exceptions.tsv`, whose rows record the deliberate departures from [the convention checks](#the-convention-checks). Each file is converted with its own `load_fixups()` of the three directories; a file without a story tier is converted with the first two.
 
 `load_fixups()` reads only the `.tsv` files directly in a directory, so the story tiers inside the book tier are not read as part of it. The build fails with status 2 on a directory in the book tier that is not named after a file of the book’s text, on a directory inside a story tier, and on a directory inside the collection tier, because their rows would never be read. Hidden directories, whose names begin with a dot, are not checked.
 
@@ -317,7 +320,8 @@ A book fails, and its text is not written, when any of these is true. Each failu
   ```
 
 - **A word is doubtful**: the tag decided between its spellings, and the transformer model’s tag or the dependency parse would write it another way ([doubtful words](#doubtful-words)). A respelling in the story tier decides the word.
-- **A book-tier fix-up rule decided nothing in any file of the book, or a story-tier rule decided nothing in its file.** It is reported with its file and line, as strict mode reports it ([Fix-ups: strict mode](fixups.md#strict-mode)). Rules are compared by file and line, because each file of the text loads its own copy of the tiers. A collection-tier rule is normally unused by any one book, so it is not reported for one book.
+- **A convention check fails**: an initialism is not written by the convention, a word of another language is written from English data, an accented word is written from a row without the accent, a respelling of a shared tier has no phrase, a note cites the lexicon wrongly, or a pronunciation row spells the sounds of a lexicon word another way ([the convention checks](#the-convention-checks)). The data is fixed, or an exceptions.tsv row records the departure and its reason.
+- **A book-tier fix-up rule decided nothing in any file of the book, or a story-tier rule decided nothing in its file.** It is reported with its file and line, as strict mode reports it ([Fix-ups: strict mode](fixups.md#strict-mode)). Rules are compared by file and line, because each file of the text loads its own copy of the tiers. A collection-tier rule is normally unused by any one book, so it is not reported for one book. An exceptions.tsv row is a rule here: it decided nothing when it waived no finding.
 - **The converter moved markup or replaced input** (`Transliteration.rewritten()`): a tag inside a word, which is moved after the word, or the whitespace between the words of a phrase that is spelled as one word. Each place is reported with its upstream line.
 - **A Latin letter is in the text of `<body>`** outside an element kept in Latin letters. Attribute values, such as the gloss titles, are not text. An unmatched word is reported as unresolved and is not reported again here. This check finds text that the converter copies unchanged, such as the content of a `<style>` element.
 
@@ -331,9 +335,45 @@ Each book that is built prints one line with the number of words written in Quik
 
 When every book is built, a last line gives the number of collection-tier rules that at least one book used.
 
+## The convention checks
+
+The conventions of [`books/README.md`](../books/README.md#conventions) are the owner’s rulings, and a fix-up row is written while one story is read. Two things go wrong without a check. A row that was right for its story is written where it reaches other text: a respelling with no phrase in a tier that every story shares, or an English row that matches a word of an Italian phrase. And a row departs from a convention on purpose, as f.s. is written ·Fee·Pea·See after the modern fps, with nothing to say that it was on purpose, so a later reader takes it for a mistake. Each check below has an id, fails the build with status 1 like any other check, and is reported under a heading that says what it fails on, one line for each finding, with the file and line of the upstream text or of the fix-up row:
+
+```text
+FAILED: h-beam-piper_short-fiction
+  1 failure of the check “initialism”: an initialism that Standard Ebooks marks z3998:initialism is not written by the convention of books/README.md: from a fix-up row, with one Quikscript letter for each of its letters, the source's periods, and one namer dot, before its first letter. Fix each, or record a deliberate departure with an exceptions.tsv row and its reason:
+    books/upstream/h-beam-piper_short-fiction/src/epub/text/omnilingual.xhtml:134: “f.s.” in “Somebody tried a rifle; the 4000-[f.s.] bullet had cracked the glasslike pane” is written ·Fee·Pea·See: it has 3 Quikscript letters where the source has 2 letters and “..”; it has no namer dot
+```
+
+A finding is removed by fixing the data, or by an [exceptions.tsv](fixups.md#exceptionstsv) row with the check’s id, the finding’s word and a reason. The build passes `qslex.books.checks.CHECKS` to `load_fixups()`, so a row that names another check stops the build with status 2. An exception that waives nothing fails the build as an unused rule ([the checks](#the-checks)).
+
+Three checks are about a place in the text. They read the pieces of each converted file and the markup around each piece, which the build scans as its edits do (`qslex.books.checks.places()`). Their exceptions can have a phrase, and an exception is read from the tiers of the file the place is in: the collection tier, the book tier, and that file’s story tier.
+
+| Id | Fails on | The word an exception names |
+| -- | -------- | --------------------------- |
+| `initialism` | The pieces of an element whose `epub:type` includes `z3998:initialism`, unless all of these hold: every piece with a letter is spelled by a fix-up rule; what was written has one Quikscript letter where the source has a letter, and the source’s own character everywhere else, so A.A.S. is three letters with a period after each and TV is two letters; and the first piece with a letter has the namer dot and no other has. This is the form the convention gives. The check cannot know which words an initialism stands for, so it requires a row, because the converter itself writes a letter as its name: spaCy splits U.N. into letters, and without a row it is written ·Ye·Ooze.·Et·No. with no proofreading mark. An element with a piece that is unresolved or kept in Latin letters is not checked: the build reports the first, and the second was not converted. | the element’s text, as a key: `f.s.` |
+| `foreign` | A matched piece inside an element whose `xml:lang` is not English, which is written in Quikscript only when the book’s `convert-languages` lists the language, unless a rule of the file’s story tier that decides a spelling (a pronunciation, alias, spelling, clitic, respelling or reading) is among the piece’s rules. So it fails on a word written from the English lexicon, such as the Latin in or the French non, and on a word written from a row of the collection tier or the book tier, which was written for another text: the row for the ship Marie Celeste would write the Celeste of “Celeste Aïda”. The convention is that each word of a converted language has a row; this check requires the row to be in the story’s tier, or an exception that says why a shared row or the English spelling is right. | the word, as a key: `non` |
+| `folded` | A matched piece whose key as written has an accent, which was looked up by its [folded](latin2qs.md#accent-folding) key, when a pronunciation, alias, spelling or clitic rule is among its rules. Such a rule’s key has no accent, so it was written for another word: the alias that writes the American vise as vice would write visé, a passport’s endorsement, the same way. A word folded to a lexicon word fails nothing, and is listed in the decisions file ([the kinds of row](#the-kinds-of-row)). A row keyed with the accent is found before folding. | the word, as a key: `visé` |
+
+Three checks are about a fix-up rule. They read the rules in effect of the collection tier and the book tier once for the book, and the rules of each story tier with its story, so a rule of the collection tier is reported for every book that is built. Their exceptions have no phrase, and an exception waives the rules of its own tier only ([Fix-ups: exceptions.tsv](fixups.md#exceptionstsv)).
+
+| Id | Fails on | The word an exception names |
+| -- | -------- | --------------------------- |
+| `wide-respelling` | A respelling or a reading of the collection tier or the book tier with an empty phrase. It decides every occurrence of its word in every story added later, and its word is one the lexicon spells more than one way or as another word. The exception’s reason says why one choice is right everywhere: again and against are one word said two ways; mate, in an author’s tier, is the English word in each of that author’s stories, which the [reach report](#the-reach-report) shows. | the rule’s word |
+| `note-lexicon` | A rule whose note cites the lexicon for a word the lexicon lacks, or with an IPA that no lexicon entry of that word has. A note cites the lexicon in the forms `qslex.books.checks.cited()` lists: “the lexicon’s X”, “as the lexicon spells X”, “as it writes X”, “X as the lexicon has it”, each with an IPA string after the word or not, and “as X is”. X is the longest run of words there that is a lexicon entry, such as “de facto”, and otherwise one word. | the rule’s word |
+| `homophone` | A pronunciation rule whose IPA, without its stress marks, is the IPA of a lexicon word, when no lexicon word with that IPA has the rule’s spelling in the `qs` column. The same sounds are then written two ways. The build spells some endings by the word’s Latin spelling, which the row’s word does not share: angell with the IPA of angel is written ·Eight·No·Jay·Utter·Low, and the lexicon’s angel ·Eight·No·Jay·Low, because the rule that drops the vowel of a final -el reads the spelling. An alias to the lexicon word writes it as the lexicon does. | the rule’s word |
+
+The checks were measured on the two built stories and on the 66 stories of the two upstream collections that are not built, converted with the collection tier and the book tiers. `initialism` found f.s. in the built stories, which is the owner’s deliberate modernization, and 152 elements in the unbuilt ones, every one an initialism that the converter wrote as letter names with no mark. `foreign` found the 21 words of the x-chthonic chant, which six collection-tier rows spell and six exceptions record, two words of the unbuilt stories in the languages the books convert now (the Spanish de of “Instituto Argentino de Ciencia Fisica” and an Eh of the x-chthonic cries in “The Dunwich Horror”), and with every tagged language converted, 33 words in 14 of the unbuilt stories, all written from the English lexicon. `folded` found nothing in a fix-up row and 44 words folded to lexicon words, among them chargé written as charge. `note-lexicon` found three notes in 513 rows, and `homophone` one of the ten pronunciation rows that have a lexicon homophone.
+
+One comparison is not a check, because most of what it finds is right: a pronunciation row that spells a part of its word another way than the lexicon spells that part. It found 50 places in the 249 pronunciation rows of the two books, and two of them were wrong and are corrected (gamogenetic against genetic, and angell against angel, which `homophone` also finds). The rest differ for a reason: another stress, one of Read’s terminal rules (caption ends ·She·No and captioned has ·She·Utter·No·Day, as the lexicon’s mentioned has), or a name that only begins with the letters of a word (castro and cast). The [reach report](#the-reach-report) prints it as advice.
+
+`qslex.books.checks.text_findings()` returns the findings of the first three checks for one converted file, `rule_findings()` those of the other three for a list of rules, and `waived()` takes out the findings an exception waives and returns the exceptions that waived one. `BookBuild.findings` has the findings that are left.
+
 ## The decisions files
 
-The converter decides many words without a proofreading mark: the tag chooses one spelling of read, an entity gives a word its namer dot, and a fix-up row written for one story spells a word in another. A census of the first two stories found 27 wrong words among such decisions. The build therefore writes a decisions file for each file of a book’s text, `decisions/<name>.tsv` for `text/<name>.xhtml`, the front and back matter and the endnotes included. A file with no decision has only the header. The files are committed and compared by `--check` as the text is ([Freshness](#freshness)), so a proofreader reads each decision of a new story once, and a later change to a fix-up tier, the lexicon, the converter or a spaCy model shows as changed rows in the files of the stories it reaches.
+The converter decides many words without a proofreading mark: the tag chooses one spelling of read, an entity gives a word its namer dot, and a fix-up row written for one story spells a word in another. A census of the first two stories found 27 wrong words among such decisions. The build therefore writes a decisions file for each file of a book’s text, `decisions/<name>.tsv` for `text/<name>.xhtml`, the front and back matter and the endnotes included. A file with no decision has only the header. The files are committed and compared by `--check` as the text is ([Freshness](#freshness)), so a proofreader reads each decision of a new story once, and a later change to a fix-up tier, the lexicon, the converter or the converter’s spaCy model shows as changed rows in the files of the stories it reaches.
+
+A decisions file rests only on what the text itself rests on: the upstream file, the fix-ups, the lexicon, and the tags and named entities of en_core_web_sm, the one model the converter reads. Nothing in it comes from the second readings of the check of [doubtful words](#doubtful-words), which are two more statistical models, so the file is the same bytes with and without that check, and on any machine on which the text is.
 
 Each file is UTF-8 with line feeds, and has a header row and one row for each decision, in the order of the text. Its fields are separated by tabs and are not quoted, and each run of whitespace inside a field is written as one space, so no field has a tab or a line break. A piece with several decisions has a row for each.
 
@@ -345,8 +385,8 @@ Each file is UTF-8 with line feeds, and has a header row and one row for each de
 | `kind`         | what decided, from the table below                                                                   |
 | `chosen`       | what was written                                                                                     |
 | `alternatives` | what else could have been written, joined with ` \| `                                                |
-| `evidence`     | what the decision rests on, joined with `; `: the Penn tag, the named entity with its label and text, the file and line of each rule, and for each flag what the other reading says |
-| `flags`        | the flags, joined with commas, or nothing                                                            |
+| `evidence`     | what the decision rests on, joined with `; `: the Penn tag, the named entity with its label and text, and the file and line of each rule |
+| `flags`        | `wide`, or nothing                                                                                   |
 
 A spelling is written as its IPA, its letter names and, in parentheses, the C5 tags of the rows that spell the word that way, as in `ðæt ·They·Tea (AJ0, AV0, CJT)`. The letter names are there because the Private Use Area letters do not display in a diff, and because the two spellings of that have one IPA. The IPA and the C5 tag are what a [respelling](fixups.md#respellingstsv) row names. A spelling that no row has, such as one from spellings.tsv, is its letter names alone. A namer dot is written `dot` or `no dot`.
 
@@ -369,6 +409,7 @@ A row is written only for a piece written in Quikscript. An ambiguous, construct
 | `letter` | a, I or O written as the letter’s name, because its tag is not the tag of the word (`LETTER_WORDS`). |
 | `apostrophe` | A ’ written as nothing, because spaCy tagged it as a possessive and no ‘ is open in its run. |
 | `full-form` | A word that contractions.tsv contracts, written in full because spaCy tagged it NNP or NNPS or put it in an entity of a kind that takes the dot. |
+| `folded` | A matched word whose key as written has an accent and was looked up by its [folded](latin2qs.md#accent-folding) key, because neither the lexicon nor a word fix-up spells it as written and no respelling or reading decides it. The evidence gives the two keys, as in `“chargé” looked up as “charge”`, and then `the lexicon`, or the file and line of each pronunciation, alias, spelling or clitic rule it was spelled from. The lexicon’s charge is the English word, so this row is where a proofreader sees that chargé was written as it. A match to a fix-up rule also fails the check [`folded`](#the-convention-checks). |
 
 A word is *first in its sentence* when it is the first word of its run, or follows a period, an exclamation mark, a question mark, an ellipsis or an opening quotation mark, with only quotation marks, brackets, dashes and spaces between; or when it directly follows a closing quotation mark that follows one of those marks or a dash. A *fix-up name* is a word with a names.tsv row or an `NP0` pronunciation row in the file’s tiers. The evidence of a dot row also says `first in its sentence`, and for a `dot-entity` `also a common word` when the lexicon has the word with a part of speech other than proper noun.
 
@@ -377,24 +418,19 @@ These are left out:
 - **The article a**, and any other word of one letter whose only other spelling is the letter’s name. The census read all 641 occurrences of the article in the two stories and found none wrong. An a written as the letter has a `letter` row.
 - **A decision that is the same for every occurrence of its word**, whatever the tag or the entity: a §III contraction of a word that also has lexicon rows of its own (do), a merged lexicon phrase, an ordinal, an abbreviation the lexicon spells, an initialism, and the -s form of a fix-up word. A row for each occurrence would say what the first one says.
 
-### The flags
+### The flag
 
-| Flag | Meaning |
-| ---- | ------- |
-| `trf` | The transformer model’s tag for the word selects another spelling than the converter’s tag, or no one spelling ([doubtful words](#doubtful-words)). On a `letter` row: its tag is the tag of the word. |
-| `parse` | The dependency parse implies another spelling than the converter’s tag selects. |
-| `trf-entity` | On a row of one of the six dot kinds: the word’s dot is different when its run is written again with the transformer model’s named entities in place of the converter’s. The evidence gives that model’s entity for the word, or says it has none. |
-| `wide` | The rule is of the collection tier or the book tier and has no phrase. Every row of a kind in the third row of the table above has it, and so has a `respelling` or `reading` row whose rule is such a rule. It shows where a rule that was written for one story decided a word of another. |
+A row has one flag, `wide`, or none. `wide` means that the rule is of the collection tier or the book tier and has no phrase. Every row of a kind in the third row of the table above has it, and so has a `respelling` or `reading` row whose rule is such a rule. It shows where a rule that was written for one story decided a word of another, and it fails nothing here: the check [`wide-respelling`](#the-convention-checks) fails on such a respelling or reading until an exception records why it is safe.
 
-`trf` and `parse` are on `tag` rows, where they make the word doubtful and fail the build, and on `respelling` rows, where they record that the rule decided a word the two readings disagreed about: there the evidence also says what the tag alone writes. `trf-entity` and `wide` never fail the build, and neither does `trf` on a `letter` row, which no respelling could clear without taking the letter’s namer dot. In the first two stories, most `trf-entity` flags are the transformer model’s mistakes, because the stories’ dots rows already correct the converter’s.
+A `respelling` row whose word the tag alone would have decided also says in its evidence what the tag alone writes, as in `tag IN alone writes ·They·Tea`.
 
-`qslex.books.decisions.decide()` returns the rows of one converted file, and `BookBuild.decisions` has each file’s text.
+`qslex.books.decisions.decide()` returns the rows of one converted file, with the disagreements of the second readings beside them and not in them, and `BookBuild.decisions` has each file’s text.
 
 ## Doubtful words
 
 The census read every word of the first two stories that a tag had decided. 17 were wrong, 15 of them the word that, whose two spellings have one IPA: the demonstrative is written in full, ·They·At·Tea, and the conjunction and the relative with the §III contraction, ·They·Tea. Two signals were then measured on two more stories that nobody had proofread: disagreement between the converter’s model, en_core_web_sm, and the transformer model, en_core_web_trf, flagged 39 words, of which 32 were wrong, and they were 32 of the 35 wrong words found; disagreement between the small model’s tag and its own dependency parse found 21 of the 35, among them 2 that the transformer model missed. The build uses both. The converter itself still tags with en_core_web_sm alone, so the second readings change no text.
 
-A word is *doubtful* when its row in the decisions file has the kind `tag` and one of these flags:
+A word is *doubtful* when its row in the decisions file has the kind `tag` and one of these two signals disagrees with it. The signals are computed when the book is built and are reported by the build. They are not written to the decisions file, because the two models that give them can compute another answer on another machine ([Freshness](#freshness)).
 
 - **`trf`.** en_core_web_trf’s tag for the same token is not the converter’s tag, and the row it selects for the word (`Transliterator.row_for()`) does not have the one spelling that was written. That row can have another spelling, or be the fallback row, which has all of the word’s spellings: the transformer model tags the that of “It was then that he began” WRB, which no row has.
 - **`parse`.** The dependency parse of en_core_web_sm implies a spelling for the token, and it is not the spelling written. The parse is made by a second pipeline of the same model with its parser, which the converter’s pipeline leaves out.
@@ -423,7 +459,7 @@ The mapping was written before the signals were measured, and only the rule for 
 
 ### Deciding a doubtful word
 
-A [respelling](fixups.md#respellingstsv) or a reading that decides the occurrence clears it, because its row then has another kind. The respelling counts as used when it chooses the spelling the tag chose, so a word that was right gets a row that confirms it, and a word that was wrong gets a row that corrects it. The row has a phrase and goes in the story tier of its file, so it decides that occurrence and no other, and its note says what the word is there, which a reviewer can check against the phrase. For that, the row’s `pos` names the form: `DT0` for the demonstrative, and `CJT` for the conjunction and the relative.
+A [respelling](fixups.md#respellingstsv) or a reading that decides the occurrence clears it, because its row then has another kind, and the row names the rule. The respelling counts as used when it chooses the spelling the tag chose, so a word that was right gets a row that confirms it, and a word that was wrong gets a row that corrects it. The row has a phrase and goes in the story tier of its file, so it decides that occurrence and no other, and its note says what the word is there, which a reviewer can check against the phrase. For that, the row’s `pos` names the form: `DT0` for the demonstrative, and `CJT` for the conjunction and the relative.
 
 The build reports the doubtful words of each file after its unresolved words. Occurrences of one word that were written the same way and have the same evidence are one entry, which gives what was written, the tag that chose it, and what each signal says, and under it the upstream line and the excerpt of each occurrence:
 
@@ -436,34 +472,98 @@ FAILED: h-beam-piper_short-fiction
         line 40: “the thought into words. “We’ll find [that], sometime, Selim,” she said, then”
       “grave”, written ɡreɪv ·Gay·Roe·Eight·Vie (AJ0, NN1, VVB, VVI): tag JJ; trf tag NN selects no one spelling
         line 238: “field archaeologist—a highly skilled and specialized [grave]-robber and junk-picker—and there’s more pick-and-shovel”
-    The trf, parse and trf-entity flags come from statistical models (en_core_web_trf on PyTorch, and the parser of en_core_web_sm), whose output can differ between machines, such as a Mac and the Linux runner of CI. A word that is doubtful on one machine and not on another still needs its respelling.
+    The second readings come from statistical models (en_core_web_trf on PyTorch, and the parser of en_core_web_sm), whose output can differ between machines, such as a Mac and the Linux runner of CI, so they are reported here and are in no committed file. A word that is doubtful on one machine and not on another still needs its respelling.
 ```
 
 A book with a doubtful word fails as for any other check: the exit status is 1, nothing is written, and `--draft` writes the text and the decisions files anyway. The text of a doubtful word has no mark, so the draft’s text is what the finished build writes unless a row changes the word.
+
+### The other disagreements
+
+The second readings also disagree with decisions that are not doubtful words. These fail nothing, and are not in the decisions files:
+
+- **A word that a respelling decided**, where the transformer model’s tag or the parse would write another spelling than the converter’s tag alone. The rule has decided the word, so this only records that the two readings disagreed about it.
+- **A letter** (a `letter` row) whose tag from the transformer model is the tag of the word. No respelling could clear it without taking the letter’s namer dot.
+- **A namer dot** (a row of one of the six dot kinds) that is different when the run is written again with the transformer model’s named entities in place of the converter’s. The line gives that model’s entity for the word, or says it has none. In the first two stories most of these are the transformer model’s mistakes, because the stories’ dots rows already correct the converter’s.
+
+The build prints one line for each book that has any, with the three counts, and `--second-readings` prints every one under its file, with its upstream line, the word, its excerpt, the kind of its row, what was written and the evidence:
+
+```text
+h-beam-piper_short-fiction: second readings that fail nothing: 14 namer dots that en_core_web_trf’s entities would change, 21 words that a respelling decided, 0 letters that could be words; --second-readings lists them
+```
+
+```text
+  35 places where a second reading disagrees with a decision and nothing fails:
+    books/upstream/h-beam-piper_short-fiction/src/epub/text/omnilingual.xhtml
+      line 313: “Review” in “that. “Something like ‘Journal,’ or ‘[Review],’ or maybe ‘Quarterly.’ ””: no-dot-nnp, no dot; tag NNP; first in its sentence; trf entity WORK_OF_ART “Review”
+```
+
+`BookBuild.disagreements` has them, and `BookBuild.doubtful` the doubtful words.
 
 The check does not find a reading that both models and the parse share. In the four stories measured, the two signals together missed 1 of the 17 and 1 of the 35 wrong words that a tag had decided, and it sees nothing that no tag decides, such as a has before “to” that means possesses.
 
 ### The second readings
 
-`qslex.books.second.SecondOpinion` loads the two pipelines once for all the books, and `build_book()` takes it as `second`. Without it, which is what `--no-doubt-check` does, no row has the `trf`, `parse` or `trf-entity` flag and no word is doubtful. Tests that are not about the check build without it.
+`qslex.books.second.SecondOpinion` loads the two pipelines once for all the books, and `build_book()` takes it as `second`. Without it, which is what `--no-doubt-check` does, no word is doubtful and no disagreement is reported, and the text and the decisions files are the same. Tests that are not about the check build without it.
 
 en_core_web_trf 3.8.0 and the packages it needs (spacy-curated-transformers, curated-transformers, curated-tokenizers and PyTorch) are in the dev dependency group of `pyproject.toml`, and in no extra of the package: `qslex.latin2qs` imports none of them, and converts without them. On Linux, `pyproject.toml` takes PyTorch from PyTorch’s CPU-only index, because the wheel on PyPI depends on several gigabytes of CUDA packages. When the model cannot be loaded, the build stops with status 2 before it builds a book:
 
 ```text
 the books cannot be built: the check of doubtful words needs the spaCy model en_core_web_trf and PyTorch, which could not be loaded (…). They are in the dev dependency group. Install them with:
     uv sync
---no-doubt-check builds without the check, and then writes and compares no decisions file.
+--no-doubt-check runs without the check.
 ```
 
 The transformer model reads the runs of a file in order of their length, because it pads every text of a batch to the longest. The order is the same on every run, so the batches are too. With the check, `make books` takes about 20 seconds for the first two books, of 29,000 words, on a laptop, and about 7 seconds with `--no-doubt-check`.
 
 ## Freshness
 
-The text, the decisions files, the cover and the revision record are committed, and `make check` runs `python -m qslex.books --check`, which fails when a committed file differs from a fresh build, as `make check` does for the [other generated files](../HACKING.md#checks). The output is the same bytes from the same commit on one machine: it depends only on the upstream files, the manifests, the templates, the fix-ups, the lexicon and the spaCy models, and the files are written as UTF-8 bytes, the text with the upstream file’s line endings. `tests/test_books.py` builds a book twice in one process, and once each under two `PYTHONHASHSEED` values with the second readings, and compares the bytes of the text and of the decisions file.
+The text, the decisions files, the cover and the revision record are committed, and `make check` runs `python -m qslex.books --check`, which fails when a committed file differs from a fresh build, as `make check` does for the [other generated files](../HACKING.md#checks). The output is the same bytes from the same commit on one machine: it depends only on the upstream files, the manifests, the templates, the fix-ups, the lexicon and the converter’s spaCy model, en_core_web_sm, and the files are written as UTF-8 bytes, the text with the upstream file’s line endings. `tests/test_books.py` builds a book twice in one process, and once each under two `PYTHONHASHSEED` values with the second readings, and compares the bytes of the text and of the decisions file.
 
-The text has also been the same bytes on a Mac and on the Linux runner of CI, although the converter’s tags and entities come from a statistical model. The `trf`, `parse` and `trf-entity` flags of the decisions files come from two more models, one of them on PyTorch, whose arithmetic differs between processors and builds. A tag or an entity that two machines compute differently changes a flag, and then `--check` fails on a machine other than the one that wrote the file, and can report a doubtful word that the other machine did not. When a decisions file is stale, `--check` prints its first rows that differ, the committed ones with `-` and the fresh ones with `+`, and says this, so the log shows whether only a flag changed. A doubtful word that only one machine reports is decided with a respelling like any other. A flag of a row that a rule already decides cannot be reconciled with a fix-up; the committed file has to come from one kind of machine.
+The text has also been the same bytes on a Mac and on the Linux runner of CI, although the converter’s tags and entities come from a statistical model. A decisions file reads the same tags and entities and nothing else from a model, so it differs between two machines only where the text could: a row is the tag, the entity or the rule behind a word that was written, and what would be written from the same Doc with its entities taken out. The second readings are different. They come from en_core_web_trf, which runs on PyTorch, whose arithmetic differs between processors and builds, and from the dependency parser of en_core_web_sm, a component the converter does not load and whose output has not been compared between machines. So nothing they say is in a committed file: the doubtful words fail the build and are printed, the other disagreements are printed, and `tests/test_books_decisions.py` tests that a build with second readings that disagree about a tag, a letter and every entity writes the same decisions files as a build without them. A doubtful word that only one machine reports is decided with a respelling like any other, and the respelling changes the same row on every machine.
 
-CI checks out the submodules before it runs `make check`, and installs the dev group with `uv sync --locked`, which on Linux takes PyTorch’s CPU-only build.
+When a decisions file is stale, `--check` prints its first rows that differ, the committed ones with `-` and the fresh ones with `+`, so the log shows which decision changed.
+
+CI checks out the submodules before it runs `make check`, and installs the dev group with `uv sync --locked`, which on Linux takes PyTorch’s CPU-only build. Its `setup-uv` step saves uv’s cache with the pre-built wheels in it, because `prune-cache` is false by default in the pinned version of that action, so a run with an unchanged `uv.lock` does not download the model and PyTorch again.
+
+## The reach report
+
+A rule of the collection tier or of a book’s tier is written while one story is read, and it then decides words in every story the book gains. `python -m qslex.books reach` shows what those rules decide in the stories that are not built yet, so that a rule can be read against the author’s other stories before it is committed, and an exception to [`wide-respelling`](#the-convention-checks) can cite what was found. It is run on demand. It writes nothing, and `make check` does not run it.
+
+```sh
+uv run python -m qslex.books reach                              # every book
+uv run python -m qslex.books reach h-p-lovecraft_short-fiction --rule mate --excerpts 20
+uv run python -m qslex.books reach --no-doubt-check --story dagon --story the-temple
+```
+
+For each book it converts every *unbuilt story*: each `.xhtml` file in a directory of the upstream repository that holds one of the book’s sources, but for the sources, the four files of the front and back matter, which the build writes from its own templates, and the endnotes file. A story is converted as the build would convert it with no story tier: the structural edits of a source without `extract`, the book’s `convert-languages`, the Senior grade, and the collection tier and the book tier.
+
+- `BOOK …` names books as the build command does. With none, every book is read.
+- `--rule RULE` limits the rules to one: a rule’s word (`mate`), or the end of its file and line (`respellings.tsv:2`). It can be repeated.
+- `--story STORY` limits the stories to one, by its file name without `.xhtml`. It can be repeated.
+- `--excerpts N` sets the number of excerpts shown for each rule, 3 by default.
+- `--no-doubt-check` converts without the second readings, so no doubtful word is counted.
+- `--jobs N` sets the number of worker processes. The stories are converted in parallel, each worker with its own models: by default as many workers as processors, at most 8, and at most 6 with the second readings, which take about a gigabyte of memory for each worker.
+- `--books-dir DIR` and `--lexicon DIR` are the build command’s.
+
+The report of a book has a heading line, then one entry for each rule of the two tiers that decided a word in an unbuilt story, in the order of the tiers and their files, then one line for each story:
+
+```text
+h-p-lovecraft_short-fiction: 40 unbuilt stories, converted with the collection tier and the book tier; 62 of 232 rules decide a word in one
+  books/h-p-lovecraft_short-fiction/fixups/respellings.tsv:2: respelling “mate”: 3 words in 2 stories: the-shadow-over-innsmouth ×2, the-terrible-old-man ×1
+    the-shadow-over-innsmouth:90: ““Matt Eliot, his fust [mate], talked a lot, too, only” written no dot ·May·Eight·Tea
+    the-terrible-old-man:12: “Long Tom, Spanish Joe, Peters and [Mate] Ellis, and that whenever he speaks” written dot ·May·Eight·Tea
+    the-shadow-over-innsmouth:166: “connecting door, as well as its [mate] on the opposite side—pushing a bedstead” written no dot ·May·Eight·Tea
+  story: words, unresolved words (occurrences), doubtful words, initialism, foreign, folded
+    dagon: 2231, 17 (19), 3, 0, 0, 0
+    total: 204238, 2374 (4802), 282, 5, 1, 0
+```
+
+- **A rule’s entry** gives the rule as the build’s reports name it, the number of words it decided and of stories it decided them in, and each story with its count, the largest first. A rule decides a word when it is among the piece’s rules (`Piece.fixups`), so a name, title or dots row is counted where it changed or set a dot, as [Fix-ups: what counts as used](fixups.md#what-counts-as-used) says. The excerpts under it are taken one from each story before a second from any. Each has the story, the line of the upstream file, the word in square brackets in its excerpt, as a decisions file writes it, and what was written: `dot` or `no dot`, and the letter names.
+- **A story’s line** gives the number of its words, the number of unresolved words, counted by status and lookup key as the build counts them, with their occurrences in parentheses, the occurrences of doubtful words, and the findings of each convention check about a place in the text that no exception of the two tiers waives. These are the work the story will take: each unresolved word needs a row, each doubtful word a respelling, and each finding a row or an exception.
+
+After the books, the report prints its advice about pronunciation rows, for the collection tier and every tier of the books it read, each row once: the rows that spell a part of their word another way than the lexicon spells that part (`qslex.books.checks.root_spellings()`). A row’s word is compared at its start, and in the same way at its end, with the lexicon words in its note that share their first four letters or more with it, or when the note names none, with the longest lexicon word of four letters or more that it begins with. With n the number of letters of the lexicon word after the letters the two share, the row is listed when its spelling and each spelling of the lexicon word share fewer Quikscript letters at their start than that spelling has, less n. This is advice and not a check ([the convention checks](#the-convention-checks) give the numbers): most rows it lists are right, and it is the way gamogenetic, said with another vowel than the lexicon’s genetic, was found.
+
+The exit status is 0 when the report is printed, and 2 when it cannot be made: a manifest is not valid, an upstream repository is not checked out, a fix-up file has an error, or the second readings cannot be loaded. On a laptop with 18 processors, the 66 unbuilt stories of the first two books, of 580,000 words, take about 12 seconds with `--no-doubt-check` and a little over 2 minutes with the second readings.
 
 ## The web edition
 

@@ -1,7 +1,7 @@
 line	word	excerpt	kind	chosen	alternatives	evidence	flags
 11	Colophon	[Colophon]	pronunciation	ˈkɒləfɒn ·Key·Ox·Low·Utter·Fee·Ox·No (NN1)		books/fixups/pronunciations.tsv:34	wide
 11	Colophon	[Colophon]	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
-12	Short	[Short] Fiction is a collection of short	no-dot-nnp	no dot	dot	tag NNP; first in its sentence; trf entity WORK_OF_ART “Short Fiction”	trf-entity
+12	Short	[Short] Fiction is a collection of short	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
 12	Fiction	Short [Fiction] is a collection of short stories	no-dot-nnp	no dot	dot	tag NNP	
 13	novellas	a collection of short stories and [novellas] by H. P. Lovecraft.	pronunciation	nəʊˈveləz ·No·Owe·Vie·Et·Low·Utter·Zoo (NN2)		books/fixups/pronunciations.tsv:106	wide
 20	Archive	on digital scans from the Internet [Archive].	no-dot-nnp	no dot	dot	tag NNP	

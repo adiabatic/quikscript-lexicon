@@ -1,6 +1,6 @@
 # Fix-ups
 
-This is the spec for [`src/qslex/fixups.py`](../src/qslex/fixups.py) and for the parts of [`src/qslex/latin2qs.py`](../src/qslex/latin2qs.py) that apply fix-ups. A fix-up is a correction to the [transliterator](latin2qs.md)’s output for one text or one collection of texts, written as a row in a TSV file instead of as code. Fix-ups can spell words the lexicon lacks, choose between a heteronym’s spellings in context, read a word as another word in context, say which words are names or titles, and set the namer dot of a word in context.
+This is the spec for [`src/qslex/fixups.py`](../src/qslex/fixups.py) and for the parts of [`src/qslex/latin2qs.py`](../src/qslex/latin2qs.py) that apply fix-ups. A fix-up is a correction to the [transliterator](latin2qs.md)’s output for one text or one collection of texts, written as a row in a TSV file instead of as code. Fix-ups can spell words the lexicon lacks, choose between a heteronym’s spellings in context, read a word as another word in context, say which words are names or titles, and set the namer dot of a word in context. One more file, exceptions.tsv, changes nothing in the output: it records a deliberate departure from a check of the caller that converts the text, with the reason for it.
 
 Fix-ups are kept in tiers. Each tier is a directory of TSV files. A collection of books might keep a collection-wide tier in `books/fixups/` and a tier for each book in `books/<slug>/fixups/`, so that the book’s rows take precedence. The book build adds a third tier for each story of a book, in a directory of the book’s tier ([Books: the fix-up tiers](books.md#the-fix-up-tiers)). The lexicon’s own tables in `src/qslex/data/` are a separate layer that fix-ups do not change.
 
@@ -32,17 +32,18 @@ The fix-ups apply only to the calls they are passed to. They change nothing in t
 
 ## Tiers
 
-`load_fixups(directories)` reads the directories in the order given. Every file is optional. A directory that does not exist is read as an empty tier, so a directory’s index in the list is always its tier, counted from 0. A `.tsv` file in a directory that is not one of the ten files below is an error, so a misspelled file name is not ignored. Only the files directly in a directory are read: a directory inside it, such as a story tier inside a book’s tier, is not read and is not an error.
+`load_fixups(directories)` reads the directories in the order given. Every file is optional. A directory that does not exist is read as an empty tier, so a directory’s index in the list is always its tier, counted from 0. A `.tsv` file in a directory that is not one of the eleven files below is an error, so a misspelled file name is not ignored. Only the files directly in a directory are read: a directory inside it, such as a story tier inside a book’s tier, is not read and is not an error.
 
 Each rule has a key. A row whose key is already in an earlier tier replaces the earlier row, and a key that appears twice in one tier is an error. The replaced rows are in `Fixups.overridden` and are never applied.
 
 - **Words.** pronunciations.tsv, aliases.tsv, spellings.tsv and clitics.tsv say how a word the lexicon lacks is written, and they share their keys: the word. So a word can be in only one of these four files in a tier. A word can have several pronunciation rows with different `pos` in one tier, and a later tier’s pronunciation rows for a word replace all of the earlier tier’s rows for it, whichever of the four files the earlier rows were in.
 - **Respellings**, **readings** and **dots** are keyed by the word and the phrase, as the phrase is matched: normalized and in lowercase. Respellings and readings share their keys, so a word and phrase can be in only one of those two files in a tier, and a reading replaces an earlier tier’s respelling with the same key, or the other way round. Rows with different phrases can apply to the same word. [Respellings](#respellingstsv), [readings](#readingstsv) and [dots](#dotstsv) say which one decides it.
 - **Names** and **titles** are keyed by the word, and **initials** by the initial and the name.
+- **Exceptions** are keyed by the check, the word and the phrase, normalized as the other phrases are and in lowercase.
 
 ## The files
 
-Every file has a header row, and its last column is `note`, which the converter does not read and which may be empty. The fields are separated by tabs, and every row has every field, so a row with an empty note ends in a tab. A bad header or a row with the wrong number of fields is an error that names the file and the line, as in this project’s other tables.
+Every file has a header row. The last column of every file but exceptions.tsv is `note`, which the converter does not read and which may be empty. The last column of [exceptions.tsv](#exceptionstsv) is `reason`, which may not be empty. The fields are separated by tabs, and every row has every field, so a row with an empty note ends in a tab. A bad header or a row with the wrong number of fields is an error that names the file and the line, as in this project’s other tables.
 
 A `word` column is a key in the form the converter looks words up by (`Piece.key`): lowercase, with a straight apostrophe where the text has ’. So `level'll` matches level’ll, Level’ll and LEVEL’LL in the text. A word the tokenizer splits into several tokens can still be a key ([Keys that spaCy splits](#keys-that-spacy-splits)).
 
@@ -258,6 +259,32 @@ When several rows apply to one word, the converter keeps the ones from the lates
 
 A `dot` that is not `yes` or `no`, or a phrase that does not contain the word as a whole word, is an error when the file is loaded.
 
+### exceptions.tsv
+
+| Column   | Meaning                                                                                  |
+| -------- | ---------------------------------------------------------------------------------------- |
+| `check`  | the id of the check the row departs from, such as `initialism`                           |
+| `word`   | the word the check reports, as a key: lowercase, with a straight apostrophe              |
+| `phrase` | for a check about a place in the text, the text the word occurs in, or empty for every occurrence; for a check about a fix-up rule, empty |
+| `reason` | why the check’s rule was not followed here, in a sentence a reviewer can check; not empty |
+
+```tsv
+check	word	phrase	reason
+initialism	f.s.		the owner’s deliberate modernization of “4000-f.s.”, feet per second, which is written fps today
+wide-respelling	again		again is one word said two ways, with one meaning, so one choice for every story loses nothing
+```
+
+A check compares what was written, or a fix-up row, with a convention, and fails on each departure from it. Most departures are mistakes, and a few are decisions. An exception records a decision: it waives the check for the departure it names, and its `reason` is the record of why, which the files otherwise would not have. The converter has no checks and applies no exception. The caller that runs the checks reads the rows, which are rules of the kind `exception` in `Fixups.rules`, and decides what each waives. The [book build](books.md#the-convention-checks) is such a caller, and its spec lists the checks and says what `word` is for each.
+
+What a row waives depends on what its check is about:
+
+- **A check about a place in the text**, such as `initialism`. The row waives the check’s finding for `word` inside an occurrence of `phrase`, which is matched against the run as a [respelling](#respellingstsv)’s phrase is, with the same normalization, in any case, and only at word boundaries. With an empty phrase it waives the finding for every occurrence of `word` in the texts its tier is read for. The phrase must contain the word as a whole word.
+- **A check about a fix-up rule**, such as `wide-respelling`. `word` is the rule’s word, and the phrase is empty, because a rule is not an occurrence: a row with a phrase is an error. The row waives the check for the rules with that word in its own directory, which is its own tier. So the exception to a collection-tier rule is in the collection tier, beside the rule, and a book cannot waive a check of a rule that reaches every book.
+
+`load_fixups(directories, checks=…)` takes the checks the rows can name, each with whether it is about a place in the text. With it, a row that names another check is an error, and so is a phrase on a row whose check is about a rule. Without it, as the transliterator’s command line loads the files, any id is read.
+
+A row in a later tier replaces a row of an earlier tier with the same check, word and phrase. An exception is used when it waives at least one finding, which only the caller knows. `Fixups.unused()` returns every exception that the caller did not add to the used rules, and the book build fails on an exception that waives nothing as it fails on any unused rule, so a row is removed when the departure it records is gone.
+
 ## Keys that spaCy splits
 
 A word key that spaCy splits into several tokens, such as f.s. (f. and s.) or Ph. D., is merged into one token before the pieces are written, as the lexicon’s phrases are. A reading’s key is merged in the same way, but only inside an occurrence of one of its phrases ([readings.tsv](#readingstsv)). The key is tokenized as written and in its capitalized forms, because spaCy’s tokenizer exceptions are case-sensitive: it keeps Ph.D. as one token and splits ph.d. into three. A match is merged only when it is spaced as the key is spaced.
@@ -313,6 +340,8 @@ An initial that an initials row writes begins a name because of that row, which 
 
 So in `<i xml:lang="x-martian">Kukan</i> Sid`, with names.tsv rows for kukan and sid, Sid takes no dot and the kukan row is used, while the sid row is not: without it, Sid would take no dot either. A name that spaCy already dots everywhere is never used, and a title before a hyphen and a lowercase word (Major-general) is not used, because the lowercase word does not begin a name.
 
+An exception is used when it waives a finding of the check it names ([exceptions.tsv](#exceptionstsv)).
+
 A collection-wide rule is normally unused by any one text, so unused rules are a failure only for the most specific tier.
 
 ## Strict mode
@@ -324,13 +353,13 @@ books/fixups/aliases.tsv:6: unused alias “vise”
 books/omnilingual/fixups/respellings.tsv:4: unused respelling “bows” in “swords and bows”
 ```
 
-It exits with status 1 if any word is unresolved, or if any unused rule is from the last `--fixups` directory given. An unused rule from an earlier directory is listed but does not change the exit status. An error in a fix-up file, rules that disagree about one word, or a `yes` dots row on a word written in Latin letters, ends the run with status 2 and a message that names the file and line. `--fixups` with a path that is not a directory is a usage error.
+It exits with status 1 if any word is unresolved, or if any unused rule is from the last `--fixups` directory given. An unused rule from an earlier directory is listed but does not change the exit status. The rows of exceptions.tsv are checked for their form and are not listed, because this command runs no check that one could waive. An error in a fix-up file, rules that disagree about one word, or a `yes` dots row on a word written in Latin letters, ends the run with status 2 and a message that names the file and line. `--fixups` with a path that is not a directory is a usage error.
 
 ## Errors
 
 `FixupError` is a `ValueError`. Its message begins with the file and line of the row at fault, or with the file when the whole file is at fault.
 
-`load_fixups()` raises it for a file that is not one of the ten, a file that is not UTF-8, a bad header, a row with the wrong number of fields, a key repeated within a tier, an empty or malformed column, a phrase that does not contain its word, a reading whose headword is its word, a dot that is not `yes` or `no`, a respelling’s `pos` that is not empty and not a C5 tag, a word key that is not lowercase or has a curly apostrophe, a spelling with an unknown letter name or with `&`, `<` or `>`, an IPA string the segment mapping cannot tokenize or that spells no Quikscript letter, and pronunciation rows for one word that the converter table cannot combine. The message names the row at fault: for a key repeated within a tier, the later row, and the earlier row it repeats; for rows that cannot be combined, the row with a C5 tag that `c5-to-penn.tsv` lacks, or the row whose Junior or X-letter spelling differs from an earlier row’s with the same spelling. For a file that is not UTF-8 it names the line of the first byte that cannot be decoded.
+`load_fixups()` raises it for a file that is not one of the eleven, a file that is not UTF-8, a bad header, a row with the wrong number of fields, a key repeated within a tier, an empty or malformed column, a phrase that does not contain its word, a reading whose headword is its word, a dot that is not `yes` or `no`, a respelling’s `pos` that is not empty and not a C5 tag, a word key that is not lowercase or has a curly apostrophe, a spelling with an unknown letter name or with `&`, `<` or `>`, an IPA string the segment mapping cannot tokenize or that spells no Quikscript letter, pronunciation rows for one word that the converter table cannot combine, an exception whose `check` is not an id (lowercase words joined with hyphens) or whose `reason` is empty, and, when the caller gives the checks, an exception that names none of them or has a phrase its check does not take. The message names the row at fault: for a key repeated within a tier, the later row, and the earlier row it repeats; for rows that cannot be combined, the row with a C5 tag that `c5-to-penn.tsv` lacks, or the row whose Junior or X-letter spelling differs from an earlier row’s with the same spelling. For a file that is not UTF-8 it names the line of the first byte that cannot be decoded.
 
 `Transliterator.compile()` raises it for rows that do not fit the lexicon: a word row for a word the lexicon spells, an alias’s or reading’s headword or a clitic’s stem that nothing spells, a respelling whose IPA matches no row, a respelling with no `pos` whose IPA matches rows spelled differently, a respelling whose `pos` is the tag of no row with its IPA or is given where the IPA alone chooses the row, and a title the converter already has.
 

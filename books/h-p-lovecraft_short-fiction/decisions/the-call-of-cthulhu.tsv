@@ -1,8 +1,8 @@
 line	word	excerpt	kind	chosen	alternatives	evidence	flags
-11	Call	The [Call] of Cthulhu	no-dot-nnp	no dot	dot	tag NNP; trf entity PERSON “The Call of Cthulhu”	trf-entity
+11	Call	The [Call] of Cthulhu	no-dot-nnp	no dot	dot	tag NNP	
 11	Cthulhu	The Call of [Cthulhu]	spelling	·Loch·Thaw·Ooze·Low·Ooze		books/fixups/spellings.tsv:2	wide
 11	Cthulhu	The Call of [Cthulhu]	name	dot	no dot	books/fixups/names.tsv:4	wide
-20	Horror	The [Horror] in Clay	no-dot-nnp	no dot	dot	tag NNP; trf entity PERSON “The Horror in Clay”	trf-entity
+20	Horror	The [Horror] in Clay	no-dot-nnp	no dot	dot	tag NNP	
 20	Clay	The Horror in [Clay]	no-dot-mid	no dot	dot	tag NN	
 22	contents	human mind to correlate all its [contents]. We live on a placid	tag	ˈkɒntents ·Key·Ox·No·Tea·Et·No·Tea·See (NN2)	kənˈtents ·Key·No·Tea·Et·No·Tea·See (VVZ)	tag NNS	
 22	live	to correlate all its contents. We [live] on a placid island of ignorance	tag	lɪv ·Low·It·Vie (VVB, VVI)	laɪv ·Low·I·Vie (AJ0, AV0)	tag VBP	
@@ -16,12 +16,12 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 23	that	so hideous a chain. I think [that] the professor, too, intended to keep	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 23	that	regarding the part he knew, and [that] he would have destroyed his notes	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 24	George	with the death of my granduncle, [George] Gammell Angell, Professor Emeritus of Semitic	dot-entity	dot	no dot	entity PERSON “George Gammell Angell”; tag NNP	
-24	Angell	death of my granduncle, George Gammell [Angell], Professor Emeritus of Semitic languages	pronunciation	ˈeɪndʒəl ·Eight·No·Jay·Utter·Low (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
+24	Angell	death of my granduncle, George Gammell [Angell], Professor Emeritus of Semitic languages	alias	ˈeɪndʒəl ·Eight·No·Jay·Low (NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/aliases.tsv:2	wide
 24	Semitic	George Gammell Angell, Professor Emeritus of [Semitic] languages in Brown University, Providence, Rhode	no-dot-nnp	no dot	dot	tag NNP	
 24	Brown	Professor Emeritus of Semitic languages in [Brown] University, Providence, Rhode Island. Professor Angell	dot-entity	dot	no dot	entity ORG “Brown University”; tag NNP; also a common word	
 24	Providence	of Semitic languages in Brown University, [Providence], Rhode Island. Professor Angell was	dot-entity	dot	no dot	entity GPE “Providence”; tag NNP; also a common word	
 24	Rhode	Semitic languages in Brown University, Providence, [Rhode] Island. Professor Angell was widely known	dot-entity	dot	no dot	entity GPE “Rhode Island”; tag NNP	
-24	Angell	Brown University, Providence, Rhode Island. Professor [Angell] was widely known as an authority	pronunciation	ˈeɪndʒəl ·Eight·No·Jay·Utter·Low (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
+24	Angell	Brown University, Providence, Rhode Island. Professor [Angell] was widely known as an authority	alias	ˈeɪndʒəl ·Eight·No·Jay·Low (NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/aliases.tsv:2	wide
 24	that	the heads of prominent museums; so [that] his passing at the age of	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 24	Newport	been stricken whilst returning from the [Newport] boat; falling suddenly, as witnesses said,	dot-entity	dot	no dot	entity ORG “Newport”; tag NNP	
 24	who	been jostled by a nautical-looking negro [who] had come from one of the	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
@@ -33,30 +33,30 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 25	Boston	and boxes to my quarters in [Boston]. Much of the material which	dot-entity	dot	no dot	entity GPE “Boston”; tag NNP	
 25	American	will be later published by the [American] Archeological Society, but there was one	dot-entity	dot	no dot	entity ORG “American Archeological Society”; tag NNP; also a common word	
 25	Archeological	be later published by the American [Archeological] Society, but there was one box	alias	ˌɑːRkɪəˈlɒdʒɪkəl ·Ah·Roe·Key·It·Utter·Low·Ox·Jay·It·Key·Low (AJ0)		books/fixups/aliases.tsv:2	wide
-26	that	wild, they do not often reproduce [that] cryptic regularity which lurks in prehistoric	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:13; tag IN alone writes ·They·Tea; trf tag DT writes ·They·At·Tea; parse dem: det writes ·They·At·Tea	trf,parse
+26	that	wild, they do not often reproduce [that] cryptic regularity which lurks in prehistoric	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:13; tag IN alone writes ·They·Tea	
 27	representing	a sort of monster, or symbol [representing] a monster, of a form which	respelling	ˌreprɪˈzentɪŋ ·Roe·Et·Pea·Roe·It·Zoo·Et·No·Tea·-ing (VVG)	ˌriːprɪˈzentɪŋ ·Roe·Eat·Pea·Roe·It·Zoo·Et·No·Tea·-ing (VVG)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:10	
 27	that	fancy could conceive. If I say [that] my somewhat extravagant imagination yielded simultaneous	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 27	tentacled	spirit of the thing. A pulpy, [tentacled] head surmounted a grotesque and scaly	pronunciation	ˈtentəkəld ·Tea·Et·No·Tea·Utter·Key·Utter·Low·Day (AJ0)		books/fixups/pronunciations.tsv:151	wide
 27	Cyclopean	was a vague suggestion of a [Cyclopean] architectural background.	no-dot-norp	no dot	dot	entity NORP “Cyclopean”; tag JJ	
-28	Angell	stack of press cuttings, in Professor [Angell]’s most recent hand; and made	pronunciation	ˈeɪndʒəl ·Eight·No·Jay·Utter·Low (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
+28	Angell	stack of press cuttings, in Professor [Angell]’s most recent hand; and made	alias	ˈeɪndʒəl ·Eight·No·Jay·Low (NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/aliases.tsv:2	wide
 28	document	What seemed to be the main [document] was headed “Cthulhu Cult” in characters	tag	ˈdɒkjəmənt ·Day·Ox·Key·Ye·Utter·May·No·Tea (NN1)	ˈdɒkjəment ·Day·Ox·Key·Ye·Utter·May·Et·No·Tea (VVB, VVI)	tag NN	
 28	Cthulhu	the main document was headed “[Cthulhu] Cult” in characters painstakingly printed to	spelling	·Loch·Thaw·Ooze·Low·Ooze		books/fixups/spellings.tsv:2	wide
 28	reading	painstakingly printed to avoid the erroneous [reading] of a word so unheard-of. This	tag	ˈriːdɪŋ ·Roe·Eat·Day·-ing (NN1, VVG)	ˈredɪŋ ·Roe·Et·Day·-ing (NP0)	tag NN	
-28	Dream	first of which was headed “1925—[Dream] and Dream Work of H. A.	no-dot-nnp	no dot	dot	tag NNP; trf entity WORK_OF_ART “Dream and Dream Work of H. A. Wilcox”	trf-entity
+28	Dream	first of which was headed “1925—[Dream] and Dream Work of H. A.	no-dot-nnp	no dot	dot	tag NNP	
 28	Dream	of which was headed “1925—Dream and [Dream] Work of H. A. Wilcox, 7	no-dot-nnp	no dot	dot	tag NNP	
 28	Work	which was headed “1925—Dream and Dream [Work] of H. A. Wilcox, 7 Thomas	no-dot-nnp	no dot	dot	tag NNP	
-28	Thomas	Work of H. A. Wilcox, 7 [Thomas] St., Providence, RI,” and the second,	dot-entity	dot	no dot	entity PERSON “Thomas St.”; tag NNP; trf no entity	trf-entity
+28	Thomas	Work of H. A. Wilcox, 7 [Thomas] St., Providence, RI,” and the second,	dot-entity	dot	no dot	entity PERSON “Thomas St.”; tag NNP	
 28	St.	of H. A. Wilcox, 7 Thomas [St.], Providence, RI,” and the second,	reading	striːt ·See·Tea·Roe·Eat·Tea (NN1, NP0)	sənt ·See·Utter·No·Tea (NP0)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/readings.tsv:3	
 28	Providence	H. A. Wilcox, 7 Thomas St., [Providence], RI,” and the second, “Narrative	dot-entity	dot	no dot	entity GPE “Providence”; tag NNP; also a common word	
 28	second	Thomas St., Providence, RI,” and the [second], “Narrative of Inspector John R.	tag	ˈsekənd ·See·Et·Key·Utter·No·Day (NN1, ORD)	sɪˈkɒnd ·See·It·Key·Ox·No·Day (VVB, VVI)	tag JJ	
-28	Narrative	Providence, RI,” and the second, “[Narrative] of Inspector John R. Legrasse, 121	no-dot-nnp	no dot	dot	tag NNP; first in its sentence; trf entity WORK_OF_ART “Narrative of Inspector John R. Legrasse”	trf-entity
+28	Narrative	Providence, RI,” and the second, “[Narrative] of Inspector John R. Legrasse, 121	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
 28	Inspector	RI,” and the second, “Narrative of [Inspector] John R. Legrasse, 121 Bienville St.,	title	dot	no dot	books/fixups/titles.tsv:4	wide
 28	John	and the second, “Narrative of Inspector [John] R. Legrasse, 121 Bienville St., New	title	no dot	dot	books/fixups/titles.tsv:4	wide
 28	St.	Inspector John R. Legrasse, 121 Bienville [St.], New Orleans, LA, at 1908	reading	striːt ·See·Tea·Roe·Eat·Tea (NN1, NP0)	sənt ·See·Utter·No·Tea (NP0)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/readings.tsv:4	
 28	New Orleans	John R. Legrasse, 121 Bienville St., [New Orleans], LA, at 1908 A.A.S. Mtg.—Notes	dot-entity	dot	no dot	entity GPE “New Orleans”; tag NNP	
 28	LA	Legrasse, 121 Bienville St., New Orleans, [LA], at 1908 A.A.S. Mtg.—Notes on	reading	luːˌiːzɪˈænə ·Low·Ooze·Eat·Zoo·It·At·No·Utter (NP0)	lɑː ·Low·Ah (NN1, NP0) | ˌeˈleɪ ·Et·Low·Eight (NP0)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/readings.tsv:2	
 28	LA	Legrasse, 121 Bienville St., New Orleans, [LA], at 1908 A.A.S. Mtg.—Notes on	dot-entity	dot	no dot	entity GPE “LA”; tag NNP	
-28	Notes	Orleans, LA, at 1908 A.A.S. Mtg.—[Notes] on Same, & Prof. Webb’s Acct.”	no-dot-inside	no dot	dot	entity PERSON “Mtg.—Notes on”; tag NNP; trf entity WORK_OF_ART “Notes on Same, & Prof. Webb's Acct”	trf-entity
+28	Notes	Orleans, LA, at 1908 A.A.S. Mtg.—[Notes] on Same, & Prof. Webb’s Acct.”	no-dot-inside	no dot	dot	entity PERSON “Mtg.—Notes on”; tag NNP	
 28	on	Orleans, LA, at 1908 A.A.S. Mtg.—Notes [on] Same, & Prof. Webb’s Acct.” The	full-form	ɒn ·Ox·No (AVP, PRP)	·Ox	entity PERSON “Mtg.—Notes on”; tag IN	
 28	Prof.	1908 A.A.S. Mtg.—Notes on Same, & [Prof.] Webb’s Acct.” The other manuscript papers	alias	prəˈfesəR ·Pea·Roe·Utter·Fee·Et·See·Utter·Roe (NN1)		books/fixups/aliases.tsv:11	wide
 28	Acct	Mtg.—Notes on Same, & Prof. Webb’s [Acct].” The other manuscript papers were	no-dot-nnp	no dot	dot	tag NNP	
@@ -65,7 +65,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 28	Western	Bough and Miss Murray’s Witch-Cult in [Western] Europe. The cuttings largely alluded to	dot-entity	dot	no dot	entity LOC “Western Europe”; tag NNP; also a common word	
 30	that	a very peculiar tale. It appears [that] on March 1st, 1925, a thin,	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 30	March	peculiar tale. It appears that on [March] 1st, 1925, a thin, dark young	no-dot-nnp	no dot	dot	entity DATE “March 1st, 1925”; tag NNP	
-30	Angell	excited aspect had called upon Professor [Angell] bearing the singular clay bas-relief, which	pronunciation	ˈeɪndʒəl ·Eight·No·Jay·Utter·Low (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
+30	Angell	excited aspect had called upon Professor [Angell] bearing the singular clay bas-relief, which	alias	ˈeɪndʒəl ·Eight·No·Jay·Low (NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/aliases.tsv:2	wide
 30	Henry	His card bore the name of [Henry] Anthony Wilcox, and my uncle had	dot-entity	dot	no dot	entity PERSON “Henry Anthony Wilcox”; tag NNP	
 30	who	excellent family slightly known to him, [who] had latterly been studying sculpture at	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
 30	Rhode	latterly been studying sculpture at the [Rhode] Island School of Design and living	dot-entity	dot	no dot	entity ORG “Rhode Island School of Design”; tag NNP	
@@ -80,20 +80,20 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 31	Tyre	and dreams are older than brooding [Tyre], or the contemplative Sphinx, or	dot-entity	dot	no dot	entity PERSON “Tyre”; tag NNP; also a common word	
 31	Sphinx	than brooding Tyre, or the contemplative [Sphinx], or garden-girdled Babylon.”	dot-entity	dot	no dot	entity FAC “Sphinx”; tag NNP; also a common word	
 31	Babylon	or the contemplative Sphinx, or garden-girdled [Babylon].”	name	dot	no dot	books/fixups/names.tsv:3	wide
-32	that	It was then [that] he began that rambling tale which	respelling	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:24; tag IN alone writes ·They·Tea; trf tag WRB selects no one spelling	trf
-32	that	It was then that he began [that] rambling tale which suddenly played upon	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:14; tag IN alone writes ·They·Tea; trf tag DT writes ·They·At·Tea; parse dem: det writes ·They·At·Tea	trf,parse
+32	that	It was then [that] he began that rambling tale which	respelling	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:24; tag IN alone writes ·They·Tea	
+32	that	It was then that he began [that] rambling tale which suddenly played upon	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:14; tag IN alone writes ·They·Tea	
 32	New	before, the most considerable felt in [New] England for some years; and Wilcox’s	dot-entity	dot	no dot	entity LOC “New England”; tag NNP; also a common word	
 32	Cyclopean	had an unprecedented dream of great [Cyclopean] cities of Titan blocks and sky-flung	no-dot-norp	no dot	dot	entity NORP “Cyclopean”; tag JJ	
 32	that	point below had come a voice [that] was not a voice; a chaotic	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
 32	Cthulhu	almost unpronounceable jumble of letters, “[Cthulhu] fhtagn.”	spelling	·Loch·Thaw·Ooze·Low·Ooze		books/fixups/spellings.tsv:2	wide
 32	fhtagn	almost unpronounceable jumble of letters, “Cthulhu [fhtagn].”	spelling	·Fee·He·Tea·Ah·Gay·No		books/fixups/spellings.tsv:7	wide
-33	Angell	recollection which excited and disturbed Professor [Angell]. He questioned the sculptor with	pronunciation	ˈeɪndʒəl ·Eight·No·Jay·Utter·Low (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
+33	Angell	recollection which excited and disturbed Professor [Angell]. He questioned the sculptor with	alias	ˈeɪndʒəl ·Eight·No·Jay·Low (NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/aliases.tsv:2	wide
 33	nightclothes	chilled and clad only in his [nightclothes], when waking had stolen bewilderingly	pronunciation	ˈnaɪtkləʊðz ·No·I·Tea·Key·Low·Owe·They·Zoo (NN2)		books/fixups/pronunciations.tsv:104	wide
 33	bewilderingly	his nightclothes, when waking had stolen [bewilderingly] over him. My uncle blamed his	pronunciation	bɪˈwɪldərɪŋli ·Bay·It·Way·It·Low·Day·Utter·Roe·-ing·Low·It (AV0)		books/fixups/pronunciations.tsv:14	wide
 33	paganly	membership in some widespread mystical or [paganly] religious body. When Professor Angell became	pronunciation	ˈpeɪɡənli ·Pea·Eight·Gay·Utter·No·Low·It (AV0)		books/fixups/pronunciations.tsv:111	wide
-33	Angell	or paganly religious body. When Professor [Angell] became convinced that the sculptor was	pronunciation	ˈeɪndʒəl ·Eight·No·Jay·Utter·Low (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
+33	Angell	or paganly religious body. When Professor [Angell] became convinced that the sculptor was	alias	ˈeɪndʒəl ·Eight·No·Jay·Low (NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/aliases.tsv:2	wide
 33	that	body. When Professor Angell became convinced [that] the sculptor was indeed ignorant of	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
-33	records	after the first interview the manuscript [records] daily calls of the young man,	respelling	rɪˈkɔːRdz ·Roe·It·Key·Awe·Roe·Day·Zoo (VVZ)	ˈrekɔːRdz ·Roe·Et·Key·Awe·Roe·Day·Zoo (NN2)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:15; tag NNS alone writes ·Roe·Et·Key·Awe·Roe·Day·Zoo; trf tag VBZ writes ·Roe·It·Key·Awe·Roe·Day·Zoo	trf
+33	records	after the first interview the manuscript [records] daily calls of the young man,	respelling	rɪˈkɔːRdz ·Roe·It·Key·Awe·Roe·Day·Zoo (VVZ)	ˈrekɔːRdz ·Roe·Et·Key·Awe·Roe·Day·Zoo (NN2)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:15; tag NNS alone writes ·Roe·Et·Key·Awe·Roe·Day·Zoo	
 33	fragments	man, during which he related startling [fragments] of nocturnal imagery whose burden was	tag	ˈfræɡmənts ·Fee·Roe·At·Gay·May·No·Tea·See (NN2)	fræɡˈments ·Fee·Roe·At·Gay·May·Et·No·Tea·See (VVZ)	tag NNS	
 33	Cyclopean	whose burden was always some terrible [Cyclopean] vista of dark and dripping stone,	no-dot-norp	no dot	dot	entity NORP “Cyclopean”; tag JJ	
 33	uninscribable	intelligence shouting monotonously in enigmatical sense-impacts [uninscribable] save as gibberish. The two sounds	pronunciation	ˌʌnɪnˈskraɪbəbəl ·Utter·No·It·No·See·Key·Roe·I·Bay·Utter·Bay·Low (AJ0)		books/fixups/pronunciations.tsv:165	wide
@@ -114,7 +114,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 35	p.m.	On April 2nd at about 3 [p.m.] every trace of Wilcox’s malady suddenly	alias	ˌpiːˈem ·Pea·Eat·Et·May (AV0, NN1)		books/fixups/aliases.tsv:8	wide
 35	sat	of Wilcox’s malady suddenly ceased. He [sat] upright in bed, astonished to find	tag	sæt ·See·At·Tea (VVD, VVN)	ˈsætəRdeɪ ·See·At·Tea·Utter·Roe·Day·Eight (NP0)	tag VBD	
 35	March	or reality since the night of [March] 22nd. Pronounced well by his physician,	no-dot-nnp	no dot	dot	entity TIME “the night of March 22nd”; tag NNP	
-35	Angell	in three days; but to Professor [Angell] he was of no further assistance.	pronunciation	ˈeɪndʒəl ·Eight·No·Jay·Utter·Low (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
+35	Angell	in three days; but to Professor [Angell] he was of no further assistance.	alias	ˈeɪndʒəl ·Eight·No·Jay·Low (NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/aliases.tsv:2	wide
 35	record	recovery, and my uncle kept no [record] of his night-thoughts after a week	tag	ˈrekɔːRd ·Roe·Et·Key·Awe·Roe·Day (NN1)	rɪˈkɔːRd ·Roe·It·Key·Awe·Roe·Day (VVB, VVI)	tag NN	
 37	that	material for thought—so much, in fact, [that] only the ingrained skepticism then forming	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 37	that	persons covering the same period as [that] in which young Wilcox had had	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
@@ -122,7 +122,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 37	March	appear here and there, always between [March] 23rd and April 2nd—the period of	no-dot-nnp	no dot	dot	entity DATE “between March 23rd and April 2nd”; tag NNP	
 37	April	there, always between March 23rd and [April] 2nd—the period of young Wilcox’s delirium.	no-dot-nnp	no dot	dot	entity DATE “between March 23rd and April 2nd”; tag NNP	
 38	that	was from the artists and poets [that] the pertinent answers came, and I	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
-38	that	pertinent answers came, and I know [that] panic would have broken loose had	respelling	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:16; tag DT alone writes ·They·At·Tea; trf tag IN writes ·They·Tea	trf
+38	that	pertinent answers came, and I know [that] panic would have broken loose had	respelling	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:16; tag DT alone writes ·They·At·Tea	
 38	leading	suspected the compiler of having asked [leading] questions, or of having edited the	tag	ˈliːdɪŋ ·Low·Eat·Day·-ing (AJ0, NN1, VVG)	ˈledɪŋ ·Low·Et·Day·-ing (NN1)	tag JJ	
 38	latently	in corroboration of what he had [latently] resolved to see. That is why	pronunciation	ˈleɪtəntli ·Low·Eight·Tea·Utter·No·Tea·Low·It (AV0)		books/fixups/pronunciations.tsv:85	wide
 38	That	he had latently resolved to see. [That] is why I continued to feel	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
@@ -134,7 +134,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 38	screamings	expired several months later after incessant [screamings] to be saved from some escaped	pronunciation	ˈskriːmɪŋz ·See·Key·Roe·Eat·May·-ing·Zoo (NN2)		books/fixups/pronunciations.tsv:132	wide
 38	objects	have often wondered if all the [objects] of the professor’s questioning felt as	tag	ˈɒbdʒekts ·Ox·Bay·Jay·Et·Key·Tea·See (NN2)	əbˈdʒekts ·Utter·Bay·Jay·Et·Key·Tea·See (VVZ)	tag NNS	
 38	that	did this fraction. It is well [that] no explanation shall ever reach them.	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
-39	Angell	eccentricity during the given period. Professor [Angell] must have employed a cutting bureau,	pronunciation	ˈeɪndʒəl ·Eight·No·Jay·Utter·Low (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
+39	Angell	eccentricity during the given period. Professor [Angell] must have employed a cutting bureau,	alias	ˈeɪndʒəl ·Eight·No·Jay·Low (NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/aliases.tsv:2	wide
 39	London	Here was a nocturnal suicide in [London], where a lone sleeper had	dot-entity	dot	no dot	entity GPE “London”; tag NNP	
 39	South	the editor of a paper in [South] America, where a fanatic deduces a	dot-entity	dot	no dot	entity LOC “South America”; tag NNP; also a common word	
 39	California	he has seen. A dispatch from [California] describes a theosophist colony as donning	dot-entity	dot	no dot	entity GPE “California”; tag NNP	
@@ -154,12 +154,12 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 39	that	the recorded troubles in insane asylums [that] only a miracle can have stopped	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 39	that	aside. But I was then convinced [that] young Wilcox had known of the	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 46	second	uncle formed the subject of the [second] half of his long manuscript. Once	tag	ˈsekənd ·See·Et·Key·Utter·No·Day (NN1, ORD)	sɪˈkɒnd ·See·It·Key·Ox·No·Day (VVB, VVI)	tag JJ	
-46	Angell	manuscript. Once before, it appears, Professor [Angell] had seen the hellish outlines of	pronunciation	ˈeɪndʒəl ·Eight·No·Jay·Utter·Low (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
+46	Angell	manuscript. Once before, it appears, Professor [Angell] had seen the hellish outlines of	alias	ˈeɪndʒəl ·Eight·No·Jay·Low (NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/aliases.tsv:2	wide
 46	Cthulhu	can be rendered only as “[Cthulhu]”; and all this in so	spelling	·Loch·Thaw·Ooze·Low·Ooze		books/fixups/spellings.tsv:2	wide
 46	that	so stirring and horrible a connection [that] it is small wonder he pursued	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 47	American	1908, seventeen years before, when the [American] Archeological Society held its annual meeting	dot-entity	dot	no dot	entity ORG “American Archeological Society”; tag NNP; also a common word	
 47	Archeological	seventeen years before, when the American [Archeological] Society held its annual meeting in	alias	ˌɑːRkɪəˈlɒdʒɪkəl ·Ah·Roe·Key·It·Utter·Low·Ox·Jay·It·Key·Low (AJ0)		books/fixups/aliases.tsv:2	wide
-47	Angell	annual meeting in St. Louis. Professor [Angell], as befitted one of his	pronunciation	ˈeɪndʒəl ·Eight·No·Jay·Utter·Low (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
+47	Angell	annual meeting in St. Louis. Professor [Angell], as befitted one of his	alias	ˈeɪndʒəl ·Eight·No·Jay·Low (NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/aliases.tsv:2	wide
 47	who	be approached by the several outsiders [who] took advantage of the convocation to	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
 48	who	meeting, was a commonplace-looking middle-aged man [who] had traveled all the way from	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
 48	New Orleans	had traveled all the way from [New Orleans] for certain special information unobtainable from	dot-entity	dot	no dot	entity GPE “New Orleans”; tag NNP	
@@ -183,7 +183,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 51	cephalopod	the bottom of the pedestal. The [cephalopod] head was bent forward, so that	pronunciation	ˈsefələpɒd ·See·Et·Fee·Utter·Low·Utter·Pea·Ox·Day (NN1)		books/fixups/pronunciations.tsv:28	wide
 51	that	cephalopod head was bent forward, so [that] the ends of the facial feelers	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 51	croucher	of huge forepaws which clasped the [croucher]’s elevated knees. The aspect of	pronunciation	ˈkraʊtʃəR ·Key·Roe·Out·Cheer·Utter·Roe (NN1)		books/fixups/pronunciations.tsv:38	wide
-52	separate	Totally [separate] and apart, its very material was	respelling	ˈsepərət ·See·Et·Pea·Utter·Roe·Utter·Tea (AJ0, NN1)	ˈsepəreɪt ·See·Et·Pea·Utter·Roe·Eight·Tea (VVB, VVI)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:25; tag JJ alone writes ·See·Et·Pea·Utter·Roe·Utter·Tea; parse verb: advcl with advmod,cc,conj writes ·See·Et·Pea·Utter·Roe·Eight·Tea	parse
+52	separate	Totally [separate] and apart, its very material was	respelling	ˈsepərət ·See·Et·Pea·Utter·Roe·Utter·Tea (AJ0, NN1)	ˈsepəreɪt ·See·Et·Pea·Utter·Roe·Eight·Tea (VVB, VVI)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:25; tag JJ alone writes ·See·Et·Pea·Utter·Roe·Utter·Tea	
 52	striations	its golden or iridescent flecks and [striations] resembled nothing familiar to geology or	pronunciation	·See·Tea·Roe·I·Eight·She·No·Zoo		books/fixups/pronunciations.tsv:144	wide
 52	present	were equally baffling; and no member [present], despite a representation of half	respelling	ˈprezənt ·Pea·Roe·Et·Zoo·Utter·No·Tea (AJ0, NN1)	prɪˈzent ·Pea·Roe·It·Zoo·Et·No·Tea (NN1, VVB, VVI)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:7	
 53	that	problem, there was one man in [that] gathering who suspected a touch of	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
@@ -245,7 +245,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 68	plowed	heard by Legrasse’s men as they [plowed] on through the black morass toward	alias	plaʊd ·Pea·Low·Out·Day (AJ0, VVD, VVN)		books/fixups/aliases.tsv:10	wide
 68	that	heights by howls and squawking ecstasies [that] tore and reverberated through those nighted	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
 68	nighted	that tore and reverberated through those [nighted] woods like pestilential tempests from the	pronunciation	ˈnaɪtƏd ·No·I·Tea·Day (AJ0)		books/fixups/pronunciations.tsv:105	wide
-68	that	voices would rise in singsong chant [that] hideous phrase or ritual:	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:17; tag IN alone writes ·They·Tea; trf tag DT writes ·They·At·Tea; parse dem: det writes ·They·At·Tea	trf,parse
+68	that	voices would rise in singsong chant [that] hideous phrase or ritual:	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:17; tag IN alone writes ·They·Tea	
 70	Ph’nglui	“[Ph’nglui] mglw’nafh Cthulhu R’lyeh wgah’nagl fhtagn.”	spelling	·Pea·He·-ing·Low·Ooze·It		books/fixups/spellings.tsv:4	wide
 70	Ph’nglui	“[Ph’nglui] mglw’nafh Cthulhu R’lyeh wgah’nagl fhtagn.”	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
 70	mglw’nafh	“Ph’nglui [mglw’nafh] Cthulhu R’lyeh wgah’nagl fhtagn.”	spelling	·May·Gay·Low·Way·No·Ah·Fee·He		books/fixups/spellings.tsv:5	wide
@@ -290,7 +290,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 78	Cthulhu	Ones. The carven idol was great [Cthulhu], but none might say whether	spelling	·Loch·Thaw·Ooze·Low·Ooze		books/fixups/spellings.tsv:2	wide
 78	read	precisely like him. No one could [read] the old writing now, but things	tag	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	red ·Roe·Et·Day (VVD, VVN)	tag VB	
 78	mouth	things were told by word of [mouth]. The chanted ritual was not	tag	maʊθ ·May·Out·Thaw (NN1)	maʊð ·May·Out·They (VVB, VVI)	tag NN	
-78	that	chanted ritual was not the secret—[that] was never spoken aloud, only whispered.	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:18; tag WDT (read as IN) alone writes ·They·Tea; parse dem: nsubjpass writes ·They·At·Tea	parse
+78	that	chanted ritual was not the secret—[that] was never spoken aloud, only whispered.	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:18; tag WDT (read as IN) alone writes ·They·Tea	
 78	house	chant meant only this: “In his [house] at R’lyeh dead Cthulhu waits dreaming.”	tag	haʊs ·He·Out·See (NN1, NP0)	haʊz ·He·Out·Zoo (VVB, VVI)	tag NN	
 78	R’lyeh	only this: “In his house at [R’lyeh] dead Cthulhu waits dreaming.”	spelling	·Roe·Low·Et		books/fixups/spellings.tsv:3	wide
 78	R’lyeh	only this: “In his house at [R’lyeh] dead Cthulhu waits dreaming.”	name	dot	no dot	books/fixups/names.tsv:6	wide
@@ -340,7 +340,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 84	Chinamen	hinted of it, though the deathless [Chinamen] said that there were double meanings	pronunciation	ˈtʃaɪnəmen ·Cheer·I·No·Utter·May·Et·No (NN2)		books/fixups/pronunciations.tsv:32	wide
 84	Chinamen	hinted of it, though the deathless [Chinamen] said that there were double meanings	dot	no dot	dot	books/fixups/dots.tsv:2	wide
 84	that	it, though the deathless Chinamen said [that] there were double meanings in the	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
-84	Necronomicon	there were double meanings in the [Necronomicon] of the mad Arab Abdul Alhazred	pronunciation	ˌnekrəˈnɒmɪkɒn ·No·Et·Key·Roe·Utter·No·Ox·May·It·Key·Ox·No (NP0)		books/fixups/pronunciations.tsv:102	wide
+84	Necronomicon	there were double meanings in the [Necronomicon] of the mad Arab Abdul Alhazred	pronunciation	ˌnekrəˈnɒmɪkɒn ·No·Et·Key·Roe·Utter·No·Ox·May·It·Key·Ox·No (NN1)		books/fixups/pronunciations.tsv:102	wide
 84	Arab	in the Necronomicon of the mad [Arab] Abdul Alhazred which the initiated might	no-dot-nnp	no dot	dot	tag NNP	
 84	Abdul	the Necronomicon of the mad Arab [Abdul] Alhazred which the initiated might read	name	dot	no dot	books/fixups/names.tsv:2	wide
 84	Alhazred	Necronomicon of the mad Arab Abdul [Alhazred] which the initiated might read as	pronunciation	ælˈhæzrɪd ·At·Low·He·At·Zoo·Roe·It·Day (NP0)		books/fixups/pronunciations.tsv:2	wide
@@ -359,7 +359,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 95	diabolists	the formula uttered alike by Eskimo [diabolists] and mongrel Louisianans? Professor Angell’s instant	pronunciation	·Day·I·At·Bay·Utter·Low·It·See·Tea·See		books/fixups/pronunciations.tsv:42	wide
 95	Louisianans	alike by Eskimo diabolists and mongrel [Louisianans]? Professor Angell’s instant start on	pronunciation	·Low·Ooze·Eat·Zoo·It·At·No·Utter·No·Zoo		books/fixups/pronunciations.tsv:91	wide
 95	Louisianans	alike by Eskimo diabolists and mongrel [Louisianans]? Professor Angell’s instant start on	no-dot-norp	no dot	dot	entity NORP “Louisianans”; tag NNS	
-95	Angell	Eskimo diabolists and mongrel Louisianans? Professor [Angell]’s instant start on an investigation	pronunciation	ˈeɪndʒəl ·Eight·No·Jay·Utter·Low (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
+95	Angell	Eskimo diabolists and mongrel Louisianans? Professor [Angell]’s instant start on an investigation	alias	ˈeɪndʒəl ·Eight·No·Jay·Low (NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/aliases.tsv:2	wide
 95	again	So, after thoroughly studying the manuscript [again] and correlating the theosophical and anthropological	respelling	əˈɡen ·Utter·Gay·Et·No (AV0)	əˈɡeɪn ·Utter·Gay·Eight·No (AV0)	books/fixups/respellings.tsv:2	wide
 95	Providence	Legrasse, I made a trip to [Providence] to see the sculptor and give	dot-entity	dot	no dot	entity GPE “Providence”; tag NNP; also a common word	
 96	Building	still lived alone in the Fleur-de-Lys [Building] in Thomas Street, a hideous Victorian	no-dot-nnp	no dot	dot	tag NNP	
@@ -370,7 +370,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 96	America	of the finest Georgian steeple in [America]. I found him at work	dot-entity	dot	no dot	entity GPE “America”; tag NNP	
 96	that	conceded from the specimens scattered about [that] his genius is indeed profound and	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 96	Arthur	marble those nightmares and fantasies which [Arthur] Machen evokes in prose, and Clark	dot-entity	dot	no dot	entity PERSON “Arthur Machen”; tag NNP	
-96	Machen	those nightmares and fantasies which Arthur [Machen] evokes in prose, and Clark Ashton	pronunciation	ˈmækən ·May·At·Key·Utter·No (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:3	wide
+96	Machen	those nightmares and fantasies which Arthur [Machen] evokes in prose, and Clark Ashton	pronunciation	ˈmækən ·May·At·Key·Utter·No (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
 96	Clark	Arthur Machen evokes in prose, and [Clark] Ashton Smith makes visible in verse	dot-entity	dot	no dot	entity PERSON “Clark Ashton Smith”; tag NNP	
 96	Ashton	Machen evokes in prose, and Clark [Ashton] Smith makes visible in verse and	pronunciation	ˈæʃtən ·At·She·Tea·Utter·No (NP0)		books/fixups/pronunciations.tsv:7	wide
 97	who	without rising. When I told him [who] I was, he displayed some interest;	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
@@ -393,21 +393,21 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 101	Old	the mongrel prisoners as still survived. [Old] Castro, unfortunately, had been dead for	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
 101	that	me afresh; for I felt sure [that] I was on the track of	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 101	real	on the track of a very [real], very secret, and very ancient	tag	rɪəl ·Roe·Eat·Utter·Low (AJ0)	reɪˈɑːl ·Roe·Eight·Ah·Low (NN1)	tag JJ	
-101	Angell	and odd cuttings collected by Professor [Angell].	pronunciation	ˈeɪndʒəl ·Eight·No·Jay·Utter·Low (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
+101	Angell	and odd cuttings collected by Professor [Angell].	alias	ˈeɪndʒəl ·Eight·No·Jay·Low (NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/aliases.tsv:2	wide
 102	that	I now fear I know, is [that] my uncle’s death was far from	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 102	leading	fell on a narrow hill street [leading] up from an ancient waterfront swarming	tag	ˈliːdɪŋ ·Low·Eat·Day·-ing (AJ0, NN1, VVG)	ˈledɪŋ ·Low·Et·Day·-ing (NN1)	tag VBG	
 102	Louisiana	marine pursuits of the cult-members in [Louisiana], and would not be surprised	dot-entity	dot	no dot	entity GPE “Louisiana”; tag NNP	
 102	anciently	poison needles as ruthless and as [anciently] known as the cryptic rites and	pronunciation	ˈeɪnʃəntli ·Eight·No·She·Utter·No·Tea·Low·It (AV0)		books/fixups/pronunciations.tsv:3	wide
 102	Norway	have been let alone; but in [Norway] a certain seaman who saw things	dot-entity	dot	no dot	entity GPE “Norway”; tag NNP	
 102	who	but in Norway a certain seaman [who] saw things is dead. Might not	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
-102	Angell	to sinister ears? I think Professor [Angell] died because he knew too much,	pronunciation	ˈeɪndʒəl ·Eight·No·Jay·Utter·Low (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
-107	Madness	The [Madness] from the Sea	no-dot-nnp	no dot	dot	tag NNP; trf entity PERSON “The Madness from the Sea”	trf-entity
+102	Angell	to sinister ears? I think Professor [Angell] died because he knew too much,	alias	ˈeɪndʒəl ·Eight·No·Jay·Low (NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/aliases.tsv:2	wide
+107	Madness	The [Madness] from the Sea	no-dot-nnp	no dot	dot	tag NNP	
 107	Sea	The Madness from the [Sea]	no-dot-nnp	no dot	dot	tag NNP	
 109	Australian	was an old number of an [Australian] journal, Sydney Bulletin for April 18,	no-dot-norp	no dot	dot	entity NORP “Australian”; tag JJ	
 109	Sydney	old number of an Australian journal, [Sydney] Bulletin for April 18, 1925. It	dot-entity	dot	no dot	entity PERSON “Sydney Bulletin”; tag NNP	
 109	April	an Australian journal, Sydney Bulletin for [April] 18, 1925. It had escaped even	no-dot-nnp	no dot	dot	entity DATE “April 18, 1925”; tag NNP	
 109	issuance	had at the time of its [issuance] been avidly collecting material for my	pronunciation	ˈɪʃuːəns ·It·She·Ooze·Utter·No·See (NN1)		books/fixups/pronunciations.tsv:79	wide
-110	Angell	over my inquiries into what Professor [Angell] called the “Cthulhu Cult,” and was	pronunciation	ˈeɪndʒəl ·Eight·No·Jay·Utter·Low (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
+110	Angell	over my inquiries into what Professor [Angell] called the “Cthulhu Cult,” and was	alias	ˈeɪndʒəl ·Eight·No·Jay·Low (NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/aliases.tsv:2	wide
 110	Cthulhu	what Professor Angell called the “[Cthulhu] Cult,” and was visiting a learned	spelling	·Loch·Thaw·Ooze·Low·Ooze		books/fixups/spellings.tsv:2	wide
 110	Paterson	was visiting a learned friend of [Paterson], New Jersey; the curator of	dot-entity	dot	no dot	entity GPE “Paterson”; tag NNP	
 110	New	visiting a learned friend of Paterson, [New] Jersey; the curator of a local	dot-entity	dot	no dot	entity GPE “New Jersey”; tag NNP; also a common word	
@@ -458,7 +458,6 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 119	who	a half-delirious condition and one man [who] had evidently been dead for more	tag	huː ·He·Ooze (PNQ)	ˌdʌbəljuːˌeɪtʃˈəʊ ·Day·Utter·Bay·Utter·Low·Ye·Ooze·Eight·Cheer·Owe (NP0)	tag WP	
 120	Sydney	height, regarding whose nature authorities at [Sydney] University, the Royal Society, and the	dot-entity	dot	no dot	entity ORG “Sydney University”; tag NNP	
 120	Royal	nature authorities at Sydney University, the [Royal] Society, and the Museum in College	dot-entity	dot	no dot	entity ORG “Royal Society”; tag NNP; also a common word	
-120	Museum	University, the Royal Society, and the [Museum] in College Street all profess complete	dot-entity	dot	no dot	entity ORG “Museum in College Street”; tag NNP; also a common word	
 120	Street	Society, and the Museum in College [Street] all profess complete bafflement, and which	no-dot-inside	no dot	dot	entity ORG “Museum in College Street”; tag NNP	
 121	Norwegian	slaughter. He is Gustaf Johansen, a [Norwegian] of some intelligence, and had been	no-dot-norp	no dot	dot	entity NORP “Norwegian”; tag NNP	
 121	second	of some intelligence, and had been [second] mate of the two-masted schooner Emma	tag	ˈsekənd ·See·Et·Key·Utter·No·Day (NN1, ORD)	sɪˈkɒnd ·See·It·Key·Ox·No·Day (VVB, VVI)	tag JJ	
@@ -470,12 +469,12 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 122	March	course by the great storm of [March] 1st, and on March 22nd, in	no-dot-nnp	no dot	dot	entity DATE “March 1st”; tag NNP	
 122	March	storm of March 1st, and on [March] 22nd, in S. Latitude 49° 51′,	no-dot-nnp	no dot	dot	entity DATE “March 22nd”; tag NNP	
 122	S.	1st, and on March 22nd, in [S.] Latitude 49° 51′, W. Longitude 128°	reading	saʊθ ·See·Out·Thaw (AV0, NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/readings.tsv:5	
-122	S.	1st, and on March 22nd, in [S.] Latitude 49° 51′, W. Longitude 128°	no-dot-nnp	no dot	dot	tag NNP; trf entity LOC “S. Latitude”	trf-entity
+122	S.	1st, and on March 22nd, in [S.] Latitude 49° 51′, W. Longitude 128°	no-dot-nnp	no dot	dot	tag NNP	
 122	Latitude	and on March 22nd, in S. [Latitude] 49° 51′, W. Longitude 128° 34′,	no-dot-nnp	no dot	dot	tag NNP	
 122	W.	22nd, in S. Latitude 49° 51′, [W.] Longitude 128° 34′, encountered the Alert,	reading	west ·Way·Et·See·Tea (AV0, NN1)		books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/readings.tsv:6	
 122	W.	22nd, in S. Latitude 49° 51′, [W.] Longitude 128° 34′, encountered the Alert,	no-dot-nnp	no dot	dot	tag NNP	
 122	Longitude	in S. Latitude 49° 51′, W. [Longitude] 128° 34′, encountered the Alert, manned	no-dot-mid	no dot	dot	tag NN	
-122	Alert	W. Longitude 128° 34′, encountered the [Alert], manned by a queer and	dot-entity	dot	no dot	entity PERSON “Alert”; tag NNP; also a common word; trf entity QUANTITY “49° 51′, W. Longitude 128° 34′, encountered the Alert,”	trf-entity
+122	Alert	W. Longitude 128° 34′, encountered the [Alert], manned by a queer and	dot-entity	dot	no dot	entity PERSON “Alert”; tag NNP; also a common word	
 122	Kanakas	a queer and evil-looking crew of [Kanakas] and half-castes. Being ordered peremptorily to	pronunciation	·Key·Utter·No·At·Key·Utter·Zoo		books/fixups/pronunciations.tsv:83	wide
 122	Kanakas	a queer and evil-looking crew of [Kanakas] and half-castes. Being ordered peremptorily to	dot	no dot	dot	books/fixups/dots.tsv:4	wide
 122	Capt.	Being ordered peremptorily to turn back, [Capt.] Collins refused; whereupon the strange crew	alias	ˈkæptɪn ·Key·At·Pea·Tea·Utter·No (NN1, VVB, VVI)		books/fixups/aliases.tsv:3	wide
@@ -487,7 +486,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 124	Capt.	Three of the Emma’s men, including [Capt.] Collins and First Mate Green, were	alias	ˈkæptɪn ·Key·At·Pea·Tea·Utter·No (NN1, VVB, VVI)		books/fixups/aliases.tsv:3	wide
 124	Capt.	Three of the Emma’s men, including [Capt.] Collins and First Mate Green, were	title	dot	no dot	books/fixups/titles.tsv:2	wide
 124	Collins	of the Emma’s men, including Capt. [Collins] and First Mate Green, were killed;	title	no dot	dot	books/fixups/titles.tsv:2	wide
-124	First	Emma’s men, including Capt. Collins and [First] Mate Green, were killed; and the	dot-entity	dot	no dot	entity ORG “First Mate Green”; tag NNP; also a common word; trf no entity	trf-entity
+124	First	Emma’s men, including Capt. Collins and [First] Mate Green, were killed; and the	dot-entity	dot	no dot	entity ORG “First Mate Green”; tag NNP; also a common word	
 124	Mate	men, including Capt. Collins and First [Mate] Green, were killed; and the remaining	respelling	meɪt ·May·Eight·Tea (NN1, VVB, VVI)	ˈmɑːteɪ ·May·Ah·Tea·Eight (NN1)	books/h-p-lovecraft_short-fiction/fixups/respellings.tsv:2	wide
 124	Second	killed; and the remaining eight under [Second] Mate Johansen proceeded to navigate the	tag	ˈsekənd ·See·Et·Key·Utter·No·Day (NN1, ORD)	sɪˈkɒnd ·See·It·Key·Ox·No·Day (VVB, VVI)	tag NNP (read as NN)	
 124	Mate	and the remaining eight under Second [Mate] Johansen proceeded to navigate the captured	respelling	meɪt ·May·Eight·Tea (NN1, VVB, VVI)	ˈmɑːteɪ ·May·Ah·Tea·Eight (NN1)	books/h-p-lovecraft_short-fiction/fixups/respellings.tsv:2	wide
@@ -543,6 +542,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 137	Sydney	commercial use, at Circular Quay in [Sydney] Cove, but gained nothing from its	dot-entity	dot	no dot	entity GPE “Sydney”; tag NNP	
 137	Cove	use, at Circular Quay in Sydney [Cove], but gained nothing from its	no-dot-nnp	no dot	dot	tag NNP	
 137	hieroglyphed	head, dragon body, scaly wings, and [hieroglyphed] pedestal, was preserved in the Museum	pronunciation	ˈhaɪrəɡlɪft ·He·I·Roe·Utter·Gay·Low·It·Fee·Tea (AJ0)		books/fixups/pronunciations.tsv:66	wide
+137	Museum	hieroglyphed pedestal, was preserved in the [Museum] at Hyde Park; and I studied	no-dot-nnp	no dot	dot	tag NNP	
 137	Park	preserved in the Museum at Hyde [Park]; and I studied it long	no-dot-nnp	no dot	dot	tag NNP	
 137	that	a monstrous puzzle; for they vowed [that] the world held no rock like	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 138	Mate	known, I now resolved to visit [Mate] Johansen in Oslo. Sailing for London,	respelling	meɪt ·May·Eight·Tea (NN1, VVB, VVI)	ˈmɑːteɪ ·May·Ah·Tea·Eight (NN1)	books/h-p-lovecraft_short-fiction/fixups/respellings.tsv:2	wide
@@ -559,7 +559,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 140	English	“technical matters” as he said—written in [English], evidently in order to safeguard	no-dot-norp	no dot	dot	entity LANGUAGE “English”; tag NNP	
 140	Gothenburg	through a narrow lane near the [Gothenburg] dock, a bundle of papers falling	dot-entity	dot	no dot	entity GPE “Gothenburg”; tag NNP	
 140	Physicians	could reach him he was dead. [Physicians] found no adequate cause for the	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
-141	that	now felt gnawing at my vitals [that] dark terror which will never leave	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:19; tag WDT (read as IN) alone writes ·They·Tea; trf tag DT writes ·They·At·Tea; parse dem: pobj writes ·They·At·Tea	trf,parse
+141	that	now felt gnawing at my vitals [that] dark terror which will never leave	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:19; tag WDT (read as IN) alone writes ·They·Tea	
 141	am	never leave me till I, too, [am] at rest; “accidentally” or otherwise. Persuading	tag	æm ·At·May (VBB)	ˌeɪˈem ·Eight·Et·May (AV0)	tag VBP	
 141	that	“accidentally” or otherwise. Persuading the widow [that] my connection with her husband’s “technical	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 141	document	to his manuscript, I bore the [document] away and began to read it	tag	ˈdɒkjəmənt ·Day·Ox·Key·Ye·Utter·May·No·Tea (NN1)	ˈdɒkjəment ·Day·Ox·Key·Ye·Utter·May·Et·No·Tea (VVB, VVI)	tag NN	
@@ -580,13 +580,13 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 145	that	had felt the full force of [that] earthquake-born tempest which must have heaved	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
 145	that	up from the sea-bottom the horrors [that] filled men’s dreams. Once more under	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
 145	progress	control, the ship was making good [progress] when held up by the Alert	tag	ˈprəʊɡres ·Pea·Roe·Owe·Gay·Roe·Et·See (NN1)	prəˈɡres ·Pea·Roe·Utter·Gay·Roe·Et·See (VVB, VVI)	tag NN	
-145	Alert	progress when held up by the [Alert] on March 22nd, and I could	dot-entity	dot	no dot	entity PERSON “Alert”; tag NNP; also a common word; trf no entity	trf-entity
+145	Alert	progress when held up by the [Alert] on March 22nd, and I could	dot-entity	dot	no dot	entity PERSON “Alert”; tag NNP; also a common word	
 145	March	held up by the Alert on [March] 22nd, and I could feel the	no-dot-nnp	no dot	dot	entity DATE “March 22nd”; tag NNP	
 145	mate	22nd, and I could feel the [mate]’s regret as he wrote of	respelling	meɪt ·May·Eight·Tea (NN1, VVB, VVI)	ˈmɑːteɪ ·May·Ah·Tea·Eight (NN1)	books/h-p-lovecraft_short-fiction/fixups/respellings.tsv:2	wide
 145	Alert	Of the swarthy cult-fiends on the [Alert] he speaks with significant horror. There	dot-entity	dot	no dot	entity PERSON “Alert”; tag NNP; also a common word	
 145	against	at the charge of ruthlessness brought [against] his party during the proceedings of	respelling	əˈɡenst ·Utter·Gay·Et·No·See·Tea (PRP)	əˈɡeɪnst ·Utter·Gay·Eight·No·See·Tea (PRP)	books/fixups/respellings.tsv:3	wide
 145	S.	out of the sea, and in [S.] Latitude 47° 9′, W. Longitude 126°	reading	saʊθ ·See·Out·Thaw (AV0, NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/readings.tsv:5	
-145	S.	out of the sea, and in [S.] Latitude 47° 9′, W. Longitude 126°	no-dot-nnp	no dot	dot	tag NNP; trf entity LOC “S. Latitude”	trf-entity
+145	S.	out of the sea, and in [S.] Latitude 47° 9′, W. Longitude 126°	no-dot-nnp	no dot	dot	tag NNP	
 145	Latitude	of the sea, and in S. [Latitude] 47° 9′, W. Longitude 126° 43′	no-dot-nnp	no dot	dot	tag NNP	
 145	W.	and in S. Latitude 47° 9′, [W.] Longitude 126° 43′ come upon a	reading	west ·Way·Et·See·Tea (AV0, NN1)		books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/readings.tsv:6	
 145	W.	and in S. Latitude 47° 9′, [W.] Longitude 126° 43′ come upon a	no-dot-nnp	no dot	dot	tag NNP	
@@ -605,7 +605,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 146	that	and must have guessed without guidance [that] it was nothing of this or	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 146	Awe	this or of any sane planet. [Awe] at the unbelievable size of the	no-dot-nnp	no dot	dot	tag NNP; first in its sentence	
 146	carven	the dizzying height of the great [carven] monolith, and at the stupefying identity	pronunciation	ˈkɑːRvən ·Key·Ah·Roe·Vie·Utter·No (AJ0)		books/fixups/pronunciations.tsv:25	wide
-146	Alert	found in the shrine on the [Alert], is poignantly visible in every	dot-entity	dot	no dot	entity PERSON “Alert”; tag NNP; also a common word; trf no entity	trf-entity
+146	Alert	found in the shrine on the [Alert], is poignantly visible in every	dot-entity	dot	no dot	entity PERSON “Alert”; tag NNP; also a common word	
 146	mate	visible in every line of the [mate]’s frightened description.	respelling	meɪt ·May·Eight·Tea (NN1, VVB, VVI)	ˈmɑːteɪ ·May·Ah·Tea·Eight (NN1)	books/h-p-lovecraft_short-fiction/fixups/respellings.tsv:2	wide
 147	close	is like, Johansen achieved something very [close] to it when he spoke of	tag	kləʊs ·Key·Low·Owe·See (AJ0, AV0, NN1)	kləʊz ·Key·Low·Owe·Zoo (NN1, VVB, VVI)	tag RB	
 147	that	his awful dreams. He had said [that] the geometry of the dream-place he	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
@@ -623,7 +623,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 150	that	wrong. One could not be sure [that] the sea and the ground were	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 150	fantasmally	relative position of everything else seemed [fantasmally] variable.	pronunciation	fænˈtæzməli ·Fee·At·No·Tea·At·Zoo·May·Utter·Low·It (AV0)		books/fixups/pronunciations.tsv:53	wide
 151	molding	climbed interminably along the grotesque stone [molding]—that is, one would call it	alias	ˈməʊldɪŋ ·May·Owe·Low·Day·-ing (NN1, VVG)		books/fixups/aliases.tsv:6	wide
-151	that	interminably along the grotesque stone molding—[that] is, one would call it climbing	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:23; tag RB alone writes ·They·Tea; trf tag DT writes ·They·At·Tea	trf
+151	that	interminably along the grotesque stone molding—[that] is, one would call it climbing	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:23; tag RB alone writes ·They·Tea	
 151	that	at the top; and they saw [that] it was balanced.	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 152	rejoined	down or along the jamb and [rejoined] his fellows, and everyone watched the	respelling	ˌriːˈdʒɔɪnd ·Roe·Eat·Jay·Oy·No·Day (VVD, VVN)	rɪˈdʒɔɪnd ·Roe·It·Jay·Oy·No·Day (VVD, VVN)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:8	
 152	carven	the queer recession of the monstrously [carven] portal. In this fantasy of prismatic	pronunciation	ˈkɑːRvən ·Key·Ah·Roe·Vie·Utter·No (AJ0)		books/fixups/pronunciations.tsv:25	wide
@@ -649,7 +649,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 155	God	the flabby claws before anybody turned. [God] rest them, if there be any	name	dot	no dot	books/fixups/names.tsv:5	wide
 155	Angstrom	universe. They were Donovan, Guerrera and [Angstrom]. Parker slipped as the other	dot-entity	dot	no dot	entity PERSON “Angstrom”; tag NNP; also a common word	
 155	Parker	They were Donovan, Guerrera and Angstrom. [Parker] slipped as the other three were	dot-entity	dot	no dot	entity ORG “Parker”; tag NNP; first in its sentence	
-155	Alert	boat, and pulled desperately for the [Alert] as the mountainous monstrosity flopped down	dot-entity	dot	no dot	entity PERSON “Alert”; tag NNP; also a common word; trf no entity	trf-entity
+155	Alert	boat, and pulled desperately for the [Alert] as the mountainous monstrosity flopped down	dot-entity	dot	no dot	entity PERSON “Alert”; tag NNP; also a common word	
 156	Alert	wheels and engines to get the [Alert] under way. Slowly, amidst the distorted	dot-entity	dot	no dot	entity PERSON “Alert”; tag NNP; also a common word	
 156	that	Slowly, amidst the distorted horrors of [that] indescribable scene, she began to churn	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
 156	that	waters; whilst on the masonry of [that] charnel shore that was not of	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
@@ -680,10 +680,10 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 161	house	voyage back home to the old [house] by the Egeberg. He could not	tag	haʊs ·He·Out·See (NN1, NP0)	haʊz ·He·Out·Zoo (VVB, VVI)	tag NN	
 162	That	[That] was the document I read, and	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
 162	document	That was the [document] I read, and now I have	tag	ˈdɒkjəmənt ·Day·Ox·Key·Ye·Utter·May·No·Tea (NN1)	ˈdɒkjəment ·Day·Ox·Key·Ye·Utter·May·Et·No·Tea (VVB, VVI)	tag NN	
-162	read	That was the document I [read], and now I have placed	respelling	red ·Roe·Et·Day (VVD, VVN)	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:21; tag VBP alone writes ·Roe·Eat·Day; trf tag VBD writes ·Roe·Et·Day; parse past: relcl under was (VBD) writes ·Roe·Et·Day	trf,parse
-162	Angell	bas-relief and the papers of Professor [Angell]. With it shall go this	pronunciation	ˈeɪndʒəl ·Eight·No·Jay·Utter·Low (NP0)		books/h-p-lovecraft_short-fiction/fixups/pronunciations.tsv:2	wide
+162	read	That was the document I [read], and now I have placed	respelling	red ·Roe·Et·Day (VVD, VVN)	riːd ·Roe·Eat·Day (NN1, VVB, VVI)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:21; tag VBP alone writes ·Roe·Eat·Day	
+162	Angell	bas-relief and the papers of Professor [Angell]. With it shall go this	alias	ˈeɪndʒəl ·Eight·No·Jay·Low (NN1, NP0)		books/h-p-lovecraft_short-fiction/fixups/aliases.tsv:2	wide
 162	record	Angell. With it shall go this [record] of mine—this test of my own	tag	ˈrekɔːRd ·Roe·Et·Key·Awe·Roe·Day (NN1)	rɪˈkɔːRd ·Roe·It·Key·Awe·Roe·Day (VVB, VVI)	tag NN	
-162	that	own sanity, wherein is pieced together [that] which I hope may never be	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:20; tag IN alone writes ·They·Tea; trf tag DT writes ·They·At·Tea	trf
+162	that	own sanity, wherein is pieced together [that] which I hope may never be	respelling	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:20; tag IN alone writes ·They·Tea	
 162	again	hope may never be pieced together [again]. I have looked upon all	respelling	əˈɡen ·Utter·Gay·Et·No (AV0)	əˈɡeɪn ·Utter·Gay·Eight·No (AV0)	books/fixups/respellings.tsv:2	wide
 162	that	again. I have looked upon all [that] the universe has to hold of	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag WDT (read as IN)	
 162	has	looked upon all that the universe [has] to hold of horror, and even	respelling	hæz ·He·At·Zoo (VHZ)		books/h-p-lovecraft_short-fiction/fixups/the-call-of-cthulhu/respellings.tsv:22	

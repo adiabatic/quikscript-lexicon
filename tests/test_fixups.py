@@ -1427,3 +1427,136 @@ def test_rows_and_pronunciations_read_the_word_fixups(
     ]
     with pytest.raises(ValueError, match="another Transliterator"):
         Transliterator().rows("zorf", fx)
+
+
+# --- exceptions.tsv ---------------------------------------------------------------
+
+
+def test_an_exception_is_read_in_every_tier_and_the_converter_applies_none(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    shared = tier(
+        tmp_path / "shared",
+        exception=[["wide-respelling", "again", "", "one word said two ways"]],
+    )
+    story = tier(
+        tmp_path / "story",
+        exception=[["initialism", "f.s.", "4000-f.s. bullet", "written as fps"]],
+        spelling=[["f.s.", "·Fee·Pea·See", ""]],
+    )
+    loaded = load_fixups([shared, story])
+    wide, narrow = loaded.of_kind(Kind.EXCEPTION)
+    assert (wide.tier, wide.word, wide.phrase, wide.fields["reason"]) == (
+        0,
+        "again",
+        "",
+        "one word said two ways",
+    )
+    assert wide.describe() == "exception to “wide-respelling” for “again”"
+    assert narrow.tier == 1 and narrow.phrase == "4000-f.s. bullet"
+    assert narrow.describe() == (
+        "exception to “initialism” for “f.s.” in “4000-f.s. bullet”"
+    )
+    # The converter writes the same text with and without the rows, and uses neither.
+    fixups = t.compile(loaded)
+    text = "The 4000-f.s. bullet struck again."
+    result = t.transliteration(text, fixups=fixups)
+    without = t.compile(
+        load_fixups([tier(tmp_path / "plain", spelling=[["f.s.", "·Fee·Pea·See", ""]])])
+    )
+    assert result.text == t.transliteration(text, fixups=without).text
+    assert not {r.kind for r in result.used_fixups()} & {Kind.EXCEPTION}
+    assert {r.kind for r in fixups.unused(result.used_fixups())} == {Kind.EXCEPTION}
+
+
+def test_an_exception_in_a_later_tier_replaces_one_with_its_check_word_and_phrase(
+    tmp_path: Path,
+) -> None:
+    first = tier(
+        tmp_path / "first",
+        exception=[
+            ["foreign", "non", "", "first"],
+            ["folded", "non", "", "another check"],
+            ["foreign", "non", "Non, non", "another phrase"],
+        ],
+    )
+    second = tier(tmp_path / "second", exception=[["foreign", "non", "", "second"]])
+    loaded = load_fixups([first, second])
+    assert [r.fields["reason"] for r in loaded.of_kind(Kind.EXCEPTION)] == [
+        "another check",
+        "another phrase",
+        "second",
+    ]
+    assert [r.fields["reason"] for r in loaded.overridden] == ["first"]
+    repeated = tier(
+        tmp_path / "repeated",
+        exception=[["foreign", "non", "", "one"], ["foreign", "non", "", "two"]],
+    )
+    assert "is already in this tier at" in error_of(repeated)
+
+
+@pytest.mark.parametrize(
+    ("row", "message"),
+    [
+        (["initialism", "f.s.", "", ""], "reason must not be empty"),
+        (["initialism", "f.s.", "", "  "], "reason must not be empty"),
+        (["", "f.s.", "", "why"], "check must be the id of a check"),
+        (["Initialism", "f.s.", "", "why"], "check must be the id of a check"),
+        (["initialism", "F.S.", "", "why"], "must be lowercase"),
+        (["initialism", "", "", "why"], "word must not be empty"),
+        (["initialism", "f.s.", "the bullet", "why"], "does not contain the word"),
+    ],
+)
+def test_a_bad_exception_is_an_error_naming_its_file_and_line(
+    tmp_path: Path, row: list[str], message: str
+) -> None:
+    directory = tier(tmp_path / "t", exception=[row])
+    error = error_of(directory)
+    assert error.startswith(f"{directory / 'exceptions.tsv'}:2: ")
+    assert message in error
+
+
+def test_the_caller_that_runs_the_checks_names_them(tmp_path: Path) -> None:
+    checks = {"initialism": True, "wide-respelling": False}
+    directory = tier(
+        tmp_path / "t",
+        exception=[
+            ["initialism", "f.s.", "4000-f.s.", "about a place, with a phrase"],
+            ["wide-respelling", "again", "", "about a rule, with none"],
+        ],
+    )
+    assert len(load_fixups([directory], checks).rules) == 2
+    unknown = tier(tmp_path / "u", exception=[["initialisms", "f.s.", "", "why"]])
+    # Without the checks any id is read, because this module has no checks of its own.
+    assert len(load_fixups([unknown]).rules) == 1
+    with pytest.raises(FixupError) as raised:
+        load_fixups([unknown], checks)
+    assert str(raised.value) == (
+        f"{unknown / 'exceptions.tsv'}:2: unknown check 'initialisms'; the checks "
+        f"are ['initialism', 'wide-respelling']"
+    )
+    phrased = tier(
+        tmp_path / "p",
+        exception=[["wide-respelling", "again", "came again", "why"]],
+    )
+    with pytest.raises(FixupError, match="its exceptions have an empty phrase"):
+        load_fixups([phrased], checks)
+
+
+def test_strict_does_not_list_an_exception_as_unused(
+    t: Transliterator,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = tmp_path / "in.txt"
+    source.write_text("He came again.\n", encoding="utf-8")
+    book = tier(
+        tmp_path / "book",
+        exception=[["wide-respelling", "again", "", "one word said two ways"]],
+        respelling=[["again", "", "əˈɡen", "", ""]],
+    )
+    assert (
+        run_main(t, monkeypatch, ["--strict", "--fixups", str(book), str(source)]) == 0
+    )
+    assert capsys.readouterr().err == ""
