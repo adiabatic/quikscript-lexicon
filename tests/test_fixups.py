@@ -84,6 +84,13 @@ def kinds(p: Piece) -> set[Kind]:
     return {rule.kind for rule in p.fixups}
 
 
+def dots(
+    t: Transliterator, text: str, fixups: CompiledFixups | None, *words: str
+) -> list[bool]:
+    """Whether each of `words`, in order, has the namer dot in `text`."""
+    return [bool(piece(t, text, word, fixups).dot) for word in words]
+
+
 # --- each kind of rule --------------------------------------------------------
 
 
@@ -236,6 +243,33 @@ def test_a_name_takes_the_dot_where_spacy_marks_no_entity(
     assert piece(t, "a sid", "sid", fx).dot == ""
 
 
+def test_a_word_spelled_through_accent_folding_takes_the_rows_name_role(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    fx = compiled(
+        t,
+        tmp_path,
+        pronunciation=[["celeste", "NP0", "səˈlest", ""]],
+        name=[["sid", ""]],
+    )
+    plain = piece(t, "Then Celeste came in with the tray.", "Celeste", fx)
+    accented = piece(t, "Then Céleste came in with the tray.", "Céleste", fx)
+    assert (accented.dot, accented.spelling) == (plain.dot, plain.spelling)
+    assert (accented.dot, accented.key) == ("·", "celeste")
+    assert kinds(accented) == {Kind.PRONUNCIATION}
+    # A names.tsv row is found by the folded key too, when the lexicon spells the folded word.
+    got = piece(t, "“Síd, you get the camera,” he said.", "Síd", fx)
+    assert (got.dot, got.key, kinds(got)) == ("·", "sid", {Kind.NAME})
+    # A word that a row spells as written is not folded.
+    own = compiled(
+        t,
+        tmp_path / "own",
+        pronunciation=[["síd", "NN1", "siːd", ""]],
+        name=[["sid", ""]],
+    )
+    assert piece(t, "“Síd, you get the camera,” he said.", "Síd", own).dot == ""
+
+
 def test_a_title_takes_the_dot_and_the_name_after_it_takes_none(
     t: Transliterator, tmp_path: Path
 ) -> None:
@@ -248,6 +282,129 @@ def test_a_title_takes_the_dot_and_the_name_after_it_takes_none(
     major, smith = pieces(t, text, fx)[1:3]
     assert (major.dot, smith.dot) == ("·", "")
     assert kinds(major) == kinds(smith) == {Kind.TITLE}
+
+
+RANKS = [["colonel", ""], ["inspector", ""], ["lieutenant", ""], ["mate", ""]]
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        (
+            "They were plug-uglies whom Police Inspector Cassidy had arrested.",
+            ["Police", "Inspector", "Cassidy"],
+        ),
+        (
+            "The flight was led by Flight Lieutenant Brown.",
+            ["Flight", "Lieutenant", "Brown"],
+        ),
+        (
+            "The remaining eight under Second Mate Smith proceeded to the yacht.",
+            ["Second", "Mate", "Smith"],
+        ),
+        (
+            "He wrote to Lieutenant Colonel Smith.",
+            ["Lieutenant", "Colonel", "Smith"],
+        ),
+    ],
+)
+def test_a_compound_title_has_one_dot_on_its_first_word(
+    t: Transliterator, tmp_path: Path, text: str, words: list[str]
+) -> None:
+    fx = compiled(t, tmp_path, title=RANKS)
+    assert dots(t, text, fx, *words) == [True, False, False]
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        ("The Colonel Commanding sent for him.", ["Colonel", "Commanding"]),
+        ("The Lieutenant Colonel was absent from parade.", ["Lieutenant", "Colonel"]),
+        ("The Lieutenant Governor presided.", ["Lieutenant", "Governor"]),
+        ("The Inspector General will see you now, sir.", ["Inspector", "General"]),
+        ("The Major General inspected the troops.", ["Major", "General"]),
+    ],
+)
+def test_a_compound_title_with_no_name_after_it_takes_no_dot(
+    t: Transliterator, tmp_path: Path, text: str, words: list[str]
+) -> None:
+    # spaCy tags the second word of each as a proper noun, so the first word alone would be a title before a name.
+    fx = compiled(t, tmp_path, title=[*RANKS, ["major", ""]])
+    assert [tok.tag_ for tok in t.tokenize(text) if tok.text in words] == ["NNP", "NNP"]
+    assert dots(t, text, fx, *words) == [False, False]
+
+
+def test_a_titles_row_can_be_a_compound_title(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    before = "He asked Deputy Inspector Cassidy about it."
+    alone = "The Deputy Inspector was absent."
+    fx = compiled(t, tmp_path / "one", title=RANKS)
+    assert dots(t, before, fx, "Deputy", "Inspector") == [False, True]
+    assert dots(t, alone, fx, "Deputy", "Inspector") == [False, False]
+    fx = compiled(t, tmp_path / "two", title=[*RANKS, ["deputy inspector", ""]])
+    deputy, inspector, cassidy = pieces(t, before, fx)[2:5]
+    assert (deputy.dot, inspector.dot, cassidy.dot) == ("·", "", "")
+    (row,) = [r for r in fx.fixups.rules if r.word == "deputy inspector"]
+    assert set(deputy.fixups) == set(inspector.fixups) == set(cassidy.fixups) == {row}
+    assert dots(t, alone, fx, "Deputy", "Inspector") == [False, False]
+    # The words of a compound title are capitalized and directly after one another.
+    assert dots(t, "The deputy Inspector Cassidy spoke.", fx, "Inspector") == [True]
+    doc = t.tokenize(before, fx)
+    assert t.title(doc[2], fx) == t.title(doc[3], fx) == (doc[2], doc[3])
+    assert t.title(doc[3]) is None
+    assert t.title(doc[4], fx) is None
+
+
+def test_a_title_before_a_place_is_not_before_a_name(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    fx = compiled(t, tmp_path, title=[["major", ""], ["colonel", ""]])
+    text = "Major London banks failed that year."
+    assert [tok.ent_type_ for tok in t.tokenize(text)][:2] == ["", "GPE"]
+    assert dots(t, text, fx, "Major", "London") == [False, True]
+    # spaCy labels a surname it does not know as a place too, so the label counts only for a word the lexicon has.
+    text = "Major Wyndham, a European-trained soldier, would scarcely do that."
+    assert t.tokenize(text)[1].ent_type_ == "GPE"
+    assert dots(t, text, fx, "Major") == [True]
+    # It counts only after a title that is also an adjective, which colonel is not.
+    text = "Colonel London banks at that branch."
+    assert t.tokenize(text)[1].ent_type_ == "GPE"
+    assert dots(t, text, fx, "Colonel", "London") == [True, False]
+    # A fix-up name is a name whatever spaCy labels it.
+    fx = compiled(
+        t, tmp_path / "named", title=[["major", ""]], name=[["london", "a surname"]]
+    )
+    text = "Major London banks failed that year."
+    assert dots(t, text, fx, "Major", "London") == [True, False]
+
+
+def test_a_title_before_a_name_begins_a_new_name_after_a_name(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    fx = compiled(
+        t,
+        tmp_path,
+        pronunciation=[
+            ["princeton", "NP0", "ˈprɪnstən", ""],
+            ["tobey", "NP0", "ˈtəʊbi", ""],
+        ],
+    )
+    # spaCy marks the three words as one organization, so without the rule Dr. continues the name that Princeton begins.
+    text = "At Princeton Dr. Tobey lectured."
+    assert [tok.ent_iob_ for tok in t.tokenize(text, fx)][1:4] == ["B", "I", "I"]
+    assert dots(t, text, fx, "Princeton", "Dr.", "Tobey") == [True, True, False]
+    text = "At Boston Dr. Tobey lectured."
+    assert dots(t, text, fx, "Boston", "Dr.", "Tobey") == [True, True, False]
+    # A title after a title is the name after it, and begins no name of its own.
+    text = "Captain Sir Percy Smith arrived."
+    assert dots(t, text, fx, "Captain", "Sir", "Percy") == [True, False, False]
+    # A capitalized word that is also a common word can be the first word of the title's own name, so the title continues the name that spaCy begins there.
+    text = (
+        "He was glancing across the room at Ranger Captain Nelson and catching his nod."
+    )
+    assert [tok.ent_iob_ for tok in t.tokenize(text, fx)][7:9] == ["B", "I"]
+    assert dots(t, text, fx, "Ranger", "Captain", "Nelson") == [True, False, False]
 
 
 def test_an_initial_is_written_as_its_rows_letter(
@@ -301,13 +458,6 @@ def test_an_initial_inside_a_name_takes_no_second_dot(
 # --- epithets -----------------------------------------------------------------
 
 GOD = [["god", "capitalized God is a name"]]
-
-
-def dots(
-    t: Transliterator, text: str, fixups: CompiledFixups | None, *words: str
-) -> list[bool]:
-    """Whether each of `words`, in order, has the namer dot in `text`."""
-    return [bool(piece(t, text, word, fixups).dot) for word in words]
 
 
 @pytest.mark.parametrize(
@@ -602,6 +752,94 @@ def test_a_dot_row_with_a_longer_phrase_decides_a_word_inside_it(
     assert piece(t, "The Great Old Ones slept.", "Old", later).dot == "·"
 
 
+def test_a_dot_rows_phrase_is_matched_in_the_case_the_row_writes(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    rows = [
+        ["great", "Great Old Ones", "yes", ""],
+        ["old", "Great Old Ones", "no", ""],
+        ["old", "Old Ones", "yes", ""],
+        ["thing", "the Thing can not", "yes", ""],
+        ["they", "They had shape", "yes", ""],
+    ]
+    fx = compiled(t, tmp_path, dot=rows)
+    # The capital that only begins a sentence is on a word of a phrase whose other words are not capitalized, so no row applies.
+    for text, word in [
+        ("Great old ones they were, the elms of that avenue.", "Great"),
+        ("Old ones and young ones alike crowded to the fair.", "Old"),
+    ]:
+        got = piece(t, text, word, fx)
+        assert (got.dot, got.fixups) == ("", ())
+    assert dots(t, "The Great Old Ones slept.", fx, "Great", "Old") == [True, False]
+    assert dots(t, "Old Ones ruled the earth.", fx, "Old") == [True]
+    # A phrase that begins with a small letter is also found with the capital that begins a sentence.
+    assert dots(t, "He said that the Thing can not be described.", fx, "Thing") == [
+        True
+    ]
+    assert dots(t, "The Thing can not be described.", fx, "Thing") == [True]
+    # A phrase that begins with a capital is found only with it.
+    assert piece(t, "And they had shape.", "they", fx).fixups == ()
+    assert dots(t, "They had shape.", fx, "They") == [True]
+
+
+def test_a_rules_row_gives_a_word_back_to_the_namer_dot_rules(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    breton = [["breton", "AJ0", "ˈbretən", ""]]
+    text = "Then Ronald Breton laughed softly."
+    plain = compiled(t, tmp_path / "plain", pronunciation=breton)
+    assert dots(t, text, plain, "Ronald", "Breton") == [True, False]
+    collection = tier(
+        tmp_path / "collection",
+        pronunciation=breton,
+        dot=[["breton", "", "no", "a nationality word"]],
+    )
+    # A yes row in a later tier cannot undo the no row: the surname would take a second dot.
+    yes = tier(tmp_path / "yes", dot=[["breton", "", "yes", ""]])
+    fx = t.compile(load_fixups([collection, yes]))
+    assert dots(t, text, fx, "Ronald", "Breton") == [True, True]
+    book = tier(tmp_path / "book", dot=[["breton", "", "rules", "a surname here"]])
+    fx = t.compile(load_fixups([collection, book]))
+    got = piece(t, text, "Breton", fx)
+    assert dots(t, text, fx, "Ronald", "Breton") == [True, False]
+    assert [(r.tier, r.fields["dot"]) for r in got.fixups if r.kind is Kind.DOT] == [
+        (1, "rules")
+    ]
+    # The row is used where its word is written, and unused where it is not.
+    assert fx.unused(t.transliteration(text, fixups=fx).used_fixups()) == []
+    assert [r.fields["dot"] for r in fx.unused([]) if r.kind is Kind.DOT] == ["rules"]
+    # A rules row with a longer phrase takes a place out of a row of its own tier.
+    rows = [["old", "Old Ones", "yes", ""], ["old", "Old Ones Road", "rules", ""]]
+    fx = compiled(t, tmp_path / "longer", dot=rows)
+    text = "The Old Ones slept under Old Ones Road."
+    first, second = [p for p in pieces(t, text, fx) if p.text == "Old"]
+    assert [r.fields["dot"] for r in first.fixups] == ["yes"]
+    assert [r.fields["dot"] for r in second.fixups] == ["rules"]
+    assert second.dot == [p for p in pieces(t, text, None) if p.text == "Old"][1].dot
+    # A rules row and a yes row that are both kept disagree.
+    rows = [["old", "Old Ones", "yes", ""], ["old", "sees Old", "rules", ""]]
+    fx = compiled(t, tmp_path / "disagree", dot=rows)
+    with pytest.raises(FixupError, match="disagree about its namer dot"):
+        t.transliterate("He sees Old Ones.", fixups=fx)
+
+
+def test_a_rules_row_that_cancels_nothing_is_an_error(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    fixups = load_fixups([tier(tmp_path, dot=[["breton", "", "rules", ""]])])
+    with pytest.raises(FixupError) as raised:
+        t.compile(fixups)
+    assert str(raised.value) == (
+        f"{tmp_path / 'dots.tsv'}:2: dot “breton”: no yes or no row for 'breton' "
+        f"is in this tier or an earlier one, so the row cancels nothing; remove it"
+    )
+    # A row of a later tier does not count: a tier cannot cancel what comes after it.
+    earlier = tier(tmp_path / "earlier", dot=[["breton", "", "rules", ""]])
+    later = tier(tmp_path / "later", dot=[["breton", "a Breton", "no", ""]])
+    with pytest.raises(FixupError, match="cancels nothing"):
+        t.compile(load_fixups([earlier, later]))
+
+
 def test_a_yes_dot_on_a_word_in_latin_letters_is_an_error(
     t: Transliterator, tmp_path: Path
 ) -> None:
@@ -747,12 +985,12 @@ def test_a_respellings_pos_chooses_between_pronunciation_rows_with_one_ipa(
 def test_a_respelling_counts_as_used_when_the_tag_agrees(
     t: Transliterator, tmp_path: Path
 ) -> None:
-    text = "People used to keep them."
+    text = "He used to keep them."
     assert piece(t, text, "used", None).spelling == qs("·Ye·Ooze·See·Tea")
     fx = compiled(
         t,
         tmp_path,
-        respelling=[["used", "people used to keep", "juːzd", "", "employed"]],
+        respelling=[["used", "he used to keep", "juːzd", "", "employed"]],
     )
     got = piece(t, text, "used", fx)
     assert got.spelling == qs("·Ye·Ooze·Zoo·Day")
@@ -762,6 +1000,81 @@ def test_a_respelling_counts_as_used_when_the_tag_agrees(
     lead = piece(t, "You lead the way.", "lead", fx)
     assert lead.spelling == piece(t, "You lead the way.", "lead", None).spelling
     assert kinds(lead) == {Kind.RESPELLING}
+
+
+def test_a_respelling_decides_a_word_before_to_by_either_ipa(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    form, usual = qs("·He·At·See"), qs("·He·At·Zoo")
+    text = "You ought to hear what he has to say."
+    got = piece(t, text, "has", None)
+    assert (got.status, got.alternatives) == (Status.AMBIGUOUS, (form, usual))
+    # hæs is the form of has before “to”, which no lexicon row has.
+    for ipa, spelling in (("hæs", form), ("hæz", usual)):
+        fx = compiled(
+            t, tmp_path / ipa, respelling=[["has", "what he has to say", ipa, "", ""]]
+        )
+        got = piece(t, text, "has", fx)
+        assert (got.status, got.spelling) == (Status.MATCHED, spelling)
+        assert kinds(got) == {Kind.RESPELLING}
+    fixups = load_fixups(
+        [tier(tmp_path / "pos", respelling=[["has", "", "hæs", "VHZ", ""]])]
+    )
+    with pytest.raises(FixupError, match="is the form of 'has' before “to”"):
+        t.compile(fixups)
+    fixups = load_fixups(
+        [tier(tmp_path / "bad", respelling=[["has", "", "hɑːz", "", ""]])]
+    )
+    with pytest.raises(FixupError, match=r"its rows have \[.*'hæs'.*\]"):
+        t.compile(fixups)
+
+
+def test_a_respelling_with_a_phrase_reaches_a_word_inside_a_lexicon_phrase(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    led, leed = qs("·Low·Et·Day"), qs("·Low·Eat·Day")
+    assert "lead singer" in t.merged_phrases
+    fx = compiled(
+        t,
+        tmp_path,
+        respelling=[
+            ["lead", "lead singer bowed", "led", "", "the metal"],
+            ["read", "re-read the letter", "red", "", "the past tense"],
+        ],
+    )
+    # The phrase is merged, and written with its own spelling, wherever the rule does not apply.
+    doc = t.tokenize("The lead singer sang.", fx)
+    assert [token.text for token in doc] == ["The", "lead singer", "sang", "."]
+    # Where the rule applies, the phrase is left as its words, and the rule decides its word.
+    doc = t.tokenize("The lead singer bowed.", fx)
+    assert [token.text for token in doc][:3] == ["The", "lead", "singer"]
+    got = piece(t, "The lead singer bowed.", "lead", fx)
+    assert (got.spelling, kinds(got)) == (led, {Kind.RESPELLING})
+    assert piece(t, "The lead singer bowed.", "singer", fx).status is Status.MATCHED
+    # A hyphenated entry is a lexicon phrase too.
+    assert piece(t, "He re-read the letter.", "read", fx).spelling == qs("·Roe·Et·Day")
+    assert piece(t, "He will re-read it.", "re-read", fx).status is Status.MATCHED
+    assert (
+        fx.unused(
+            t.transliteration(
+                "The lead singer bowed. He re-read the letter.", fixups=fx
+            ).used_fixups()
+        )
+        == []
+    )
+    # A rule with no phrase applies to its word where it stands alone, and leaves the phrases merged.
+    every = compiled(t, tmp_path / "every", respelling=[["lead", "", "led", "", ""]])
+    found = pieces(t, "The lead singer sold the lead.", every)
+    assert [(p.text, p.spelling.split(" ")[0]) for p in found if "lead" in p.text] == [
+        ("lead singer", leed),
+        ("lead", led),
+    ]
+    # A reading reaches its word in the same way.
+    reading = compiled(
+        t, tmp_path / "reading", reading=[["lead", "lead singer bowed", "chief", ""]]
+    )
+    got = piece(t, "The lead singer bowed.", "lead", reading)
+    assert (got.key, kinds(got)) == ("chief", {Kind.READING})
 
 
 def test_a_respelling_applies_where_occurrences_of_its_phrase_overlap(
@@ -925,6 +1238,11 @@ def test_two_pronunciations_need_different_parts_of_speech(tmp_path: Path) -> No
         ),
         ("name", [["sid"]], ":2: expected 2 fields, got 1"),
         (
+            "title",
+            [["deputy  inspector", ""]],
+            ":2: the words of the compound title 'deputy  inspector' must be",
+        ),
+        (
             "reading",
             [["la", "", "la", ""]],
             ":2: a reading's headword must differ from its word",
@@ -939,7 +1257,11 @@ def test_two_pronunciations_need_different_parts_of_speech(tmp_path: Path) -> No
             [["la", "New Orleans", "louisiana", ""]],
             ":2: the phrase 'New Orleans' does not contain",
         ),
-        ("dot", [["old", "Old Ones", "maybe", ""]], ":2: dot must be yes or no"),
+        (
+            "dot",
+            [["old", "Old Ones", "maybe", ""]],
+            ":2: dot must be yes, no or rules",
+        ),
         ("dot", [["old", "Great Ones", "yes", ""]], ":2: the phrase 'Great Ones'"),
     ],
 )
@@ -1050,6 +1372,7 @@ def test_a_bad_header_and_an_unknown_file_are_errors(tmp_path: Path) -> None:
             "chooses the row; leave pos empty",
         ),
         ("title", ["captain", ""], "'captain' is already in TITLES"),
+        ("title", ["second mate", ""], "'second mate' is already in TITLES"),
     ],
 )
 def test_a_row_that_does_not_fit_the_lexicon_is_an_error_when_compiled(
@@ -1129,6 +1452,96 @@ def test_a_title_before_a_hyphen_and_a_lowercase_word_is_unused(
     result = t.transliteration("He was a Major-general then.", fixups=fx)
     assert result.text == t.transliterate("He was a Major-general then.")
     assert result.used_fixups() == frozenset()
+
+
+def test_the_letter_after_an_initial_a_row_writes_takes_no_second_dot(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    fx = compiled(t, tmp_path, initial=[["H", "p", "·He", "Henry"]])
+    h, _, p = pieces(t, "The photographs were by H. P. Robinson.", fx)[4:7]
+    assert (h.spelling, h.dot) == (qs("·He"), "·")
+    # The P has no row, so it is written as the letter's name. It is the name after the initial H.
+    assert (p.spelling, p.dot) == (t.letter_spellings["p"], "")
+    assert kinds(p) == {Kind.INITIAL}
+
+
+def test_no_initials_row_writes_a_letter_of_an_initialism(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    fx = compiled(t, tmp_path, initial=[["H", "p", "·He", "Henry"]])
+    result = t.transliteration("He fitted a 40 H.P. engine to the launch.", fixups=fx)
+    h, _, p = result.pieces()[4:7]
+    assert (h.spelling, h.dot) == (t.letter_spellings["h"], "·")
+    assert (p.spelling, p.dot) == (t.letter_spellings["p"], "")
+    assert result.used_fixups() == frozenset()
+
+
+def test_an_initialism_in_capitals_with_periods_takes_the_dot_whatever_its_row(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    fx = compiled(
+        t,
+        tmp_path,
+        spelling=[["a.a.s.", "·Utter.·Ah.·See.", "American Archeological Society"]],
+        alias=[["p.m.", "pm", ""]],
+        name=[["fleet", ""]],
+    )
+    got = piece(t, "the 1908 A.A.S. meeting", "A.A.S.", fx)
+    assert (got.dot, got.spelling) == (
+        "·",
+        qs("·Utter") + "." + qs("·Ah") + "." + qs("·See") + ".",
+    )
+    assert kinds(got) == {Kind.SPELLING}
+    # The row for the time of day also writes the initialism P.M., which then has the one dot that PM has.
+    assert piece(t, "The P.M. was not amused.", "P.M.", fx).dot == "·"
+    assert piece(t, "It began at ten p.m. that night.", "p.m.", fx).dot == ""
+    # An initialism is a name of its own after a word that is part of another name.
+    assert dots(t, "They met at Fleet H.Q. that night.", fx, "Fleet", "H", "Q") == [
+        True,
+        True,
+        False,
+    ]
+
+
+def test_a_story_can_write_an_initialism_and_a_word_with_one_key_differently(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    # A key matches its word in any case, so the alias for the time of day also writes the initialism P.M.
+    collection = tier(tmp_path / "collection", alias=[["p.m.", "pm", "the time"]])
+    story = tier(
+        tmp_path / "story",
+        spelling=[["p.m.", "·Pea.·May.", "Prime Minister"]],
+        reading=[["p.m.", "at ten p.m.", "pm", "the time"]],
+    )
+    fx = t.compile(load_fixups([collection, story]))
+    text = "The P.M. was not amused. Our vigil began at ten p.m. that night."
+    got = {p.text: p for p in pieces(t, text, fx)}
+    assert (got["P.M."].dot, got["P.M."].spelling) == (
+        "·",
+        qs("·Pea") + "." + qs("·May") + ".",
+    )
+    assert (got["p.m."].dot, got["p.m."].spelling) == ("", qs("·Pea·Eat·Et·May"))
+    assert fx.unused(t.transliteration(text, fixups=fx).used_fixups()) == []
+
+
+def test_a_reading_of_an_initialism_is_dotted_by_its_headword(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    text = "He wrote N.Y. on the card."
+
+    def dot(fx: CompiledFixups) -> str:
+        # spaCy marks N.Y. as a place, which would give the dot whatever the rows say.
+        doc = t.tokenize(text, fx)
+        doc.set_ents([], default="outside")
+        (found,) = [p for p in t.pieces(doc, Options(), fx) if p.text == "N.Y."]
+        return found.dot
+
+    alias = compiled(t, tmp_path / "alias", alias=[["n.y.", "york", ""]])
+    assert dot(alias) == "·"
+    reading = compiled(
+        t, tmp_path / "reading", reading=[["n.y.", "wrote N.Y. on", "york", ""]]
+    )
+    assert dot(reading) == ""
 
 
 def test_an_initial_kept_in_latin_is_not_written_or_used(

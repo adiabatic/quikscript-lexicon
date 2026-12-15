@@ -341,6 +341,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 84	Chinamen	hinted of it, though the deathless [Chinamen] said that there were double meanings	dot	no dot	dot	books/fixups/dots.tsv:2	wide
 84	that	it, though the deathless Chinamen said [that] there were double meanings in the	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 84	Necronomicon	there were double meanings in the [Necronomicon] of the mad Arab Abdul Alhazred	pronunciation	ˌnekrəˈnɒmɪkɒn ·No·Et·Key·Roe·Utter·No·Ox·May·It·Key·Ox·No (NN1)		books/fixups/pronunciations.tsv:102	wide
+84	Necronomicon	there were double meanings in the [Necronomicon] of the mad Arab Abdul Alhazred	dot	no dot	dot	books/h-p-lovecraft_short-fiction/fixups/dots.tsv:6	wide
 84	Arab	in the Necronomicon of the mad [Arab] Abdul Alhazred which the initiated might	no-dot-nnp	no dot	dot	tag NNP	
 84	Abdul	the Necronomicon of the mad Arab [Abdul] Alhazred which the initiated might read	name	dot	no dot	books/fixups/names.tsv:2	wide
 84	Alhazred	Necronomicon of the mad Arab Abdul [Alhazred] which the initiated might read as	pronunciation	ælˈhæzrɪd ·At·Low·He·At·Zoo·Roe·It·Day (NP0)		books/fixups/pronunciations.tsv:2	wide
@@ -486,11 +487,10 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 124	Capt.	Three of the Emma’s men, including [Capt.] Collins and First Mate Green, were	alias	ˈkæptɪn ·Key·At·Pea·Tea·Utter·No (NN1, VVB, VVI)		books/fixups/aliases.tsv:3	wide
 124	Capt.	Three of the Emma’s men, including [Capt.] Collins and First Mate Green, were	title	dot	no dot	books/fixups/titles.tsv:2	wide
 124	Collins	of the Emma’s men, including Capt. [Collins] and First Mate Green, were killed;	title	no dot	dot	books/fixups/titles.tsv:2	wide
-124	First	Emma’s men, including Capt. Collins and [First] Mate Green, were killed; and the	dot-entity	dot	no dot	entity ORG “First Mate Green”; tag NNP; also a common word	
 124	Mate	men, including Capt. Collins and First [Mate] Green, were killed; and the remaining	respelling	meɪt ·May·Eight·Tea (NN1, VVB, VVI)	ˈmɑːteɪ ·May·Ah·Tea·Eight (NN1)	books/h-p-lovecraft_short-fiction/fixups/respellings.tsv:2	wide
 124	Second	killed; and the remaining eight under [Second] Mate Johansen proceeded to navigate the	tag	ˈsekənd ·See·Et·Key·Utter·No·Day (NN1, ORD)	sɪˈkɒnd ·See·It·Key·Ox·No·Day (VVB, VVI)	tag NNP (read as NN)	
 124	Mate	and the remaining eight under Second [Mate] Johansen proceeded to navigate the captured	respelling	meɪt ·May·Eight·Tea (NN1, VVB, VVI)	ˈmɑːteɪ ·May·Ah·Tea·Eight (NN1)	books/h-p-lovecraft_short-fiction/fixups/respellings.tsv:2	wide
-124	Johansen	the remaining eight under Second Mate [Johansen] proceeded to navigate the captured yacht,	title	no dot	dot	books/fixups/titles.tsv:6	wide
+124	Mate	and the remaining eight under Second [Mate] Johansen proceeded to navigate the captured	no-dot-nnp	no dot	dot	tag NNP	
 125	that	none is known to exist in [that] part of the ocean; and six	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
 126	April	beaten about by the storm of [April] 2nd.	no-dot-nnp	no dot	dot	entity DATE “April 2nd”; tag NNP	
 127	that	From [that] time till his rescue on the	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	

@@ -391,7 +391,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 143	Hubert	the door had last been closed. [Hubert] Penrose came over with the jackhammer,	dot-entity	dot	no dot	entity PERSON “Hubert Penrose”; tag NNP; first in its sentence	
 143	jackhammer	Hubert Penrose came over with the [jackhammer], fitting a spear-point chisel into	pronunciation	ˈdʒækhæməR ·Jay·At·Key·He·At·May·Utter·Roe (NN1)		books/fixups/pronunciations.tsv:80	wide
 143	against	between the doors, braced the hammer [against] his hip, and squeezed the trigger-switch.	respelling	əˈɡenst ·Utter·Gay·Et·No·See·Tea (PRP)	əˈɡeɪnst ·Utter·Gay·Eight·No·See·Tea (PRP)	books/fixups/respellings.tsv:3	wide
-143	supposed	the recesses into which it was [supposed] to slide to block it on	before-to	səˈpəʊst ·See·Utter·Pea·Owe·See·Tea	səˈpəʊzd ·See·Utter·Pea·Owe·Zoo·Day (AJ0, VVD, VVN)	tag VBN	
+143	supposed	the recesses into which it was [supposed] to slide to block it on	before-to	səˈpəʊst ·See·Utter·Pea·Owe·See·Tea	səˈpəʊzd ·See·Utter·Pea·Owe·Zoo·Day (AJ0, VVD, VVN)	after a form of be, “was”, tagged VBD	
 144	That	[That] was old stuff; they ran into	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
 144	that	was old stuff; they ran into [that] every time they had to force	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
 144	That	inched back to the door jamb. [That] was enough to get the lights	tag	ðæt ·They·At·Tea (DT0)	ðæt ·They·Tea (AJ0, AV0, CJT)	tag DT	
@@ -928,7 +928,7 @@ line	word	excerpt	kind	chosen	alternatives	evidence	flags
 331	Schiaparelli	for, to be brought on the [Schiaparelli], will be a set of	pronunciation	ˌskæpəˈreli ·See·Key·At·Pea·Utter·Roe·Et·Low·It (NP0)		books/fixups/pronunciations.tsv:130	wide
 331	that	of ten or twelve. It seems [that] a Martiologist has to learn a	tag	ðæt ·They·Tea (AJ0, AV0, CJT)	ðæt ·They·At·Tea (DT0)	tag IN	
 331	Martiologist	or twelve. It seems that a [Martiologist] has to learn a lot of	no-dot-norp	no dot	dot	entity NORP “Martiologist”; tag NNP	
-331	has	twelve. It seems that a Martiologist [has] to learn a lot of things	before-to	hæs ·He·At·See	hæz ·He·At·Zoo (VHZ)	the word after “to” is “learn”, tagged VB	
+331	has	twelve. It seems that a Martiologist [has] to learn a lot of things	before-to	hæs ·He·At·See	hæz ·He·At·Zoo (VHZ)	“to” is before the verb “learn”, tagged VB	
 331	Hittites	learn a lot of things the [Hittites] and the Assyrians never heard about.”	pronunciation	ˈhɪtaɪts ·He·It·Tea·I·Tea·See (NN2)		books/fixups/pronunciations.tsv:68	wide
 331	Assyrians	of things the Hittites and the [Assyrians] never heard about.”	pronunciation	əˈsɪriənz ·Utter·See·It·Roe·It·Utter·No·Zoo (NN2)		books/fixups/pronunciations.tsv:9	wide
 331	Assyrians	of things the Hittites and the [Assyrians] never heard about.”	no-dot-norp	no dot	dot	entity NORP “Assyrians”; tag NNPS	

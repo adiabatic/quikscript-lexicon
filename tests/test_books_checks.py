@@ -114,7 +114,8 @@ def test_an_initialism_written_by_the_convention_passes(
     t: Transliterator, tmp_path: Path
 ) -> None:
     books = layout(tmp_path, f"<p>The 1908 {AAS} meeting was long.</p>")
-    story_tier(books, "stories", spelling=[SPELLED], name=[["a.a.s.", ""]])
+    # The converter gives a token in capitals with a period after each letter its one namer dot, so the spelling row is all the initialism needs.
+    story_tier(books, "stories", spelling=[SPELLED])
     result = build(t, books)
     assert result.ok and not result.findings
 
@@ -123,20 +124,16 @@ def test_an_initialism_fails_for_its_letters_its_periods_and_its_dot(
     t: Transliterator, tmp_path: Path
 ) -> None:
     books = layout(tmp_path, f"<p>The 1908 {AAS} meeting was long.</p>")
-    # Without the names row nothing gives the initialism its one namer dot.
-    story_tier(books, "stories", spelling=[SPELLED])
+    # A dots row takes the initialism's one namer dot away.
+    story_tier(books, "stories", spelling=[SPELLED], dot=[["a.a.s.", "", "no", ""]])
     (message,) = failed(build(t, books), INITIALISM)
     assert message == (
         "“A.A.S.” in “The 1908 [A.A.S.] meeting was long.” is written "
         "·Utter.·Ah.·See.: it has no namer dot"
     )
     # Letter names in place of first letters, and no periods.
-    story_tier(
-        books,
-        "stories",
-        spelling=[["a.a.s.", "·Eight·Eight·Et·See", ""]],
-        name=[["a.a.s.", ""]],
-    )
+    (books / BOOK / "fixups" / "stories" / "dots.tsv").unlink()
+    story_tier(books, "stories", spelling=[["a.a.s.", "·Eight·Eight·Et·See", ""]])
     result = build(t, books)
     (message,) = failed(result, INITIALISM)
     assert message.endswith(
@@ -333,6 +330,24 @@ def test_an_accented_word_written_from_a_row_without_the_accent_fails(
         exception=[[FOLDED, "visé", "", "the tool, misprinted"]],
     )
     assert build(t, books).ok
+
+
+def test_an_accented_word_made_a_name_by_a_row_without_the_accent_fails(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    # The lexicon spells sid, so the accented word is folded to a lexicon word, and the names.tsv row for sid gives it the dot.
+    books = layout(
+        tmp_path,
+        "<p>“Síd, you get the camera,” he said.</p>",
+        shared={"name": [["sid", "a name"]]},
+    )
+    result = build(t, books)
+    (message,) = failed(result, FOLDED)
+    assert message.startswith("“Síd” in “")
+    assert message.endswith(
+        f"is written dot ·See·It·Day from {books / 'fixups' / 'names.tsv'}:2, which "
+        f"it reached by its folded key “sid”"
+    )
 
 
 def test_a_row_keyed_with_the_accent_is_found_before_folding(

@@ -63,8 +63,8 @@ FAILS_ON: Mapping[str, str] = MappingProxyType(
             "tier or the book tier, and no row of its story's tier decides it"
         ),
         FOLDED: (
-            "a word with an accent is written, through accent folding, from a "
-            "fix-up row whose key has no accent"
+            "a word with an accent is written, or made a name or a title, "
+            "through accent folding, by a fix-up row whose key has no accent"
         ),
         WIDE_RESPELLING: (
             "a respelling or a reading of the collection tier or the book tier "
@@ -96,6 +96,8 @@ SPELLING_KINDS = frozenset(
     }
 )
 WORD_KINDS = frozenset({Kind.PRONUNCIATION, Kind.ALIAS, Kind.SPELLING, Kind.CLITIC})
+# The kinds of rule that a word looked up by its folded key can take: the rows that spell it, and the rows that make it a name or a title, which the converter finds by the same key.
+FOLDED_KINDS = WORD_KINDS | {Kind.NAME, Kind.TITLE}
 CONTEXTUAL = frozenset({Kind.RESPELLING, Kind.READING})
 
 # The options under which a row's spelling is its `qs` column, which is the column a pronunciation row's spelling is compared in.
@@ -211,7 +213,7 @@ def text_findings(
 
     - `INITIALISM`: the pieces of an element whose `epub:type` includes z3998:initialism, when all of them are written in Quikscript or copied. It passes when each piece with a letter is spelled by a fix-up rule, what was written has one Quikscript letter where the source has a letter and the source's own character everywhere else, and the first piece with a letter has the namer dot and no other has.
     - `FOREIGN`: a matched piece inside an element of a language other than English, which is there only when the book converts the language. It passes when a rule of the file's story tier that decides a spelling is among its rules.
-    - `FOLDED`: a matched piece whose key as written has an accent and was looked up by its folded form (`qslex.books.decisions.folded_from()`), when a pronunciation, alias, spelling or clitic rule decided it.
+    - `FOLDED`: a matched piece whose key as written has an accent and was looked up by its folded form (`qslex.books.decisions.folded_from()`), when a pronunciation, alias, spelling or clitic rule decided it, or a names.tsv or titles.tsv rule decided its namer dot.
     """
     at = places(result.source)
     found: list[Finding] = []
@@ -249,7 +251,7 @@ def text_findings(
                     )
             folded = folded_from(transliterator, fixups, piece, token)
             if folded is not None:
-                rules = [r for r in piece.fixups if r.kind in WORD_KINDS]
+                rules = [r for r in piece.fixups if r.kind in FOLDED_KINDS]
                 if rules:
                     found.append(
                         Finding(

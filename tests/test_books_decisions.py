@@ -289,6 +289,25 @@ def test_a_dots_row_or_a_name_row_takes_a_word_out_of_the_dot_rows(
     assert not of(found, "Rome") and not of(found, "Service")
 
 
+def test_a_word_a_rules_row_gives_back_has_the_row_of_what_the_rules_decide(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    books = layout(
+        tmp_path,
+        "<p>At Rome, he joined the Service.</p>",
+        shared={"dot": [["rome", "", "no", ""]]},
+        book={"dot": [["rome", "", "rules", ""]]},
+    )
+    found = rows(build(t, books))
+    # The entity gives the dot again, and the book tier's row with no phrase is listed as any wide row is.
+    assert {
+        (row["kind"], row["chosen"], row["flags"]) for row in of(found, "Rome")
+    } == {
+        ("dot-entity", "dot", ""),
+        ("dot", "dot", "wide"),
+    }
+
+
 def test_a_title_dotted_for_the_tag_of_the_next_word_has_a_row(
     t: Transliterator, tmp_path: Path
 ) -> None:
@@ -300,6 +319,19 @@ def test_a_title_dotted_for_the_tag_of_the_next_word_has_a_row(
     else:
         # spaCy can mark “Dr. Dane” as a person, and then the entity gives the dot.
         assert title["kind"] == "dot-entity"
+
+
+def test_a_compound_title_has_its_row_on_its_first_word(
+    t: Transliterator, tmp_path: Path
+) -> None:
+    books = layout(tmp_path, "<p>The flight was led by Flight Lieutenant Brown.</p>")
+    found = rows(build(t, books))
+    (title,) = of(found, "Flight")
+    assert (title["kind"], title["chosen"]) == ("dot-title", "dot")
+    assert title["evidence"] == (
+        "tag NNP; the title “Flight Lieutenant” before “Brown”, tagged NNP"
+    )
+    assert not of(found, "Lieutenant", "dot-title")
 
 
 def test_the_forms_before_to_the_dropped_apostrophe_and_a_letter_have_rows(
@@ -314,7 +346,7 @@ def test_the_forms_before_to_the_dropped_apostrophe_and_a_letter_have_rows(
     assert supposed["kind"] == "before-to"
     assert supposed["chosen"] == "səˈpəʊst ·See·Utter·Pea·Owe·See·Tea"
     assert supposed["alternatives"].startswith("səˈpəʊzd ·See·Utter·Pea·Owe·Zoo·Day (")
-    assert supposed["evidence"] == "tag VBN"
+    assert supposed["evidence"] == "after a form of be, “was”, tagged VBD"
     (apostrophe,) = of(found, "’")
     assert apostrophe["kind"] == "apostrophe"
     assert apostrophe["excerpt"] == "supposed to slide over the boys[’] table."

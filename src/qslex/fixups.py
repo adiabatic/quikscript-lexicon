@@ -113,8 +113,10 @@ CONTEXT_KINDS = frozenset({Kind.RESPELLING, Kind.READING})
 # The kinds whose rows have a `phrase` column. An exception is not in `PHRASE_KINDS`, because the converter applies none: its phrase is matched by the caller that runs the check it names.
 PHRASED_KINDS = PHRASE_KINDS | {Kind.EXCEPTION}
 
-# The values of a dots.tsv row's `dot` column.
-DOT_VALUES = {"yes": True, "no": False}
+# The values of a dots.tsv row's `dot` column, and what each decides: the word takes the namer dot, it takes none, or, for `rules`, no dots row decides it and the namer-dot rules do, which is how a later tier cancels an earlier tier's row.
+DOT_VALUES: Mapping[str, bool | None] = MappingProxyType(
+    {"yes": True, "no": False, "rules": None}
+)
 
 
 @dataclass(frozen=True, eq=False)
@@ -251,6 +253,22 @@ def phrase_pattern(phrase: str) -> re.Pattern[str]:
     return re.compile(rf"(?<!\w){body}(?!\w)", re.IGNORECASE)
 
 
+def dot_pattern(phrase: str) -> re.Pattern[str]:
+    """The regular expression a dots.tsv row's phrase is found with in a run's analysis copy.
+
+    It matches as `phrase_pattern()` does, except in case: the phrase is matched as the row writes it, because the capitals of “Old Ones” are what make it a name, and “old ones” is not one. One letter can differ. Where the phrase begins with a small letter, the text can have the capital that begins a sentence there, so “the Thing can not” is also found in “The Thing can not be described”.
+    """
+    parts = normalized_phrase(phrase).split(" ")
+    body = r"\s+".join(re.escape(part) for part in parts)
+    first = parts[0][:1]
+    if first.islower() and len(first.upper()) == 1:
+        body = (
+            f"[{re.escape(first)}{re.escape(first.upper())}]"
+            + body[len(re.escape(first)) :]
+        )
+    return re.compile(rf"(?<!\w){body}(?!\w)")
+
+
 def _error(rule: Rule, message: str) -> FixupError:
     return FixupError(f"{rule.location}: {message}")
 
@@ -317,7 +335,7 @@ def _check(rule: Rule) -> None:
             raise _error(rule, "a reading's headword must differ from its word")
     elif kind is Kind.DOT:
         if fields["dot"] not in DOT_VALUES:
-            raise _error(rule, f"dot must be yes or no, got {fields['dot']!r}")
+            raise _error(rule, f"dot must be yes, no or rules, got {fields['dot']!r}")
     elif kind is Kind.CLITIC:
         _check_key(rule, "stem")
         clitic = fields["clitic"]
@@ -329,6 +347,14 @@ def _check(rule: Rule) -> None:
             raise _error(
                 rule,
                 f"word {fields['word']!r} must be the stem followed by the clitic",
+            )
+    elif kind is Kind.TITLE:
+        # The converter matches a compound title word by word, so its words are divided as the converter divides them.
+        if fields["word"].split(" ") != fields["word"].split():
+            raise _error(
+                rule,
+                f"the words of the compound title {fields['word']!r} must be "
+                f"separated by single spaces",
             )
     elif kind is Kind.INITIAL:
         initial = fields["initial"]
@@ -505,7 +531,7 @@ def load_fixups(
 
     Each file has a header row and a `note` column, as this project's other tables do. A row whose key is already in an earlier tier replaces the earlier row, and a key that is repeated within one tier is an error. The four word kinds (pronunciations, aliases, spellings and clitics) share their keys, so one word cannot be in two of those files in a tier. Respellings and readings share their keys too, so one word and phrase cannot be in both files in a tier. A word can have several pronunciation rows with different `pos` in one tier, and a later tier's pronunciation rows for a word replace all of the earlier tier's rows for it.
 
-    Raises FixupError, naming the file and line, for a file that is not UTF-8, a bad header, a row with the wrong number of fields, a repeated key, an empty or malformed column, a phrase that does not contain its word, a dot that is not yes or no, a respelling's pos that is not a C5 tag, a spelling with &, < or >, an IPA string the segment mapping cannot tokenize or that spells no Quikscript letter, pronunciation rows for one word that `qslex.converter.converter()` cannot combine, an exception with no reason, and with `checks` an exception that names a check not in it or has a phrase its check does not take. Whether the rows fit a lexicon is checked later, by `qslex.latin2qs.Transliterator.compile()`.
+    Raises FixupError, naming the file and line, for a file that is not UTF-8, a bad header, a row with the wrong number of fields, a repeated key, an empty or malformed column, a compound title whose words are not separated by single spaces, a phrase that does not contain its word, a dot that is not yes, no or rules, a respelling's pos that is not a C5 tag, a spelling with &, < or >, an IPA string the segment mapping cannot tokenize or that spells no Quikscript letter, pronunciation rows for one word that `qslex.converter.converter()` cannot combine, an exception with no reason, and with `checks` an exception that names a check not in it or has a phrase its check does not take. Whether the rows fit a lexicon is checked later, by `qslex.latin2qs.Transliterator.compile()`.
     """
     tiers = [_read_tier(Path(d), tier) for tier, d in enumerate(directories)]
     if checks is not None:

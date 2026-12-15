@@ -19,10 +19,9 @@ from qslex.fixups import PROPER_NOUN, Kind, Rule
 from qslex.latin2qs import (
     APOSTROPHE,
     BEFORE_TO,
-    HAVE_TO,
+    BEFORE_TO_IPA,
     LETTER_WORDS,
     NAMER_DOT_ENTS,
-    TITLES,
     CompiledFixups,
     Options,
     Piece,
@@ -95,15 +94,6 @@ WORD_KINDS = frozenset({Kind.PRONUNCIATION, Kind.ALIAS, Kind.SPELLING, Kind.CLIT
 PHRASED = frozenset({Kind.RESPELLING, Kind.READING, Kind.DOT})
 PROPER_TAGS = frozenset({"NNP", "NNPS"})
 NATIONALITY_LABELS = frozenset({"NORP", "LANGUAGE"})
-
-# The IPA of the forms before “to”, which no lexicon row has (`qslex.latin2qs.BEFORE_TO`).
-BEFORE_TO_IPA = {
-    "have": "hæf",
-    "has": "hæs",
-    "used": "juːst",
-    "unused": "ʌnˈjuːst",
-    "supposed": "səˈpəʊst",
-}
 
 
 @dataclass(frozen=True)
@@ -231,7 +221,7 @@ def sentence_initial(pieces: Sequence[Piece], index: int) -> bool:
 
 
 class _File:
-    """What the rows of one file are written from: the transliterator, the file's fix-ups and options, and the words its fix-ups make names and titles."""
+    """What the rows of one file are written from: the transliterator, the file's fix-ups and options, and the words its fix-ups make names."""
 
     def __init__(
         self,
@@ -250,7 +240,6 @@ class _File:
             for r in rules
             if r.kind is Kind.PRONUNCIATION and r.fields["pos"] == PROPER_NOUN
         }
-        self.titles = TITLES | {r.word for r in rules if r.kind is Kind.TITLE}
 
     def spellings(self, key: str) -> tuple[str, ...]:
         """The distinct spellings of the word's rows under the file's options, in row order."""
@@ -467,7 +456,6 @@ def _piece_decisions(file: _File, facts: _Run, i: int, line: int, out: Decided) 
     word = piece.text
     shown = excerpt(run, i)
     own = _key(token)
-    following = neighbor(token, 1)
     contextual = sorted((r for r in piece.fixups if r.kind in CONTEXTUAL), key=_order)
     transformer = at(reading.transformer, token) if reading is not None else None
     parsed = at(reading.parsed, token) if reading is not None else None
@@ -620,7 +608,10 @@ def _piece_decisions(file: _File, facts: _Run, i: int, line: int, out: Decided) 
 
     # --- namer dots that rest on spaCy alone --------------------------
     entity = entity_of.get(i)
-    dot_row = any(r.kind is Kind.DOT for r in piece.fixups)
+    # A `rules` row gives the word back to the namer-dot rules, so it is not a row that sets the dot.
+    dot_row = any(
+        r.kind is Kind.DOT and r.fields["dot"] != "rules" for r in piece.fixups
+    )
     capitalized = piece.text[:1].isupper()
     initial = sentence_initial(pieces, i)
     is_name = piece.key in file.names or (
@@ -631,21 +622,35 @@ def _piece_decisions(file: _File, facts: _Run, i: int, line: int, out: Decided) 
     if entity is not None:
         dot_evidence.insert(0, _entity_text(entity))
     if piece.dot and not dot_row:
+        # The word after the title that the piece is the first word of. The converter looks a word that a reading writes up by its headword, so such a word is left out.
+        title = (
+            transliterator.title(token, file.fixups)
+            if not any(r.kind is Kind.READING for r in piece.fixups)
+            else None
+        )
+        named = (
+            neighbor(title[1], 1)
+            if title is not None and title[0].i == token.i
+            else None
+        )
         if same[i].dot and not bare[i].dot:
             dot_kind = DOT_ENTITY
             if piece.key in transliterator.common_words:
                 dot_evidence.append("also a common word")
         elif (
-            piece.key in file.titles
+            title is not None
+            and named is not None
             and len(piece.text) > 1
-            and following is not None
-            and following.tag_ in PROPER_TAGS
-            and _key(following) not in file.names
-            and following.ent_type_ not in NAMER_DOT_ENTS
+            and named.tag_ in PROPER_TAGS
+            and _key(named) not in file.names
+            and named.ent_type_ not in NAMER_DOT_ENTS
         ):
             dot_kind = DOT_TITLE
+            whole = run.doc[title[0].i : title[1].i + 1].text
             dot_evidence.append(
-                f"a title before “{following.text}”, tagged {following.tag_}"
+                f"a title before “{named.text}”, tagged {named.tag_}"
+                if title[0].i == title[1].i
+                else f"the title “{whole}” before “{named.text}”, tagged {named.tag_}"
             )
     elif (
         not piece.dot
@@ -685,21 +690,11 @@ def _piece_decisions(file: _File, facts: _Run, i: int, line: int, out: Decided) 
             differ(dot_kind, chosen, [*dot_evidence, said], {TRF_ENTITY})
 
     # --- other decisions that rest on a tag or an entity ---------------
-    if (
-        own in BEFORE_TO
-        and following is not None
-        and following.lower_ == "to"
-        and not contextual
-        and piece.status is Status.MATCHED
-    ):
+    decided = transliterator.before_to(token)
+    if decided is not None and not contextual and piece.status is Status.MATCHED:
         form = BEFORE_TO[own]
         usual = file.selected(own, piece.tag)[0][0]
-        verb = neighbor(token, 2)
-        if own in HAVE_TO:
-            after = f"“{verb.text}”, tagged {verb.tag_}" if verb else "nothing"
-            evidence = [f"the word after “to” is {after}"]
-        else:
-            evidence = [f"tag {piece.tag}"]
+        evidence = [decided.reason]
         if piece.spelling == form and usual != form:
             add(
                 BEFORE,

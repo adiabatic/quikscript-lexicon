@@ -2,7 +2,6 @@ word	phrase	dot	note
 ach		no	“Ach, childishness!”: an interjection, which spaCy marks as a named entity
 braziers	Braziers, made of	no	the first word of a sentence; spaCy marks it as a named entity
 burrows	Burrows, and	no	a verb at the start of a sentence; spaCy marks it as a named entity
-c.o.	the Space Force C.O.	yes	an initialism takes one dot, before its first initial, by the owner’s ruling; spaCy marks “Space Force C.O.” as one name, so C.O. continued it and took no dot
 carbon	Carbon-14	no	the element’s name in “Carbon-14 dating”, not a name; spaCy marks it as a named entity
 criminal	Criminal Investigation School	yes	the name of a second school, after Intelligence School, with one dot, on its first word; spaCy marks no named entity for it
 d	Ph. D.	no	the D of the degree after the name Anthony Lattimer: a title after a name takes no dot, as the Lovecraft collection decided for “Professor Emeritus” after a name; spaCy marks it as a named entity

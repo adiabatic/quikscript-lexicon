@@ -2,7 +2,6 @@ word	phrase	dot	note
 professor	Professor Emeritus of Semitic languages	no	a rank after the name George Gammell Angell, not a title before a name; spaCy marks “Professor Emeritus” as a person’s name
 mtg	A.A.S. Mtg.	no	Meeting, a common noun; spaCy marks “Mtg.—Notes on” as a person’s name
 same	Notes on Same	no	the pronoun same, meaning the meeting; spaCy marks it as the start of an organization’s name
-prof.	Prof. Webb’s Acct.	yes	the title before Webb; spaCy puts it inside the organization’s name it begins at Same, so neither Prof. nor Webb took a dot
 lost	the Lost Lemuria	no	an adjective in the book title Atlantis and the Lost Lemuria; spaCy marks “Lost Lemuria” as an organization’s name, so the dot went on Lost instead of on Lemuria; the title’s words are dotted as they would be in running text, so its two names, Atlantis and Lemuria, have a dot each
 titan	Titan blocks	no	an adjective, meaning gigantic; spaCy marks it as a named entity
 tale	The Tale of Inspector Legrasse	no	the first word of the chapter title; spaCy marks the title as the name of a work, which put the dot on Tale
@@ -54,7 +53,6 @@ black	Black-winged Ones	yes	the Black-winged Ones is a name with one dot, on its
 his	Cthulhu from His tomb	yes	His means Cthulhu, capitalized in reverence; the capitalized pronoun takes the namer dot, as the owner decided for They, Their and Them
 his	revive His subjects	yes	His means Cthulhu, capitalized in reverence; the capitalized pronoun takes the namer dot, as the owner decided for They, Their and Them
 his	resume His rule of earth	yes	His means Cthulhu, capitalized in reverence; the capitalized pronoun takes the namer dot, as the owner decided for They, Their and Them
-second	Second Mate Johansen	yes	the whole rank Second Mate is the title before Johansen, so the dot goes on its first word, as on First in “First Mate Green”, as the owner decided; Mate and Johansen take none
 king	Old Town of King Harold	yes	a one-off the owner chose: King Harold Haardrada takes a dot of its own inside spaCy’s entity “Old Town of King Harold Haardrada”, which has its dot on Old; this is not a rule about King
 it	when It lumbered	yes	It means Cthulhu, capitalized in reverence; the capitalized pronoun takes the namer dot, as the owner decided for They, Their and Them
 its	squeezed Its gelatinous	yes	Its means Cthulhu, capitalized in reverence; the capitalized pronoun takes the namer dot, as the owner decided for They, Their and Them
@@ -63,4 +61,3 @@ golden	Frazer’s Golden Bough	no	the first word of the book title The Golden Bo
 witch-		no	the first word of the book title Witch-Cult in Western Europe; a title of a work takes no dot for being a title, by the owner’s ruling, and Western Europe, a place, keeps its own dot; spaCy marks “Witch-Cult” as an organization’s name; the tokenizer keeps the hyphen on Witch, and a phrase cannot end inside the compound, so the row has no phrase and applies to the story’s one Witch-
 dream	Dream Landscape	no	the first word of the title of Ardois-Bonnot’s painting; a title of a work takes no dot for being a title, by the owner’s ruling, and neither word is a name; spaCy marks it as the name of a work
 museum	Museum in College Street	no	the museum in Sydney, a common noun that Lovecraft capitalizes, which takes no dot, as the University of “Omnilingual” takes none by the owner’s ruling; College Street keeps its own dot; spaCy marks “Museum in College Street” as an organization’s name
-necronomicon	in the Necronomicon	no	the title of Lovecraft’s invented book; a title of a work takes no dot for being a title, and the owner ruled that the Necronomicon takes none; spaCy marks it as a named entity

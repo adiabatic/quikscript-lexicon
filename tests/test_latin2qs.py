@@ -439,6 +439,41 @@ def test_an_all_caps_word_that_is_not_an_initialism_takes_no_dot(
     assert words(t, "PLEASE STOP")[0] == qs("·Pea·Low·Eat·Zoo")
 
 
+def test_an_initialism_written_with_periods_takes_one_dot(t: Transliterator) -> None:
+    # spaCy makes a token of each letter and of each period. The first letter has the dot, and the periods are copied.
+    out = t.transliterate("He joined the U.N. and saw the U.S.A. in 300 B.C.")
+    assert "·" + qs("·Ye·Ooze") + "." + qs("·Et·No") + ". " in out
+    # A letter of an initialism is the letter whatever its tag: the A is not the article ·Utter.
+    assert "·" + qs("·Ye·Ooze") + "." + qs("·Et·See") + "." + qs("·Eight") + ". " in out
+    assert "·" + qs("·Bay·Eat") + "." + qs("·See·Eat") + "." in out
+    # The I is not the pronoun, which takes no dot.
+    assert t.transliterate("an I.Q. test").split()[1] == (
+        "·" + qs("·I") + "." + qs("·Key·Ye·Ooze") + "."
+    )
+    # The initials of a name are written with a space after each period, and each is a letter of its own.
+    got = [(p.text, p.dot) for p in t.transliteration("by H. P. Robinson").pieces()]
+    assert [dot for text, dot in got if text in ("H", "P")] == ["·", "·"]
+
+
+def test_an_abbreviation_that_ends_a_clause_keeps_the_period(t: Transliterator) -> None:
+    saint = qs("·See·Utter·No·Tea")
+    text = '<p>He lived on Baker <abbr class="x eoc">St.</abbr> Then he moved.</p>'
+    result = t.transliteration(text, markup=True)
+    (piece,) = [p for p in result.pieces() if p.text == "St."]
+    assert (piece.spelling, piece.alternatives) == (saint + ".", (saint + ".",))
+    assert f'<abbr class="x eoc">{saint}.</abbr> ' in result.text
+    assert "".join(s.source for s in result.segments) == text
+    # Without the class the spelling replaces the period, as in plain text.
+    plain = text.replace(' class="x eoc"', "")
+    assert f"<abbr>{saint}</abbr> " in t.transliterate(plain, markup=True)
+    # A caller's own rule decides which elements end a clause.
+    never = MarkupRules(ends_clause=lambda name, attributes: False)
+    assert f">{saint}</abbr> " in t.transliterate(text, markup=True, rules=never)
+    # A token whose period is a token of its own loses nothing, and gets no second period.
+    text = '<p>He left, <abbr class="eoc">etc.</abbr> And more.</p>'
+    assert qs("·No·No·No") + ".</abbr>" in t.transliterate(text, markup=True)
+
+
 # --- punctuation and ordinals -------------------------------------------------
 
 
@@ -543,13 +578,108 @@ def test_a_constructed_ful_splits_on_the_part_of_speech(t: Transliterator) -> No
 # --- words that change before “to” --------------------------------------------
 
 
+JUST, JUZD = qs("·Ye·Ooze·See·Tea"), qs("·Ye·Ooze·Zoo·Day")
+HAS_TO, HAS = qs("·He·At·See"), qs("·He·At·Zoo")
+SUPPOST, SUPPOZD = qs("·See·Utter·Pea·Owe·See·Tea"), qs("·See·Utter·Pea·Owe·Zoo·Day")
+BOTH = "both"
+
+
+def before_to(t: Transliterator, text: str, word: str) -> tuple[str, bool | None]:
+    """The spelling of `word` in `text`, and what `before_to()` decides for it."""
+    result = t.transliteration(text)
+    (run,) = result.runs
+    ((piece, token),) = [
+        (p, tok) for p, tok in zip(run.pieces, run.doc, strict=True) if p.text == word
+    ]
+    decided = t.before_to(token)
+    assert decided is not None and decided.reason
+    assert (piece.status is Status.AMBIGUOUS) == (decided.form is None)
+    return piece.spelling, decided.form
+
+
 def test_have_to_devoices_before_an_infinitive(t: Transliterator) -> None:
     assert words(t, "I have to go now.", contractions=False)[1] == qs("·He·At·Fee")
     assert words(t, "I have two cats.", contractions=False)[1] == qs("·He·At·Vie")
+    assert before_to(t, "He has to go.", "has") == (HAS_TO, True)
+    assert before_to(t, "Anybody who has to work knows it.", "has") == (HAS_TO, True)
+    # “to” before something that is no verb is the preposition.
+    assert before_to(t, "She gave what she has to the poor.", "has") == (HAS, False)
+    assert t.before_to(t.tokenize("He has two cats.")[1]) is None
 
 
-def test_used_to_devoices_in_the_past_tense(t: Transliterator) -> None:
-    assert words(t, "I used to swim.")[1] == qs("·Ye·Ooze·See·Tea")
+@pytest.mark.parametrize(
+    "text",
+    [
+        "He looked upon all that the universe has to hold of horror.",
+        "You ought to hear what he has to say.",
+        "That was a question every paratimer has to answer.",
+    ],
+)
+def test_has_to_is_ambiguous_where_its_verbs_object_can_be_before_the_subject(
+    t: Transliterator, text: str
+) -> None:
+    assert before_to(t, text, "has") == (HAS_TO + "⬌" + HAS, None)
+
+
+def test_a_relative_pronoun_after_a_preposition_is_no_object(t: Transliterator) -> None:
+    text = "They were courses in which nobody ever has to do any work."
+    assert before_to(t, text, "has") == (HAS_TO, True)
+
+
+@pytest.mark.parametrize(
+    ("text", "form"),
+    [
+        # Accustomed to: “to” is a preposition, before a noun, a pronoun or a gerund.
+        ("I am used to it.", True),
+        ("He got used to walking.", True),
+        ("They had been so used to hearing nothing but inanities.", True),
+        ("He would become used to the proportional disparity.", True),
+        ("It was a community used to their queer ways.", True),
+        # What was once usual: before be, and with a pronoun or a proper noun as its subject.
+        ("It used to be a big thing.", True),
+        ("There is a little of what used to be called chauvinism.", True),
+        ("He said that he used to walk there.", True),
+        ("He was sure that he used to walk there.", None),
+        ("Edward used to call almost every evening.", True),
+        ("We boys used to overrun the place.", True),
+        ("He saw the tunnels that used to undermine the hill.", True),
+        # The passive of use: after a form of be, before a verb and its object.
+        ("The word can be used to describe the entire business.", False),
+        ("It was the power of the atom, being used to kindle a fire.", False),
+        ("Everything that could be used to build a barricade was gone.", False),
+        # Not settled: a noun before used can be the noun it describes, or the object of use.
+        ("The room used to store grain was damp.", None),
+        ("The women of the village, too, used to employ him.", None),
+        ("We saw the shifts these people used to keep a civilization going.", None),
+        ("He wondered what the Svants used to handle hot metal.", None),
+        ("He remembered the strange old books he used to read.", None),
+        ("Was it used to build the wall?", None),
+        ("I am not particularly used to combat.", None),
+    ],
+)
+def test_used_before_to_is_read_from_the_words_around_it(
+    t: Transliterator, text: str, form: bool | None
+) -> None:
+    written = {True: JUST, False: JUZD, None: JUST + "⬌" + JUZD}[form]
+    assert before_to(t, text, "used") == (written, form)
+
+
+@pytest.mark.parametrize(
+    ("text", "form"),
+    [
+        ("It was supposed to slide into the recess.", True),
+        ("Which side are you supposed to be on?", True),
+        ("He sent a message supposed to be from me.", True),
+        ("It was what I had supposed to be a rock.", False),
+        ("He found the rock they supposed to be a meteorite.", False),
+        ("He found the man the police supposed to be guilty.", None),
+    ],
+)
+def test_supposed_before_to_is_the_form_unless_it_is_the_verb_suppose(
+    t: Transliterator, text: str, form: bool | None
+) -> None:
+    written = {True: SUPPOST, False: SUPPOZD, None: SUPPOST + "⬌" + SUPPOZD}[form]
+    assert before_to(t, text, "supposed") == (written, form)
 
 
 # --- HTML ---------------------------------------------------------------------
@@ -1339,12 +1469,13 @@ def test_without_strict_unresolved_words_do_not_fail(
 
 # --- the Manual’s specimen passages -------------------------------------------
 
-# Expected output for passage words the transliterator cannot write as the Manual does. no-how 38: the passage writes done as ·Day·No, an accept-only contraction, which the checker accepts but the transliterator does not write. gown-shop 24: Read writes whatever as the what-sign plus ever, a contraction his own list does not have. marys-lamb 30: manual-passages.tsv cannot record the leading apostrophe of 'twas. marys-lamb 32: the row policy keeps both RRPVar pronunciations of against, so the output joins both spellings with ⬌.
+# Expected output for passage words the transliterator cannot write as the Manual does. no-how 38: the passage writes done as ·Day·No, an accept-only contraction, which the checker accepts but the transliterator does not write. gown-shop 24: Read writes whatever as the what-sign plus ever, a contraction his own list does not have. marys-lamb 30: manual-passages.tsv cannot record the leading apostrophe of 'twas. marys-lamb 32: the row policy keeps both RRPVar pronunciations of against, so the output joins both spellings with ⬌. rip-van-winkle 67: “the women of the village, too, used to employ him” has a common noun before used, where the words around it do not say whether used is the habitual one or the participle of use, so the output joins both spellings.
 PASSAGE_EXPECTED_OUTPUTS = {
     ("no-how", 38): "·Day·Utter·No",
     ("gown-shop", 24): "·Why·Et·Vie",
     ("marys-lamb", 30): "’·Tea·Way·Ox·Zoo",
     ("marys-lamb", 32): "·Utter·Gay·Et·No·See·Tea⬌·Utter·Gay·Eight·No·See·Tea",
+    ("rip-van-winkle", 67): "·Ye·Ooze·See·Tea⬌·Ye·Ooze·Zoo·Day",
 }
 
 
